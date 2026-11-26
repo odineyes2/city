@@ -10,6 +10,7 @@ import type {
 import { ECONOMY } from "../../config";
 import { economy, workerEfficiency } from "../../economy";
 import { FACILITIES, STATUS_NAMES } from "../../data";
+import { adjacent, complexMain, complexMembers } from "../../buildings";
 import {
   createBuildingLayout,
   type BuildingLayout,
@@ -37,6 +38,15 @@ export interface CityBuildingPresentation {
   workerCount: number;
   warning: string;
   accent: string;
+  /** 증축 단계(1부터) */
+  level: number;
+  /** 병합 별관이면 본관 id */
+  annexOf: number | null;
+  /** 단지 동 수(독립 건물은 1) */
+  complexSize: number;
+  projectKind: "restore" | "convert" | "expand" | "merge" | null;
+  /** 이 건물에서 그리는 연결동: 상대 건물까지의 x/z 거리, 공사 중이면 pending */
+  links: { dx: number; dz: number; pending: boolean }[];
 }
 export type AnimationState =
   | "idle"
@@ -136,6 +146,16 @@ export const cityPosition = (
   x: number,
   y: number,
 ): [number, number, number] => [(x - 2) * 20, 0, (y - 1.5) * 20];
+const statusLabel = (s: GameState, b: GameState["buildings"][number]) =>
+  b.project?.kind === "convert"
+    ? "시설 전환 중"
+    : b.project?.kind === "expand"
+      ? `${b.level + 1}단계 증축 중`
+      : b.project?.kind === "merge"
+        ? "연결동 공사 중"
+        : b.annexOf !== null
+          ? `${s.buildings[b.annexOf].name} 별관`
+          : STATUS_NAMES[b.status];
 export function presentGame(s: GameState, selected = 0): GamePresentation {
   const flow = economy(s),
     paused = !s.clock.speed || s.ended || s.pendingSuccession;
@@ -166,8 +186,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       type: b.type,
       position: cityPosition(b.x, b.y),
       status: b.status,
-      statusName:
-        b.project?.kind === "convert" ? "시설 전환 중" : STATUS_NAMES[b.status],
+      statusName: statusLabel(s, b),
       owner: owned
         ? "새벽 공동체"
         : (s.factions.find((f) => f.id === b.owner)?.name ?? "무주지"),
@@ -202,6 +221,36 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       accent: owned
         ? "#98c1a1"
         : (s.factions.find((f) => f.id === b.owner)?.color ?? "#a2a08d"),
+      level: b.level,
+      annexOf: b.annexOf,
+      complexSize: complexMembers(s, b).length,
+      projectKind: b.project?.kind ?? null,
+      links: [
+        // 같은 단지의 맞닿은 동 사이에 연결동 하나(큰 id 쪽에서 그림)
+        ...s.buildings
+          .filter(
+            (o) =>
+              o.id < b.id &&
+              o.owner === "player" &&
+              adjacent(o, b) &&
+              (b.annexOf !== null || o.annexOf !== null) &&
+              complexMain(s, o).id === complexMain(s, b).id,
+          )
+          .map((o) => ({
+            dx: (o.x - b.x) * 20,
+            dz: (o.y - b.y) * 20,
+            pending: false,
+          })),
+        ...(b.project?.kind === "merge" && b.project.annex !== undefined
+          ? [
+              {
+                dx: (s.buildings[b.project.annex].x - b.x) * 20,
+                dz: (s.buildings[b.project.annex].y - b.y) * 20,
+                pending: true,
+              },
+            ]
+          : []),
+      ],
     };
   });
   const b = s.buildings[selected] ?? s.buildings[0],
@@ -372,8 +421,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       id: b.id,
       name: b.status === "unknown" ? "미탐사 구조물" : b.name,
       status: b.status,
-      statusName:
-        b.project?.kind === "convert" ? "시설 전환 중" : STATUS_NAMES[b.status],
+      statusName: statusLabel(s, b),
       facility: b.facility ? FACILITIES[b.facility].name : "미지정",
       accessible,
       representative: home,

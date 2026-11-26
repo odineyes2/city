@@ -1,7 +1,13 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { FACILITIES } from "./data";
 import { ECONOMY, RESOURCES, WORK, WORK_NAMES, WORK_ROLES } from "./config";
-import { isOperating, storageCapacity } from "./buildings";
+import {
+  facilitySlots,
+  growthOutput,
+  isOperating,
+  maintenanceFactor,
+  storageCapacity,
+} from "./buildings";
 import type {
   Assignment,
   Building,
@@ -75,7 +81,10 @@ export function economy(s: GameState): EconomyFlow {
     demand = emptyStock(),
     facilities: EconomyFlow["facilities"] = {},
     warnings: string[] = [];
-  const operating = s.buildings.filter(isOperating),
+  // 병합 별관은 본관 하나의 시설로 계산한다(인원 칸·생산은 본관에 합산).
+  const operating = s.buildings.filter(
+      (b) => isOperating(b) && b.annexOf === null,
+    ),
     tasks: Task[] = [];
   const project = s.buildings.find(
     (b) => b.owner === "player" && b.status === "restoring",
@@ -103,7 +112,7 @@ export function economy(s: GameState): EconomyFlow {
       tasks.push({
         area: f.resource ?? "guard",
         building: b.id,
-        slots: ECONOMY.facilityWorkers,
+        slots: facilitySlots(s, b),
         rank: 1,
         role: f.role,
       });
@@ -197,7 +206,7 @@ export function economy(s: GameState): EconomyFlow {
     const info = facilities[b.id],
       cost =
         info.workers.length || b.facility === "housing"
-          ? ECONOMY.maintenance[b.facility!]
+          ? ECONOMY.maintenance[b.facility!] * maintenanceFactor(s, b)
           : 0;
     demand.materials += cost;
     info.materialUsed = Math.min(materialBudget, cost);
@@ -212,6 +221,7 @@ export function economy(s: GameState): EconomyFlow {
     const f = FACILITIES[b.facility!],
       info = facilities[b.id];
     const fit = b.suitability[b.facility!],
+      growth = growthOutput(s, b),
       health =
         info.workers.reduce(
           (n, id) => n + workerEfficiency(s.people.find((p) => p.id === id)!),
@@ -219,6 +229,7 @@ export function economy(s: GameState): EconomyFlow {
         ) / Math.max(1, info.workers.length);
     info.efficiency =
       fit *
+      growth *
       funded[b.id] *
       powerFactor *
       (b.facility === "housing" ? 1 : health);
@@ -229,6 +240,7 @@ export function economy(s: GameState): EconomyFlow {
           return n + f.amount * p.skill * workerEfficiency(p);
         }, 0) *
         fit *
+        growth *
         funded[b.id] *
         powerFactor *
         (b.facility === "workshop" && s.policy === "salvage"

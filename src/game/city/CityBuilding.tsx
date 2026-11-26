@@ -33,7 +33,11 @@ function CityBuilding({
   paused: boolean;
   onSelect: (id: number) => void;
 }) {
-  const [w, h, d] = shapes[b.type] ?? [9, 8, 9],
+  const [w, baseH, d] = shapes[b.type] ?? [9, 8, 9],
+    // 증축 1단계마다 높은 건물은 2개 층, 낮은 건물은 1개 층을 올린다.
+    extra = (b.level - 1) * (baseH >= 12 ? 6.4 : 3.2),
+    h = baseH + extra,
+    building = b.projectKind === "expand" || b.projectKind === "merge",
     roof = useRef<Group>(null),
     owned = b.owned,
     known = b.known;
@@ -141,8 +145,98 @@ function CityBuilding({
         color="#747967"
       />
       {!open && b.condition >= 99 && (
-        <Block at={[0, h * 0.5, 0]} size={[w, h, d]} color={tint} />
+        <Block at={[0, baseH * 0.5, 0]} size={[w, baseH, d]} color={tint} />
       )}
+      {!open && b.condition >= 99 && extra > 0 && (
+        <>
+          {/* 새로 올린 층: 밝은 재건 콘크리트와 이음 띠 */}
+          <Block
+            at={[0, baseH + extra * 0.5, 0]}
+            size={[w, extra, d]}
+            color="#b1af96"
+          />
+          <Block
+            at={[0, baseH, 0]}
+            size={[w + 0.35, 0.4, d + 0.35]}
+            color="#8b8668"
+          />
+        </>
+      )}
+      {building && (
+        <>
+          {/* 타워 크레인 */}
+          <Cylinder
+            at={[w * 0.62, (h + 9) / 2, -d * 0.62]}
+            radius={0.3}
+            height={h + 9}
+            color="#b49a52"
+          />
+          <Block
+            at={[w * 0.62 - 3.5, h + 9, -d * 0.62]}
+            size={[13, 0.45, 0.45]}
+            color="#c2a457"
+          />
+          <Block
+            at={[w * 0.62 + 2.4, h + 8.4, -d * 0.62]}
+            size={[1.4, 1, 1]}
+            color="#5b5f50"
+          />
+          <Cylinder
+            at={[w * 0.62 - 8, h + 6.5, -d * 0.62]}
+            radius={0.04}
+            height={5}
+            color="#2e3530"
+          />
+        </>
+      )}
+      {b.projectKind === "expand" && (
+        <Block
+          at={[0, h + 1.6, 0]}
+          size={[w, 3.2, d]}
+          color="#c9b67e"
+          opacity={0.32}
+        />
+      )}
+      {b.links.map((l) => {
+        const alongX = l.dx !== 0,
+          span = Math.abs(alongX ? l.dx : l.dz);
+        return (
+          <group key={`${l.dx}:${l.dz}`} position={[l.dx / 2, 0, l.dz / 2]}>
+            {/* 도로를 덮는 광장과 도로 위 연결동 */}
+            <Block
+              at={[0, 0.22, 0]}
+              size={alongX ? [span, 0.3, 9] : [9, 0.3, span]}
+              color="#7f8471"
+            />
+            <Block
+              at={[0, 4, 0]}
+              size={alongX ? [span, 2.8, 4.5] : [4.5, 2.8, span]}
+              color={l.pending ? "#c9b67e" : "#9d9c84"}
+              opacity={l.pending ? 0.4 : 1}
+            />
+            {!l.pending && (
+              <Block
+                at={[0, 4.1, 0]}
+                size={alongX ? [span - 1, 0.8, 4.6] : [4.6, 0.8, span - 1]}
+                color={b.active ? "#d0b983" : "#3f4d44"}
+                emissive={b.active ? "#9c7540" : "#000000"}
+              />
+            )}
+            {[-1, 1].map((side) => (
+              <Block
+                key={side}
+                at={
+                  alongX
+                    ? [side * span * 0.2, 1.3, 0]
+                    : [0, 1.3, side * span * 0.2]
+                }
+                size={[0.6, 2.6, 0.6]}
+                color={l.pending ? "#a49c76" : "#6d7262"}
+              />
+            ))}
+          </group>
+        );
+      })}
       {!open && b.condition < 99 && (
         <>
           <Block
@@ -515,7 +609,7 @@ function CityBuilding({
           </mesh>
           <CityLabel
             name={b.name}
-            detail={`${b.owner} · ${b.statusName}${b.status === "restoring" ? ` ${Math.round(b.progress)}%` : b.warning ? " · !" : ""}`}
+            detail={`${b.owner}${b.level > 1 ? ` · ${b.level}단계` : ""}${b.complexSize > 1 ? ` · ${b.complexSize}동 단지` : ""} · ${b.statusName}${b.status === "restoring" ? ` ${Math.round(b.progress)}%` : b.warning ? " · !" : ""}`}
             height={h}
           />
         </>
@@ -538,5 +632,9 @@ export default memo(
     a.building.activity === b.building.activity &&
     a.building.warning === b.building.warning &&
     a.building.workerCount === b.building.workerCount &&
-    a.building.condition === b.building.condition,
+    a.building.condition === b.building.condition &&
+    a.building.level === b.building.level &&
+    a.building.complexSize === b.building.complexSize &&
+    a.building.projectKind === b.building.projectKind &&
+    JSON.stringify(a.building.links) === JSON.stringify(b.building.links),
 );

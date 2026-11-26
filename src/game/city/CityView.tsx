@@ -26,6 +26,13 @@ import CityScene from "./CityScene";
 import type { CameraAction, CameraIntent } from "./CityCamera";
 import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
+import {
+  complexMain,
+  complexMaxLevel,
+  complexMembers,
+  mergeNeighbors,
+} from "../../buildings";
+import { GROWTH } from "../../config";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import RendererStats from "../hud/RendererStats";
 import "./city.css";
@@ -219,7 +226,10 @@ export default function CityView({
       </details>
       <section className="city-selection" aria-label="선택한 건물">
         <div className="selection-heading">
-          <span>BLOCK {String(b.id + 1).padStart(2, "0")}</span>
+          <span>
+            BLOCK {String(b.id + 1).padStart(2, "0")}
+            {b.level > 1 ? ` · LV ${b.level}` : ""}
+          </span>
           <small>{b.statusName}</small>
         </div>
         <h2>{b.name}</h2>
@@ -297,6 +307,44 @@ export default function CityView({
             복구 시작
           </ActionButton>
         )}
+        {b.owned &&
+          b.id !== 0 &&
+          complexMain(game, raw).status === "operating" &&
+          (() => {
+            const main = complexMain(game, raw),
+              room =
+                complexMembers(game, main).length < GROWTH.maxComplex;
+            return (
+              <div className="city-quick-actions">
+                {main.level < complexMaxLevel(game, main) && (
+                  <ActionButton
+                    compact
+                    game={game}
+                    act={act}
+                    command={{ type: "expand", building: main.id }}
+                  >
+                    {main.level + 1}단계 증축
+                  </ActionButton>
+                )}
+                {room &&
+                  mergeNeighbors(game, main).map((t) => (
+                    <ActionButton
+                      key={t.id}
+                      compact
+                      game={game}
+                      act={act}
+                      command={{
+                        type: "merge",
+                        building: main.id,
+                        target: t.id,
+                      }}
+                    >
+                      {t.name} 병합
+                    </ActionButton>
+                  ))}
+              </div>
+            );
+          })()}
         {b.status === "secured" && !raw.facility && (
           <p className="selection-note">
             관리 화면에서 용도를 지정한 뒤 복구할 수 있습니다.

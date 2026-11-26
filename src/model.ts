@@ -8,10 +8,12 @@ export interface Assignment {
   building: number | null;
 }
 export interface Project {
-  kind: "restore" | "convert";
+  kind: "restore" | "convert" | "expand" | "merge";
   target: Facility;
   workRequired: number;
   paidMaterials: number;
+  /** merge 전용: 본관에 흡수할 이웃 건물 id */
+  annex?: number;
 }
 export type Role = "farmer" | "engineer" | "scavenger" | "guard";
 export type Facility =
@@ -61,6 +63,10 @@ export interface Building {
   suitability: Record<Facility, number>;
   effects: { storage: number; housing: number; healing: number };
   project: Project | null;
+  /** 증축 단계(1부터). 단지는 모든 동이 같은 단계를 공유한다. */
+  level: number;
+  /** 병합된 별관이면 본관 id, 독립 건물·본관이면 null */
+  annexOf: number | null;
 }
 export interface Faction {
   id: string;
@@ -130,7 +136,11 @@ export interface GameState {
   offlineSummary: string | null;
 }
 export type Command = (
-  | { type: "explore" | "secure" | "negotiate" | "restore"; building: number }
+  | {
+      type: "explore" | "secure" | "negotiate" | "restore" | "expand";
+      building: number;
+    }
+  | { type: "merge"; building: number; target: number }
   | { type: "facility"; building: number; facility: Facility }
   | { type: "role"; person: string; role: Role }
   | { type: "party"; size: number }

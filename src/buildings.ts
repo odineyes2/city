@@ -1,6 +1,6 @@
 // 도시 구조물의 적합성과 복구/용도 전환 견적. 의료·연구는 향후 확장용 특성만 둔다.
 import type { Building, Facility, GameState } from "./model";
-import { ECONOMY, WORK } from "./config";
+import { ECONOMY, GROWTH, WORK } from "./config";
 const all: Facility[] = [
   "farm",
   "pump",
@@ -16,12 +16,15 @@ type Profile = {
   storage?: number;
   housing?: number;
   healing?: number;
+  /** 증축 최대 단계. 없으면 3 */
+  maxLevel?: number;
   note: string;
 };
 export const BUILDING_TYPES: Record<string, Profile> = {
   shelter: {
     label: "지하 환승역",
     fit: { housing: 1 },
+    maxLevel: 1,
     note: "기초 생산과 공동체 본부",
   },
   store: {
@@ -41,6 +44,7 @@ export const BUILDING_TYPES: Record<string, Profile> = {
     fit: { housing: 1.35, farm: 1.05 },
     blocked: ["generator"],
     housing: 2,
+    maxLevel: 5,
     note: "주거 운영 시 수용 인원 추가 +2",
   },
   substation: {
@@ -58,46 +62,54 @@ export const BUILDING_TYPES: Record<string, Profile> = {
     label: "철골 주차장",
     fit: { barracks: 1.35, workshop: 1.1, housing: 0.85 },
     storage: 30,
+    maxLevel: 4,
     note: "넓은 면적 · 가동 시 저장 +30",
   },
   market: {
     label: "교역 시장",
     fit: { workshop: 1.2, farm: 1.1 },
     storage: 20,
+    maxLevel: 2,
     note: "유통 공간 · 가동 시 저장 +20",
   },
   checkpoint: {
     label: "검문 초소",
     fit: { barracks: 1.4, housing: 0.8 },
     blocked: ["farm", "pump"],
+    maxLevel: 4,
     note: "엄폐 구조 · 방위 적합",
   },
   lab: {
     label: "연구 구조물",
     fit: { farm: 1.3, pump: 1.2, generator: 1.1 },
+    maxLevel: 4,
     note: "밀폐 설비 · 연구 시스템은 후속 단계",
   },
   library: {
     label: "공공 도서관",
     fit: { housing: 1.2, farm: 0.8 },
     blocked: ["generator"],
+    maxLevel: 4,
     note: "공공 공간 · 공동 주거 적합",
   },
   warehouse: {
     label: "물류 창고",
     fit: { workshop: 1.3, barracks: 1.2 },
     storage: 50,
+    maxLevel: 2,
     note: "물류 공간 · 가동 시 저장 +50",
   },
   clinic: {
     label: "폐병원",
     fit: { housing: 1.2, pump: 1.15 },
     healing: 0.3,
+    maxLevel: 4,
     note: "위생 구획 · 가동 시 부상 회복 +0.3/h. 의료 시스템은 미구현",
   },
   rooftop: {
     label: "고층 옥상",
     fit: { generator: 1.4, farm: 1.2, housing: 0.7 },
+    maxLevel: 5,
     note: "채광과 바람 · 발전·농장 적합",
   },
   machine: {
@@ -110,6 +122,7 @@ export const BUILDING_TYPES: Record<string, Profile> = {
     label: "관측 타워",
     fit: { barracks: 1.4, generator: 1.2, housing: 0.8 },
     blocked: ["pump"],
+    maxLevel: 5,
     note: "높은 시야 · 방위 적합",
   },
 };
@@ -146,6 +159,8 @@ export function buildingTraits(
   | "suitability"
   | "effects"
   | "project"
+  | "level"
+  | "annexOf"
 > {
   const type = types[id],
     p = BUILDING_TYPES[type];
@@ -163,6 +178,8 @@ export function buildingTraits(
       healing: p.healing ?? 0,
     },
     project: null,
+    level: 1,
+    annexOf: null,
   };
 }
 export const isOperating = (b: Building) =>
@@ -171,7 +188,99 @@ export const storageCapacity = (s: GameState) =>
   ECONOMY.storage +
   s.buildings
     .filter(isOperating)
-    .reduce((n, b) => n + ECONOMY.storagePerBuilding + b.effects.storage, 0);
+    .reduce(
+      (n, b) =>
+        n +
+        ECONOMY.storagePerBuilding +
+        b.effects.storage +
+        GROWTH.storagePerLevel * (b.level - 1),
+      0,
+    );
+
+// ── 증축·병합 ──────────────────────────────────────────────
+export const adjacent = (a: Building, b: Building) =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+export const maxLevel = (b: Building) =>
+  BUILDING_TYPES[b.type]?.maxLevel ?? 3;
+/** 별관이면 본관, 아니면 자기 자신 */
+export const complexMain = (s: GameState, b: Building) =>
+  b.annexOf === null ? b : (s.buildings[b.annexOf] ?? b);
+/** 본관을 첫 번째로 둔 단지 구성 동 */
+export const complexMembers = (s: GameState, b: Building) => {
+  const main = complexMain(s, b);
+  return [main, ...s.buildings.filter((x) => x.annexOf === main.id)];
+};
+export const complexMaxLevel = (s: GameState, b: Building) =>
+  Math.min(...complexMembers(s, b).map(maxLevel));
+/** 단지 전체가 받는 생산 배수: 단계 보너스 × 병합 보너스 */
+export const growthOutput = (s: GameState, b: Building) =>
+  (1 + GROWTH.outputPerLevel * (b.level - 1)) *
+  (1 + GROWTH.mergeOutputBonus * (complexMembers(s, b).length - 1));
+/** 본관이 받을 배정 인원: 동마다 기본 칸 + 단계 보너스 */
+export const facilitySlots = (s: GameState, b: Building) =>
+  ECONOMY.facilityWorkers * complexMembers(s, b).length +
+  Math.floor((b.level - 1) / GROWTH.slotEveryLevels);
+/** 유지 자재 배수: 동 수(병합 할인) × 단계 증가분 */
+export const maintenanceFactor = (s: GameState, b: Building) => {
+  const n = complexMembers(s, b).length;
+  return (
+    n *
+    (n > 1 ? 1 - GROWTH.mergeMaintenanceDiscount : 1) *
+    (1 + GROWTH.maintenancePerLevel * (b.level - 1))
+  );
+};
+/** 다른 건물의 병합 공사가 이 건물을 별관으로 예약했는지 */
+export const pendingAnnex = (s: GameState, b: Building) =>
+  s.buildings.some((x) => x.project?.kind === "merge" && x.project.annex === b.id);
+export function expandQuote(s: GameState, b: Building) {
+  const members = complexMembers(s, b);
+  const materials = Math.ceil(
+    members.reduce(
+      (n, m) => n + m.cost * m.repairDifficulty * GROWTH.expandCostFraction,
+      0,
+    ) * b.level,
+  );
+  const work =
+    GROWTH.expandWork *
+    (1 + GROWTH.expandWorkPerLevel * (b.level - 1)) *
+    Math.sqrt(members.length);
+  return {
+    materials,
+    work,
+    idealHours: Math.ceil(
+      work / (WORK.repairWorkers * 1.2 * WORK.repairPerSkill),
+    ),
+  };
+}
+/** 다른 시설 건물을 병합하면 별관을 본관 시설로 전환하는 비용이 더해진다. */
+export function mergeQuote(s: GameState, main: Building, annex?: Building) {
+  const n = complexMembers(s, main).length + 1;
+  const conversion =
+    annex && main.facility && annex.facility !== main.facility
+      ? projectQuote(annex, main.facility, true).materials
+      : 0;
+  const materials = Math.ceil(GROWTH.mergeCost * n * main.level) + conversion;
+  const work = GROWTH.mergeWork * (1 + 0.2 * (main.level - 1));
+  return {
+    materials,
+    work,
+    idealHours: Math.ceil(
+      work / (WORK.repairWorkers * 1.2 * WORK.repairPerSkill),
+    ),
+  };
+}
+/** 단지에 붙어 있는 플레이어 소유 이웃(병합 후보, 조건 판정은 엔진) */
+export const mergeNeighbors = (s: GameState, b: Building) => {
+  const members = complexMembers(s, b);
+  return s.buildings.filter(
+    (x) =>
+      x.id !== 0 &&
+      x.owner === "player" &&
+      !members.includes(x) &&
+      x.annexOf === null &&
+      members.some((m) => adjacent(m, x)),
+  );
+};
 export function projectQuote(
   b: Building,
   target: Facility,

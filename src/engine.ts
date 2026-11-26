@@ -8,8 +8,26 @@ import type {
   Stock,
 } from "./model";
 
-import { TIME, ECONOMY, LIFE, WORK, ACTIONS, WORK_NAMES } from "./config";
-import { projectQuote, storageCapacity } from "./buildings";
+import {
+  TIME,
+  ECONOMY,
+  GROWTH,
+  LIFE,
+  WORK,
+  ACTIONS,
+  WORK_NAMES,
+} from "./config";
+import {
+  adjacent,
+  complexMain,
+  complexMaxLevel,
+  complexMembers,
+  expandQuote,
+  mergeQuote,
+  pendingAnnex,
+  projectQuote,
+  storageCapacity,
+} from "./buildings";
 import { economy, workerEfficiency } from "./economy";
 export { economy } from "./economy";
 export const HOUR_MS = TIME.onlineHourMs;
@@ -28,12 +46,14 @@ export const capacity = (s: GameState) =>
   operating(s)
     .filter((b) => b.id !== 0 && b.facility === "housing")
     .reduce(
-      (n, b) => n + ECONOMY.facilityProduction.housing + b.effects.housing,
+      (n, b) =>
+        n +
+        ECONOMY.facilityProduction.housing +
+        b.effects.housing +
+        GROWTH.housingPerLevel * (b.level - 1),
       0,
     );
 export const storage = storageCapacity;
-const adjacent = (a: Building, b: Building) =>
-  Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
 export const reachable = (s: GameState, b: Building) =>
   owned(s).some((a) => adjacent(a, b));
 const clone = (s: GameState): GameState => structuredClone(s);
@@ -222,17 +242,33 @@ export function advance(
             100,
       );
       if (project.progress >= 100) {
-        const converted = project.project?.kind === "convert";
-        project.facility = project.project?.target ?? project.facility;
+        const done = project.project,
+          kind = done?.kind ?? "restore",
+          members = complexMembers(s, project);
+        project.facility = done?.target ?? project.facility;
         project.project = null;
         project.status = "operating";
         project.structure = 100;
-        log(
-          s,
-          `${project.name} ${converted ? "시설 전환" : "복구"} 완료. ${FACILITIES[project.facility!].name} 운영을 시작합니다.`,
-          "work",
-          true,
-        );
+        // 단지의 별관은 본관의 시설·단계를 따른다.
+        if (kind === "convert")
+          members.forEach((m) => (m.facility = project.facility));
+        if (kind === "expand") {
+          const next = project.level + 1;
+          members.forEach((m) => (m.level = next));
+        }
+        if (kind === "merge" && done?.annex !== undefined) {
+          const annex = s.buildings[done.annex];
+          annex.annexOf = project.id;
+          annex.level = project.level;
+          annex.facility = project.facility;
+        }
+        const text =
+          kind === "expand"
+            ? `${project.name} 증축 완료. ${project.level}단계 · 생산 ×${(1 + GROWTH.outputPerLevel * (project.level - 1)).toFixed(2)}.`
+            : kind === "merge"
+              ? `${project.name} 단지 병합 완료. ${s.buildings[done!.annex!].name}이(가) 연결동으로 이어져 ${complexMembers(s, project).length}동 단지가 되었습니다.`
+              : `${project.name} ${kind === "convert" ? "시설 전환" : "복구"} 완료. ${FACILITIES[project.facility!].name} 운영을 시작합니다.`;
+        log(s, text, "work", true);
       }
     }
     if (s.hour % LIFE.logEvery === 0) {
@@ -615,6 +651,16 @@ function execute(source: GameState, command: Command): Result {
         return fail(
           "확보 또는 운영 중인 건물에서만 용도를 지정할 수 있습니다.",
         );
+      if (b.annexOf !== null)
+        return fail("병합 별관은 본관에서 시설을 전환합니다.");
+      if (pendingAnnex(s, b))
+        return fail("병합 공사가 예약된 건물입니다.");
+      if (
+        complexMembers(s, b).some(
+          (m) => !m.allowedFacilities.includes(command.facility),
+        )
+      )
+        return fail("단지의 일부 동에 설치할 수 없는 시설입니다.");
       if (b.facility === command.facility)
         return fail("이미 지정된 용도입니다.");
       if (b.status === "operating") {
@@ -644,6 +690,80 @@ function execute(source: GameState, command: Command): Result {
           "work",
         );
       }
+    }
+    if (command.type === "expand") {
+      const main = complexMain(s, b);
+      if (main.owner !== "player" || main.id === 0)
+        return fail("확보한 건물만 증축할 수 있습니다.");
+      if (main.status !== "operating")
+        return fail("운영 중인 건물만 증축할 수 있습니다.");
+      if (pendingAnnex(s, main))
+        return fail("병합 공사가 예약된 건물입니다.");
+      if (main.level >= complexMaxLevel(s, main))
+        return fail(`최대 ${complexMaxLevel(s, main)}단계까지 증축했습니다.`);
+      const quote = expandQuote(s, main);
+      if (s.resources.materials < quote.materials)
+        return fail(`증축 자재 ${quote.materials} 필요`);
+      s.resources.materials -= quote.materials;
+      main.status = "restoring";
+      main.progress = 0;
+      main.project = {
+        kind: "expand",
+        target: main.facility!,
+        workRequired: quote.work,
+        paidMaterials: quote.materials,
+      };
+      log(
+        s,
+        `${main.name} ${main.level + 1}단계 증축 착수. 자재 -${quote.materials}. 공사 중 단지 생산이 멈춥니다.`,
+        "work",
+        true,
+      );
+    }
+    if (command.type === "merge") {
+      const main = complexMain(s, b),
+        t = s.buildings.find((x) => x.id === command.target);
+      if (!t) return fail("병합할 건물을 찾을 수 없습니다.");
+      const members = complexMembers(s, main);
+      if (main.owner !== "player" || main.id === 0 || t.id === 0)
+        return fail("쉘터는 병합할 수 없습니다.");
+      if (members.includes(t)) return fail("이미 같은 단지입니다.");
+      if (t.owner !== "player") return fail("확보한 건물만 병합할 수 있습니다.");
+      if (main.status !== "operating" || t.status !== "operating")
+        return fail("두 건물 모두 운영 중이어야 합니다.");
+      if (!members.some((m) => adjacent(m, t)))
+        return fail("단지에 맞닿은 건물만 병합할 수 있습니다.");
+      if (t.annexOf !== null || s.buildings.some((x) => x.annexOf === t.id))
+        return fail("이미 다른 단지에 속한 건물입니다.");
+      if (pendingAnnex(s, t) || pendingAnnex(s, main))
+        return fail("병합 공사가 예약된 건물입니다.");
+      if (!t.allowedFacilities.includes(main.facility!))
+        return fail(
+          `${t.name}에는 ${FACILITIES[main.facility!].name}을(를) 둘 수 없습니다.`,
+        );
+      if (t.level !== main.level)
+        return fail(`증축 단계를 맞춰야 합니다 (${main.level} ≠ ${t.level}).`);
+      if (members.length >= GROWTH.maxComplex)
+        return fail(`단지는 최대 ${GROWTH.maxComplex}동입니다.`);
+      const quote = mergeQuote(s, main, t);
+      if (s.resources.materials < quote.materials)
+        return fail(`병합 자재 ${quote.materials} 필요`);
+      s.resources.materials -= quote.materials;
+      main.status = "restoring";
+      main.progress = 0;
+      main.project = {
+        kind: "merge",
+        target: main.facility!,
+        workRequired: quote.work,
+        paidMaterials: quote.materials,
+        annex: t.id,
+      };
+      log(
+        s,
+        `${main.name}–${t.name} 연결동 공사 착수. 자재 -${quote.materials}.${t.facility !== main.facility ? ` 완공 시 ${t.name}은(는) ${FACILITIES[main.facility!].name}로 전환됩니다.` : ""} 공사 중 본관 생산이 멈춥니다.`,
+        "work",
+        true,
+      );
     }
     if (command.type === "restore") {
       if (b.owner !== "player" || b.status !== "secured" || !b.facility)
@@ -716,6 +836,23 @@ export function actionInfo(s: GameState, command: Command) {
     if (target && (command.type === "restore" || b.status === "operating")) {
       const q = projectQuote(b, target);
       cost = `자재 ${q.materials} 선납 · 복구 인력 기준 약 ${q.idealHours}시간 (배정 대기 별도)`;
+    }
+  }
+  if (command.type === "expand" || command.type === "merge") {
+    const b = s.buildings[command.building];
+    if (b) {
+      const main = complexMain(s, b),
+        q =
+          command.type === "expand"
+            ? expandQuote(s, main)
+            : mergeQuote(
+                s,
+                main,
+                s.buildings.find(
+                  (x) => "target" in command && x.id === command.target,
+                ),
+              );
+      cost = `자재 ${q.materials} 선납 · 복구 인력 기준 약 ${q.idealHours}시간 · 공사 중 생산 중단`;
     }
   }
   return { allowed: !result.error, reason: result.error ?? "", cost };

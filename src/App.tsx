@@ -65,6 +65,7 @@ import {
   ActionButton,
   BuildingReport,
   FacilityControls,
+  GrowthControls,
   Priorities,
   ResourceLedger,
   Warnings,
@@ -1272,11 +1273,19 @@ export default function App() {
                     building={b}
                     act={act}
                   />
+                  <GrowthControls game={game} building={b} act={act} />
                   {b.status === "restoring" && (
                     <div className="restoration">
                       <div>
                         <span>
-                          {b.project?.kind === "convert" ? "시설 전환" : "복구"}{" "}
+                          {
+                            {
+                              restore: "복구",
+                              convert: "시설 전환",
+                              expand: "증축",
+                              merge: "연결동 공사",
+                            }[b.project?.kind ?? "restore"]
+                          }{" "}
                           진행
                         </span>
                         <strong>{Math.round(b.progress)}%</strong>

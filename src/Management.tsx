@@ -11,8 +11,17 @@ import type {
 } from "./model";
 import { actionInfo, economy } from "./engine";
 import { FACILITIES, RESOURCE_NAMES } from "./data";
-import { BUILDING_TYPES, projectQuote } from "./buildings";
-import { PRIORITY_NAMES, RESOURCES, WORK_NAMES } from "./config";
+import {
+  BUILDING_TYPES,
+  complexMain,
+  complexMaxLevel,
+  complexMembers,
+  facilitySlots,
+  growthOutput,
+  mergeNeighbors,
+  projectQuote,
+} from "./buildings";
+import { GROWTH, PRIORITY_NAMES, RESOURCES, WORK_NAMES } from "./config";
 type Act = (command: Command) => void;
 const signed = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}`;
 export function ActionButton({
@@ -282,6 +291,13 @@ export function FacilityControls({
     !["secured", "operating"].includes(b.status)
   )
     return null;
+  if (b.annexOf !== null)
+    return (
+      <p className="action-help">
+        {game.buildings[b.annexOf].name} 단지의 별관입니다. 시설 전환은
+        본관에서 단지 전체에 적용됩니다.
+      </p>
+    );
   const command: Command = operating
     ? { type: "facility", building: b.id, facility: target }
     : b.facility === target
@@ -333,6 +349,77 @@ export function FacilityControls({
         <p className="action-help">
           전환 중 기존 생산·수용·저장 효과가 중단됩니다. 지출 자재는 환불되지
           않습니다.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// 증축(층 올리기)과 병합(단지화). 별관을 선택해도 본관 기준으로 보여 준다.
+export function GrowthControls({
+  game,
+  building,
+  act,
+}: {
+  game: GameState;
+  building: Building;
+  act: Act;
+}) {
+  if (building.owner !== "player" || building.id === 0) return null;
+  const main = complexMain(game, building),
+    members = complexMembers(game, main),
+    max = complexMaxLevel(game, main);
+  if (!["operating", "restoring"].includes(main.status) || !main.facility)
+    return null;
+  const neighbors = mergeNeighbors(game, main);
+  return (
+    <div className="growth-controls">
+      <div className="subheading">
+        <span>건물 발전</span>
+        <strong>
+          {main.level}
+          <small> / {max}단계</small>
+        </strong>
+      </div>
+      <p className="action-help">
+        {members.length > 1
+          ? `${members.map((m) => m.name).join(" · ")} (${members.length}동 단지)`
+          : "독립 건물"}
+        <br />
+        생산 ×{growthOutput(game, main).toFixed(2)} · 배정{" "}
+        {facilitySlots(game, main)}명
+        {main.facility === "housing"
+          ? ` · 동마다 수용 +${GROWTH.housingPerLevel * (main.level - 1)}`
+          : ""}{" "}
+        · 저장 +{GROWTH.storagePerLevel * (main.level - 1) * members.length}
+      </p>
+      {main.level < max && (
+        <ActionButton
+          game={game}
+          act={act}
+          command={{ type: "expand", building: main.id }}
+        >
+          {main.level + 1}단계 증축 · 생산 +
+          {Math.round(GROWTH.outputPerLevel * 100)}%
+        </ActionButton>
+      )}
+      {members.length < GROWTH.maxComplex &&
+        neighbors.map((t) => (
+          <ActionButton
+            key={t.id}
+            game={game}
+            act={act}
+            command={{ type: "merge", building: main.id, target: t.id }}
+          >
+            {t.name}와(과) 병합
+            {t.facility !== main.facility &&
+              ` · ${FACILITIES[main.facility!].name}로 전환`}
+          </ActionButton>
+        ))}
+      {members.length < GROWTH.maxComplex && !neighbors.length && (
+        <p className="action-help">
+          맞닿은 블록에 같은 단계의 운영 건물이 있으면 연결동으로 병합할 수
+          있습니다. 다른 시설이면 완공 때 본관 시설로 전환됩니다.
         </p>
       )}
     </div>

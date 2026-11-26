@@ -1,6 +1,12 @@
 // v1 이관과 저장 경계 검증. 브라우저 I/O는 storage.ts에만 둔다.
 import { advance } from "./engine";
-import { buildingTraits, BUILDING_TYPES } from "./buildings";
+import {
+  adjacent,
+  buildingTraits,
+  BUILDING_TYPES,
+  maxLevel,
+} from "./buildings";
+import { GROWTH } from "./config";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
 import { offlineElapsed } from "./time";
 import type { Assignment, GameState, Resource, Stock } from "./model";
@@ -234,6 +240,11 @@ export function decodeSave(raw: string): GameState {
     s.offlineSummary =
       "v1 저장을 v2로 이관했습니다. 기존 주민·영토·작위·복구 진행을 보존했습니다. 이전 속도 정보가 없어 안전하게 일시정지합니다.";
   }
+  // 증축·병합 이전의 v2 저장은 1단계 독립 건물로 채운다.
+  for (const b of s.buildings) {
+    if (b.level === undefined) b.level = 1;
+    if (b.annexOf === undefined) b.annexOf = null;
+  }
   valid(
     text(s.campaignId, 100) &&
       s.campaignId.length > 0 &&
@@ -320,13 +331,61 @@ export function decodeSave(raw: string): GameState {
         num(b.effects.healing, 0, 5),
     );
     valid(!b.facility || b.allowedFacilities.includes(b.facility));
+    valid(integer(b.level, 1, maxLevel(b)));
+    if (b.annexOf !== null) {
+      const main = s.buildings[b.annexOf];
+      valid(
+        integer(b.annexOf, 1, 19) &&
+          b.id !== 0 &&
+          b.annexOf !== b.id &&
+          main.annexOf === null &&
+          main.owner === "player" &&
+          ["operating", "restoring"].includes(main.status) &&
+          b.owner === "player" &&
+          b.status === "operating" &&
+          b.facility === main.facility &&
+          b.level === main.level,
+      );
+    }
+    const annexes = s.buildings.filter((x) => x.annexOf === b.id);
+    if (annexes.length) {
+      // 단지는 본관에서 시작해 맞닿은 동으로 이어져야 한다.
+      const linked = [b];
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const a of annexes)
+          if (!linked.includes(a) && linked.some((m) => adjacent(m, a))) {
+            linked.push(a);
+            grew = true;
+          }
+      }
+      valid(
+        linked.length === annexes.length + 1 &&
+          linked.length <= GROWTH.maxComplex,
+      );
+    }
+    if (b.status === "restoring" && b.project?.kind === "merge") {
+      const t = s.buildings[b.project.annex as number];
+      valid(
+        integer(b.project.annex, 1, 19) &&
+          b.annexOf === null &&
+          t.owner === "player" &&
+          t.status === "operating" &&
+          t.annexOf === null &&
+          t.id !== b.id &&
+          t.allowedFacilities.includes(b.facility!) &&
+          [b, ...annexes].some((m) => adjacent(m, t)),
+      );
+    }
     if (b.status === "restoring")
       valid(
         b.project &&
-          ["restore", "convert"].includes(b.project.kind) &&
-          (b.project.kind === "restore"
-            ? b.project.target === b.facility
-            : b.project.target !== b.facility) &&
+          ["restore", "convert", "expand", "merge"].includes(b.project.kind) &&
+          (b.project.kind === "convert"
+            ? b.project.target !== b.facility
+            : b.project.target === b.facility) &&
+          (b.project.kind === "merge" || b.project.annex === undefined) &&
+          (b.project.kind !== "expand" || b.level < maxLevel(b)) &&
           b.allowedFacilities.includes(b.project.target) &&
           num(b.project.workRequired, 1, 1e5) &&
           num(b.project.paidMaterials, 0, 1e6) &&

@@ -60,6 +60,22 @@ export const WORK = {
   conversionCostFraction: 0.6,
   conversionMinCost: 10,
 };
+// 증축(층 올리기)과 병합(단지화). 단계는 1부터, 단지는 본관+별관.
+export const GROWTH = {
+  maxComplex: 4,
+  outputPerLevel: 0.25,
+  slotEveryLevels: 2,
+  maintenancePerLevel: 0.3,
+  storagePerLevel: 15,
+  housingPerLevel: 2,
+  expandWork: 70,
+  expandWorkPerLevel: 0.3,
+  expandCostFraction: 0.8,
+  mergeWork: 80,
+  mergeCost: 24,
+  mergeOutputBonus: 0.1,
+  mergeMaintenanceDiscount: 0.15,
+};
 export const LIFE = {
   migrationEvery: 12,
   migrationStock: 20,
