@@ -120,7 +120,7 @@ export default function CityCamera({
       c.update();
       return;
     } else if (intent.action === "zoom-in") zoom = Math.min(18, zoom * 1.2);
-    else if (intent.action === "zoom-out") zoom = Math.max(4, zoom / 1.2);
+    else if (intent.action === "zoom-out") zoom = Math.max(4.5, zoom / 1.2);
     else {
       const amount = 7;
       if (intent.action === "left") target.x -= amount;
@@ -171,7 +171,7 @@ export default function CityCamera({
       screenSpacePanning={false}
       minPolarAngle={0.32}
       maxPolarAngle={1.05}
-      minZoom={4}
+      minZoom={4.5}
       maxZoom={18}
       enableRotate
       onStart={start}

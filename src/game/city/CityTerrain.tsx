@@ -156,10 +156,6 @@ export default function CityTerrain() {
   }, []);
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[310, 290]} />
-        <meshStandardMaterial color="#68705c" roughness={1} />
-      </mesh>
       <Block at={[0, -0.16, 0]} size={[124, 0.25, 104]} color="#333d36" />
       <BoxBatch items={curbs} castShadow />
       <BoxBatch items={markings} />
