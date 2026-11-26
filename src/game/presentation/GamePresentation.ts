@@ -10,7 +10,14 @@ import type {
 import { ECONOMY } from "../../config";
 import { economy, workerEfficiency } from "../../economy";
 import { FACILITIES, STATUS_NAMES } from "../../data";
-import { adjacent, complexMain, complexMembers } from "../../buildings";
+import {
+  adjacent,
+  complexMain,
+  complexMembers,
+  growthStage,
+  towerRect,
+} from "../../buildings";
+import { GROWTH } from "../../config";
 import {
   createBuildingLayout,
   type BuildingLayout,
@@ -40,6 +47,8 @@ export interface CityBuildingPresentation {
   accent: string;
   /** 증축 단계(1부터) */
   level: number;
+  /** 성장 단계 이름(재건 건물 → 메가빌딩) */
+  stage: string;
   /** 병합 별관이면 본관 id */
   annexOf: number | null;
   /** 단지 동 수(독립 건물은 1) */
@@ -102,9 +111,26 @@ export interface BuildingPresentation {
   progress: number;
   warning: string;
 }
+/** 포디움(동별 5단계) 위로 단지 전체가 하나로 올리는 탑 */
+export interface TowerPresentation {
+  mainId: number;
+  name: string;
+  /** 탑 바닥 중심과 가로·세로 */
+  center: [number, number, number];
+  size: [number, number];
+  /** 포디움 위로 올린 단계 수 */
+  levels: number;
+  /** 탑 아래 포디움 동의 종류(포디움 높이 계산용) */
+  podiumTypes: string[];
+  stage: string;
+  active: boolean;
+  powerSupply: number;
+  building: boolean;
+}
 export interface GamePresentation {
   paused: boolean;
   city: CityBuildingPresentation[];
+  towers: TowerPresentation[];
   interior: BuildingPresentation;
   warnings: string[];
   feedback: Record<
@@ -222,6 +248,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         ? "#98c1a1"
         : (s.factions.find((f) => f.id === b.owner)?.color ?? "#a2a08d"),
       level: b.level,
+      stage: growthStage(b.level),
       annexOf: b.annexOf,
       complexSize: complexMembers(s, b).length,
       projectKind: b.project?.kind ?? null,
@@ -413,9 +440,40 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         restored: b.structure >= 99 && b.status !== "restoring",
       };
     });
+  const towers: TowerPresentation[] = s.buildings
+    .filter(
+      (m) =>
+        m.owner === "player" &&
+        m.annexOf === null &&
+        complexMembers(s, m).length > 1 &&
+        (m.level > GROWTH.podiumLevels ||
+          (m.level === GROWTH.podiumLevels && m.project?.kind === "expand")),
+    )
+    .map((m) => {
+      const r = towerRect(s, m),
+        [cx, , cz] = cityPosition((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2),
+        item = city[m.id];
+      return {
+        mainId: m.id,
+        name: m.name,
+        center: [cx, 0, cz],
+        size: [(r.x1 - r.x0) * 20 + 10, (r.y1 - r.y0) * 20 + 10],
+        levels: m.level - GROWTH.podiumLevels,
+        podiumTypes: complexMembers(s, m)
+          .filter(
+            (x) => x.x >= r.x0 && x.x <= r.x1 && x.y >= r.y0 && x.y <= r.y1,
+          )
+          .map((x) => x.type),
+        stage: growthStage(m.level),
+        active: item.active,
+        powerSupply: item.powerSupply,
+        building: m.project?.kind === "expand",
+      };
+    });
   return {
     paused,
     city,
+    towers,
     interior: {
       campaignId: s.campaignId,
       id: b.id,

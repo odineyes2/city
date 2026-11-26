@@ -63,6 +63,15 @@ export const WORK = {
 // 증축(층 올리기)과 병합(단지화). 단계는 1부터, 단지는 본관+별관.
 export const GROWTH = {
   maxComplex: 4,
+  /** 병합한 동 하나마다 늘어나는 증축 상한 */
+  levelsPerAnnex: 3,
+  /** 이 단계까지는 동마다 따로 오르고, 넘으면 단지 위로 하나의 탑이 오른다 */
+  podiumLevels: 5,
+  /** 도시 첫 마천루·메가빌딩 완공 때 모든 세력 관계 상승 */
+  skyscraperLevel: 6,
+  megaLevel: 9,
+  skyscraperRelation: 4,
+  megaRelation: 8,
   outputPerLevel: 0.25,
   slotEveryLevels: 2,
   maintenancePerLevel: 0.3,
@@ -72,6 +81,7 @@ export const GROWTH = {
   expandWorkPerLevel: 0.3,
   expandCostFraction: 0.8,
   mergeWork: 80,
+  mergeCatchUpWork: 25,
   mergeCost: 24,
   mergeOutputBonus: 0.1,
   mergeMaintenanceDiscount: 0.15,

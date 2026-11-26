@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import CityTerrain from "./CityTerrain";
 import CityOutskirts, { HAZE } from "./CityOutskirts";
 import CityBuilding from "./CityBuilding";
+import CityMegaTower from "./CityMegaTower";
 import CityCamera, { type CameraIntent } from "./CityCamera";
 import CityEffects from "./CityEffects";
 import type { ViewSession } from "../ViewSession";
@@ -79,6 +80,9 @@ export default function CityScene({
           paused={presentation.paused || !active}
           onSelect={onSelect}
         />
+      ))}
+      {presentation.towers.map((t) => (
+        <CityMegaTower key={t.mainId} tower={t} onSelect={onSelect} />
       ))}
       <CityEffects
         buildings={presentation.city}

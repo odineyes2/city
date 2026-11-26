@@ -1,0 +1,158 @@
+// 포디움(동별 증축) 위로 단지 전체가 함께 올리는 마천루·메가빌딩.
+// 잔해 도시의 재건 콘크리트와 따뜻한 창빛을 유지하고, 메가빌딩 단계에서만 첨탑과 항공등을 더한다.
+import { memo, useMemo } from "react";
+import type { ThreeEvent } from "@react-three/fiber";
+import type { TowerPresentation } from "../presentation/GamePresentation";
+import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
+import { buildingHeight } from "./CityShapes";
+import { GROWTH } from "../../config";
+
+const LEVEL_HEIGHT = 6.4,
+  TIER = 3;
+
+function CityMegaTower({
+  tower: t,
+  onSelect,
+}: {
+  tower: TowerPresentation;
+  onSelect: (id: number) => void;
+}) {
+  const base = Math.min(
+      ...t.podiumTypes.map((type) => buildingHeight(type, GROWTH.podiumLevels)),
+    ),
+    mega = t.stage === "메가빌딩";
+  // 세 단계마다 한 번씩 좁아지는 계단형 단(tier)
+  const tiers = useMemo(() => {
+    const result: { y: number; h: number; w: number; d: number }[] = [];
+    for (let i = 0, done = 0; done < t.levels; i++) {
+      const count = Math.min(TIER, t.levels - done),
+        scale = Math.max(0.45, 1 - 0.13 * i);
+      result.push({
+        y: base + done * LEVEL_HEIGHT,
+        h: count * LEVEL_HEIGHT,
+        w: t.size[0] * scale,
+        d: t.size[1] * scale,
+      });
+      done += count;
+    }
+    return result;
+  }, [t.levels, t.size, base]);
+  const top = base + t.levels * LEVEL_HEIGHT,
+    crown = tiers[tiers.length - 1];
+  const { lit, dark } = useMemo(() => {
+    const lit: BoxItem[] = [],
+      dark: BoxItem[] = [];
+    tiers.forEach((tier, ti) => {
+      for (let f = 0; f < tier.h / 3.2; f++) {
+        const y = tier.y + 1.6 + f * 3.2;
+        for (const [side, along] of [
+          [1, "x"],
+          [-1, "x"],
+          [1, "z"],
+          [-1, "z"],
+        ] as const) {
+          const on =
+            t.active && noise(t.mainId * 31 + ti * 7 + f * 3 + side) < 0.25 + t.powerSupply * 0.55;
+          const item: BoxItem =
+            along === "x"
+              ? {
+                  position: [0, y, side * (tier.d / 2 + 0.04)],
+                  scale: [tier.w - 1.2, 1.1, 0.1],
+                }
+              : {
+                  position: [side * (tier.w / 2 + 0.04), y, 0],
+                  scale: [0.1, 1.1, tier.d - 1.2],
+                };
+          (on ? lit : dark).push(item);
+        }
+      }
+    });
+    return { lit, dark };
+  }, [tiers, t.active, t.powerSupply, t.mainId]);
+  const select = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (e.delta < 6) onSelect(t.mainId);
+  };
+  return (
+    <group position={t.center} onClick={select}>
+      {/* 포디움 위 공용 데크: 도로 위까지 건너가 단지를 하나로 묶는다 */}
+      <Block
+        at={[0, base - 0.5, 0]}
+        size={[t.size[0] + 4, 1, t.size[1] + 4]}
+        color="#8b8668"
+      />
+      {tiers.map((tier, i) => (
+        <group key={i}>
+          <Block
+            at={[0, tier.y + tier.h / 2, 0]}
+            size={[tier.w, tier.h, tier.d]}
+            color={i % 2 ? "#a6a58d" : "#b1af96"}
+          />
+          {/* 단 사이 테라스 난간 */}
+          <Block
+            at={[0, tier.y + 0.2, 0]}
+            size={[tier.w + 1.4, 0.4, tier.d + 1.4]}
+            color="#6d7262"
+          />
+        </group>
+      ))}
+      <BoxBatch items={dark} color="#37473e" />
+      <BoxBatch items={lit} color="#d0b983" emissive="#9c7540" />
+      {/* 옥상 설비 */}
+      <Block
+        at={[-crown.w * 0.2, top + 1, 0]}
+        size={[crown.w * 0.3, 2, crown.d * 0.3]}
+        color="#5d6e61"
+      />
+      <Cylinder
+        at={[crown.w * 0.25, top + 1.4, crown.d * 0.2]}
+        radius={1}
+        height={2.8}
+        color="#879481"
+      />
+      {mega && (
+        <>
+          <Cylinder at={[0, top + 9, 0]} radius={0.35} height={18} color="#b2ad88" />
+          <Cylinder
+            at={[0, top + 4, 0]}
+            radius={Math.min(crown.w, crown.d) * 0.3}
+            height={0.5}
+            color="#7fb2a8"
+          />
+          <Block
+            at={[0, top + 18.4, 0]}
+            size={[0.8, 0.8, 0.8]}
+            color="#d06a4f"
+            emissive="#d06a4f"
+          />
+        </>
+      )}
+      {t.building && (
+        <>
+          <Block
+            at={[0, top + LEVEL_HEIGHT / 2, 0]}
+            size={[crown.w, LEVEL_HEIGHT, crown.d]}
+            color="#c9b67e"
+            opacity={0.32}
+          />
+          <Cylinder
+            at={[crown.w * 0.4, top + 7, -crown.d * 0.4]}
+            radius={0.3}
+            height={14}
+            color="#b49a52"
+          />
+          <Block
+            at={[crown.w * 0.4 - 4, top + 14, -crown.d * 0.4]}
+            size={[14, 0.45, 0.45]}
+            color="#c2a457"
+          />
+        </>
+      )}
+    </group>
+  );
+}
+export default memo(
+  CityMegaTower,
+  (a, b) =>
+    a.onSelect === b.onSelect && JSON.stringify(a.tower) === JSON.stringify(b.tower),
+);

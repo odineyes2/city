@@ -23,6 +23,7 @@ import {
   complexMaxLevel,
   complexMembers,
   expandQuote,
+  growthStage,
   mergeQuote,
   pendingAnnex,
   projectQuote,
@@ -254,6 +255,26 @@ export function advance(
           members.forEach((m) => (m.facility = project.facility));
         if (kind === "expand") {
           const next = project.level + 1;
+          for (const [threshold, bonus, title] of [
+            [GROWTH.skyscraperLevel, GROWTH.skyscraperRelation, "마천루"],
+            [GROWTH.megaLevel, GROWTH.megaRelation, "메가빌딩"],
+          ] as const)
+            if (
+              next === threshold &&
+              !s.buildings.some(
+                (x) => x !== project && x.annexOf === null && x.level >= threshold,
+              )
+            ) {
+              s.factions.forEach(
+                (f) => (f.relation = Math.min(100, f.relation + bonus)),
+              );
+              log(
+                s,
+                `잔해 위로 도시 최초의 ${title}가 솟았습니다. ${project.name}의 스카이라인에 모든 세력이 주목합니다 (관계 +${bonus}).`,
+                "diplomacy",
+                true,
+              );
+            }
           members.forEach((m) => (m.level = next));
         }
         if (kind === "merge" && done?.annex !== undefined) {
@@ -264,7 +285,7 @@ export function advance(
         }
         const text =
           kind === "expand"
-            ? `${project.name} 증축 완료. ${project.level}단계 · 생산 ×${(1 + GROWTH.outputPerLevel * (project.level - 1)).toFixed(2)}.`
+            ? `${project.name} 증축 완료. ${project.level}단계 ${growthStage(project.level)} · 생산 ×${(1 + GROWTH.outputPerLevel * (project.level - 1)).toFixed(2)}.`
             : kind === "merge"
               ? `${project.name} 단지 병합 완료. ${s.buildings[done!.annex!].name}이(가) 연결동으로 이어져 ${complexMembers(s, project).length}동 단지가 되었습니다.`
               : `${project.name} ${kind === "convert" ? "시설 전환" : "복구"} 완료. ${FACILITIES[project.facility!].name} 운영을 시작합니다.`;
@@ -700,7 +721,9 @@ function execute(source: GameState, command: Command): Result {
       if (pendingAnnex(s, main))
         return fail("병합 공사가 예약된 건물입니다.");
       if (main.level >= complexMaxLevel(s, main))
-        return fail(`최대 ${complexMaxLevel(s, main)}단계까지 증축했습니다.`);
+        return fail(
+          `최대 ${complexMaxLevel(s, main)}단계입니다.${complexMembers(s, main).length < GROWTH.maxComplex ? " 이웃 블록을 병합하면 더 높이 올릴 수 있습니다." : ""}`,
+        );
       const quote = expandQuote(s, main);
       if (s.resources.materials < quote.materials)
         return fail(`증축 자재 ${quote.materials} 필요`);
@@ -741,8 +764,10 @@ function execute(source: GameState, command: Command): Result {
         return fail(
           `${t.name}에는 ${FACILITIES[main.facility!].name}을(를) 둘 수 없습니다.`,
         );
-      if (t.level !== main.level)
-        return fail(`증축 단계를 맞춰야 합니다 (${main.level} ≠ ${t.level}).`);
+      if (t.level > main.level)
+        return fail(
+          `${t.name}의 단계가 더 높습니다. 그 건물을 본관으로 삼아 병합하세요.`,
+        );
       if (members.length >= GROWTH.maxComplex)
         return fail(`단지는 최대 ${GROWTH.maxComplex}동입니다.`);
       const quote = mergeQuote(s, main, t);

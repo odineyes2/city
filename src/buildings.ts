@@ -210,8 +210,53 @@ export const complexMembers = (s: GameState, b: Building) => {
   const main = complexMain(s, b);
   return [main, ...s.buildings.filter((x) => x.annexOf === main.id)];
 };
-export const complexMaxLevel = (s: GameState, b: Building) =>
-  Math.min(...complexMembers(s, b).map(maxLevel));
+/** 증축 상한: 가장 낮은 동의 종류 상한 + 병합한 동마다 GROWTH.levelsPerAnnex */
+export const complexMaxLevel = (s: GameState, b: Building) => {
+  const members = complexMembers(s, b);
+  return (
+    Math.min(...members.map(maxLevel)) +
+    GROWTH.levelsPerAnnex * (members.length - 1)
+  );
+};
+export function growthStage(level: number) {
+  if (level >= GROWTH.megaLevel) return "메가빌딩";
+  if (level >= GROWTH.skyscraperLevel) return "마천루";
+  if (level >= 4) return "고층 건물";
+  if (level >= 2) return "증축 건물";
+  return "재건 건물";
+}
+/**
+ * 단지 위 탑의 바닥: 단지 동으로 꽉 찬 가장 큰 직사각형(본관 포함 우선).
+ * 단지 밖 블록을 덮지 않도록 L자 단지는 두 칸 직사각형을 쓴다.
+ */
+export function towerRect(s: GameState, b: Building) {
+  const members = complexMembers(s, b),
+    main = members[0],
+    has = (x: number, y: number) =>
+      members.some((m) => m.x === x && m.y === y);
+  let best = { x0: main.x, y0: main.y, x1: main.x, y1: main.y },
+    bestScore = -1;
+  for (const a of members)
+    for (const c of members) {
+      const x0 = Math.min(a.x, c.x),
+        x1 = Math.max(a.x, c.x),
+        y0 = Math.min(a.y, c.y),
+        y1 = Math.max(a.y, c.y);
+      let full = true;
+      for (let x = x0; x <= x1 && full; x++)
+        for (let y = y0; y <= y1 && full; y++) full = has(x, y);
+      if (!full) continue;
+      const area = (x1 - x0 + 1) * (y1 - y0 + 1),
+        inside =
+          main.x >= x0 && main.x <= x1 && main.y >= y0 && main.y <= y1,
+        score = area * 2 + Number(inside);
+      if (score > bestScore) {
+        bestScore = score;
+        best = { x0, y0, x1, y1 };
+      }
+    }
+  return best;
+}
 /** 단지 전체가 받는 생산 배수: 단계 보너스 × 병합 보너스 */
 export const growthOutput = (s: GameState, b: Building) =>
   (1 + GROWTH.outputPerLevel * (b.level - 1)) *
@@ -238,7 +283,8 @@ export function expandQuote(s: GameState, b: Building) {
     members.reduce(
       (n, m) => n + m.cost * m.repairDifficulty * GROWTH.expandCostFraction,
       0,
-    ) * b.level,
+    ) *
+      (1 + 0.5 * (b.level - 1)),
   );
   const work =
     GROWTH.expandWork *
@@ -252,15 +298,26 @@ export function expandQuote(s: GameState, b: Building) {
     ),
   };
 }
-/** 다른 시설 건물을 병합하면 별관을 본관 시설로 전환하는 비용이 더해진다. */
+/**
+ * 병합 견적. 다른 시설이면 별관 전환 비용, 본관보다 낮은 단계면 별관을
+ * 본관 단계까지 끌어올리는 비용·작업이 더해진다.
+ */
 export function mergeQuote(s: GameState, main: Building, annex?: Building) {
   const n = complexMembers(s, main).length + 1;
   const conversion =
     annex && main.facility && annex.facility !== main.facility
       ? projectQuote(annex, main.facility, true).materials
       : 0;
-  const materials = Math.ceil(GROWTH.mergeCost * n * main.level) + conversion;
-  const work = GROWTH.mergeWork * (1 + 0.2 * (main.level - 1));
+  const gap = annex ? Math.max(0, main.level - annex.level) : 0;
+  const catchUp = annex
+    ? gap * annex.cost * annex.repairDifficulty * GROWTH.expandCostFraction
+    : 0;
+  const materials =
+    Math.ceil(GROWTH.mergeCost * n * (1 + 0.5 * (main.level - 1)) + catchUp) +
+    conversion;
+  const work =
+    GROWTH.mergeWork * (1 + 0.2 * (main.level - 1)) +
+    gap * GROWTH.mergeCatchUpWork;
   return {
     materials,
     work,

@@ -4,24 +4,8 @@ import CityLabel from "./CityLabel";
 import { Group } from "three";
 import type { CityBuildingPresentation } from "../presentation/GamePresentation";
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
-const shapes: Record<string, [number, number, number]> = {
-  shelter: [10, 3, 8],
-  store: [11, 5.5, 9],
-  waterworks: [11, 3.8, 10],
-  residential: [8.5, 24, 8.5],
-  substation: [10, 5, 8],
-  workshop: [11, 5.5, 9],
-  parking: [12, 12, 12],
-  market: [12, 4.5, 9],
-  checkpoint: [7, 7, 7],
-  lab: [11, 8, 9],
-  library: [12, 12, 8],
-  warehouse: [13, 6, 11],
-  clinic: [13, 16, 10],
-  rooftop: [9, 12, 9],
-  machine: [11, 9, 10],
-  tower: [5, 29, 5],
-};
+import { extraHeight, shapes } from "./CityShapes";
+import { GROWTH } from "../../config";
 function CityBuilding({
   building: b,
   selected,
@@ -34,10 +18,14 @@ function CityBuilding({
   onSelect: (id: number) => void;
 }) {
   const [w, baseH, d] = shapes[b.type] ?? [9, 8, 9],
-    // 증축 1단계마다 높은 건물은 2개 층, 낮은 건물은 1개 층을 올린다.
-    extra = (b.level - 1) * (baseH >= 12 ? 6.4 : 3.2),
+    // 포디움 단계까지만 동별로 오르고, 그 위는 단지 탑(CityMegaTower)이 맡는다.
+    podium = b.complexSize > 1,
+    extra = extraHeight(baseH, podium ? Math.min(b.level, GROWTH.podiumLevels) : b.level),
     h = baseH + extra,
-    building = b.projectKind === "expand" || b.projectKind === "merge",
+    building =
+      b.projectKind === "merge" ||
+      (b.projectKind === "expand" &&
+        !(podium && b.level >= GROWTH.podiumLevels)),
     roof = useRef<Group>(null),
     owned = b.owned,
     known = b.known;
@@ -189,7 +177,7 @@ function CityBuilding({
           />
         </>
       )}
-      {b.projectKind === "expand" && (
+      {building && b.projectKind === "expand" && (
         <Block
           at={[0, h + 1.6, 0]}
           size={[w, 3.2, d]}
@@ -609,8 +597,13 @@ function CityBuilding({
           </mesh>
           <CityLabel
             name={b.name}
-            detail={`${b.owner}${b.level > 1 ? ` · ${b.level}단계` : ""}${b.complexSize > 1 ? ` · ${b.complexSize}동 단지` : ""} · ${b.statusName}${b.status === "restoring" ? ` ${Math.round(b.progress)}%` : b.warning ? " · !" : ""}`}
-            height={h}
+            detail={`${b.owner}${b.level > 1 ? ` · ${b.stage} ${b.level}단계` : ""}${b.complexSize > 1 ? ` · ${b.complexSize}동 단지` : ""} · ${b.statusName}${b.status === "restoring" ? ` ${Math.round(b.progress)}%` : b.warning ? " · !" : ""}`}
+            height={
+              h +
+              (podium && b.annexOf === null
+                ? Math.max(0, b.level - GROWTH.podiumLevels) * 6.4
+                : 0)
+            }
           />
         </>
       )}

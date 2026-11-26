@@ -228,7 +228,7 @@ export default function CityView({
         <div className="selection-heading">
           <span>
             BLOCK {String(b.id + 1).padStart(2, "0")}
-            {b.level > 1 ? ` · LV ${b.level}` : ""}
+            {b.level > 1 ? ` · ${b.stage} LV ${b.level}` : ""}
           </span>
           <small>{b.statusName}</small>
         </div>

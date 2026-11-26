@@ -18,6 +18,7 @@ import {
   complexMembers,
   facilitySlots,
   growthOutput,
+  growthStage,
   mergeNeighbors,
   projectQuote,
 } from "./buildings";
@@ -375,7 +376,7 @@ export function GrowthControls({
   return (
     <div className="growth-controls">
       <div className="subheading">
-        <span>건물 발전</span>
+        <span>건물 발전 · {growthStage(main.level)}</span>
         <strong>
           {main.level}
           <small> / {max}단계</small>
@@ -399,9 +400,20 @@ export function GrowthControls({
           act={act}
           command={{ type: "expand", building: main.id }}
         >
-          {main.level + 1}단계 증축 · 생산 +
-          {Math.round(GROWTH.outputPerLevel * 100)}%
+          {main.level + 1}단계 증축
+          {growthStage(main.level + 1) !== growthStage(main.level)
+            ? ` → ${growthStage(main.level + 1)}`
+            : ""}{" "}
+          · 생산 +{Math.round(GROWTH.outputPerLevel * 100)}%
         </ActionButton>
+      )}
+      {main.level >= max && members.length < GROWTH.maxComplex && (
+        <p className="action-help">
+          {members.length}동 상한 {max}단계. 이웃 블록을 병합할 때마다 상한이{" "}
+          {GROWTH.levelsPerAnnex}단계씩 오릅니다 (최대 {GROWTH.maxComplex}동).
+          {main.level >= GROWTH.podiumLevels &&
+            " 포디움 위로는 단지 전체가 하나의 탑으로 올라갑니다."}
+        </p>
       )}
       {members.length < GROWTH.maxComplex &&
         neighbors.map((t) => (
@@ -418,8 +430,8 @@ export function GrowthControls({
         ))}
       {members.length < GROWTH.maxComplex && !neighbors.length && (
         <p className="action-help">
-          맞닿은 블록에 같은 단계의 운영 건물이 있으면 연결동으로 병합할 수
-          있습니다. 다른 시설이면 완공 때 본관 시설로 전환됩니다.
+          맞닿은 블록의 운영 건물을 연결동으로 병합할 수 있습니다. 다른
+          시설은 본관 시설로, 낮은 단계는 본관 단계로 함께 재건됩니다.
         </p>
       )}
     </div>

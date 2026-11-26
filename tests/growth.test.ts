@@ -10,7 +10,14 @@ import {
   serialize,
 } from "../src/engine";
 import type { Command, Facility, GameState } from "../src/model";
-import { complexMembers, storageCapacity } from "../src/buildings";
+import {
+  complexMaxLevel,
+  complexMembers,
+  growthStage,
+  storageCapacity,
+  towerRect,
+} from "../src/buildings";
+import { presentGame } from "../src/game/presentation/GamePresentation";
 import { ECONOMY, GROWTH } from "../src/config";
 
 function run(s: GameState, command: Command) {
@@ -193,5 +200,62 @@ describe("건물 병합", () => {
     const s = own(newGame(), [1, 9]);
     s.buildings[9].annexOf = 1; // 맞닿지 않음
     expect(() => deserialize(serialize(s), s.lastSavedAt, { offline: false })).toThrow();
+  });
+});
+
+describe("폐허에서 메가빌딩으로", () => {
+  it("병합할수록 증축 상한이 오르고 낮은 단계 별관은 본관 단계로 재건된다", () => {
+    let s = own(newGame(), [1, 2]); // 식료품점 3 · 집수 구조물 3
+    expect(complexMaxLevel(s, s.buildings[1])).toBe(3);
+    s.buildings[1].level = 3;
+    expect(dispatch(s, { type: "expand", building: 1 }).error).toMatch(
+      /병합하면 더 높이/,
+    );
+    const quote = actionInfo(s, { type: "merge", building: 1, target: 2 });
+    expect(quote.allowed).toBe(true);
+    s.resources.materials = 300;
+    s = finish(run(s, { type: "merge", building: 1, target: 2 }), 1);
+    expect(s.buildings[2]).toMatchObject({ annexOf: 1, level: 3 });
+    expect(complexMaxLevel(s, s.buildings[1])).toBe(3 + GROWTH.levelsPerAnnex);
+    expect(dispatch(s, { type: "merge", building: 2, target: 1 }).error).toBe(
+      "이미 같은 단지입니다.",
+    );
+  });
+
+  it("도시 첫 마천루 완공 때 모든 세력과의 관계가 오른다", () => {
+    let s = own(newGame(), [1, 2]);
+    s = finish(run(s, { type: "merge", building: 1, target: 2 }), 1);
+    for (const b of [s.buildings[1], s.buildings[2]])
+      b.level = GROWTH.skyscraperLevel - 1;
+    const before = s.factions.map((f) => f.relation);
+    s.resources.materials = 400;
+    s = finish(run(s, { type: "expand", building: 1 }), 1);
+    expect(s.buildings[1].level).toBe(GROWTH.skyscraperLevel);
+    expect(growthStage(s.buildings[1].level)).toBe("마천루");
+    expect(s.factions.map((f) => f.relation)).toEqual(
+      before.map((r) => r + GROWTH.skyscraperRelation),
+    );
+    // 저장 검증은 종류 상한이 아니라 단지 상한을 쓴다
+    const loaded = deserialize(serialize(s), s.lastSavedAt, { offline: false });
+    expect(loaded.buildings[2].level).toBe(GROWTH.skyscraperLevel);
+  });
+
+  it("포디움을 넘은 단지는 단지 안 블록만 덮는 하나의 탑으로 그린다", () => {
+    let s = own(newGame(), [1, 2, 6]); // L자: (1,0) (2,0) (1,1)
+    for (const t of [2, 6]) {
+      s.resources.materials = 300;
+      s = finish(run(s, { type: "merge", building: 1, target: t }), 1);
+    }
+    expect(towerRect(s, s.buildings[1])).toEqual({ x0: 1, y0: 0, x1: 2, y1: 0 });
+    expect(presentGame(s, 1).towers).toHaveLength(0);
+    for (const b of complexMembers(s, s.buildings[1])) b.level = 8;
+    const towers = presentGame(s, 1).towers;
+    expect(towers).toHaveLength(1);
+    expect(towers[0]).toMatchObject({
+      mainId: 1,
+      levels: 8 - GROWTH.podiumLevels,
+      stage: "마천루",
+      size: [30, 10],
+    });
   });
 });

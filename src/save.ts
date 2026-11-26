@@ -4,7 +4,7 @@ import {
   adjacent,
   buildingTraits,
   BUILDING_TYPES,
-  maxLevel,
+  complexMaxLevel,
 } from "./buildings";
 import { GROWTH } from "./config";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
@@ -331,7 +331,10 @@ export function decodeSave(raw: string): GameState {
         num(b.effects.healing, 0, 5),
     );
     valid(!b.facility || b.allowedFacilities.includes(b.facility));
-    valid(integer(b.level, 1, maxLevel(b)));
+    valid(
+      integer(b.level, 1, 50) &&
+        (b.annexOf !== null || b.level <= complexMaxLevel(s, b)),
+    );
     if (b.annexOf !== null) {
       const main = s.buildings[b.annexOf];
       valid(
@@ -374,6 +377,7 @@ export function decodeSave(raw: string): GameState {
           t.annexOf === null &&
           t.id !== b.id &&
           t.allowedFacilities.includes(b.facility!) &&
+          t.level <= b.level &&
           [b, ...annexes].some((m) => adjacent(m, t)),
       );
     }
@@ -385,7 +389,7 @@ export function decodeSave(raw: string): GameState {
             ? b.project.target !== b.facility
             : b.project.target === b.facility) &&
           (b.project.kind === "merge" || b.project.annex === undefined) &&
-          (b.project.kind !== "expand" || b.level < maxLevel(b)) &&
+          (b.project.kind !== "expand" || b.level < complexMaxLevel(s, b)) &&
           b.allowedFacilities.includes(b.project.target) &&
           num(b.project.workRequired, 1, 1e5) &&
           num(b.project.paidMaterials, 0, 1e6) &&
