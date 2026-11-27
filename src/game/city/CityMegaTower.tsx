@@ -21,7 +21,7 @@ function CityMegaTower({
 }: {
   tower: TowerPresentation;
   onSelect: (id: number) => void;
-  onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
+  onContext: (id: number, x: number, y: number, kind: "right" | "press" | "open") => void;
   paused: boolean;
 }) {
   const lights = useRef<Group>(null),
@@ -98,6 +98,11 @@ function CityMegaTower({
     if (e.delta < 6) onSelect(t.mainId);
   };
   // 우클릭(오른쪽 버튼을 뗄 때)·길게 누르기(터치를 누를 때 시작)로 건물 메뉴. 끌기 여부는 도시 화면이 판단한다.
+  // 더블클릭으로 건물 보기(끌다가 놓은 경우는 제외)
+  const openOnDouble = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (e.delta < 6) onContext(t.mainId, e.nativeEvent.clientX, e.nativeEvent.clientY, "open");
+  };
   const open = (e: ThreeEvent<PointerEvent>) => {
     const n = e.nativeEvent;
     if (n.type === "pointerup" && n.button === 2) {
@@ -108,7 +113,13 @@ function CityMegaTower({
   };
 
   return (
-    <group position={t.center} onClick={select} onPointerUp={open} onPointerDown={open}>
+    <group
+      position={t.center}
+      onClick={select}
+      onDoubleClick={openOnDouble}
+      onPointerUp={open}
+      onPointerDown={open}
+    >
       {/* 포디움 위 공용 데크: 도로 위까지 건너가 단지를 하나로 묶는다 */}
       <Block
         at={[0, base - 0.5, 0]}

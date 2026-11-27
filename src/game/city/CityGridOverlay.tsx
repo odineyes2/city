@@ -80,7 +80,7 @@ const Tile = memo(function Tile({
   selected: boolean;
   annexName?: string;
   onSelect: (id: number) => void;
-  onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
+  onContext: (id: number, x: number, y: number, kind: "right" | "press" | "open") => void;
 }) {
   const style = tileStyle(b, selected),
     h = TILE / 2,
@@ -99,6 +99,11 @@ const Tile = memo(function Tile({
     if (e.delta < 6) onSelect(b.id);
   };
   // 우클릭(오른쪽 버튼을 뗄 때)·길게 누르기(터치를 누를 때 시작)로 건물 메뉴. 끌기 여부는 도시 화면이 판단한다.
+  // 더블클릭으로 건물 보기(끌다가 놓은 경우는 제외)
+  const openOnDouble = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (e.delta < 6) onContext(b.id, e.nativeEvent.clientX, e.nativeEvent.clientY, "open");
+  };
   const open = (e: ThreeEvent<PointerEvent>) => {
     const n = e.nativeEvent;
     if (n.type === "pointerup" && n.button === 2) {
@@ -110,7 +115,7 @@ const Tile = memo(function Tile({
 
   return (
     <group position={[b.position[0], 0, b.position[2]]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, Y, 0]} onClick={select} onPointerUp={open} onPointerDown={open} renderOrder={5}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, Y, 0]} onClick={select} onDoubleClick={openOnDouble} onPointerUp={open} onPointerDown={open} renderOrder={5}>
         <planeGeometry args={[TILE, TILE]} />
         <meshBasicMaterial
           color={style.fill}
@@ -151,7 +156,7 @@ function CityGridOverlay({
   buildings: CityBuildingPresentation[];
   selected: number;
   onSelect: (id: number) => void;
-  onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
+  onContext: (id: number, x: number, y: number, kind: "right" | "press" | "open") => void;
 }) {
   const names = new Map(buildings.map((b) => [b.id, b.name]));
   return (

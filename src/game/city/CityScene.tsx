@@ -38,7 +38,7 @@ export default function CityScene({
   selected: number;
   onSelect: (id: number) => void;
   /** 우클릭·길게 누르기 → 건물 메뉴 */
-  onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
+  onContext: (id: number, x: number, y: number, kind: "right" | "press" | "open") => void;
   intent: CameraIntent;
   onMetrics: (m: RenderMetrics) => void;
   session?: ViewSession;

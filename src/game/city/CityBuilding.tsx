@@ -26,7 +26,7 @@ function CityBuilding({
   details?: boolean;
   paused: boolean;
   onSelect: (id: number) => void;
-  onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
+  onContext: (id: number, x: number, y: number, kind: "right" | "press" | "open") => void;
 }) {
   // 높이 = 층수. 포디움 단계까지만 동별로 오르고, 그 위는 단지 탑(CityMegaTower)이 맡는다.
   const [w, , d] = shapes[b.type] ?? [9, 8, 9],
@@ -117,6 +117,11 @@ function CityBuilding({
     if (e.delta < 6) onSelect(b.id);
   };
   // 우클릭(오른쪽 버튼을 뗄 때)·길게 누르기(터치를 누를 때 시작)로 건물 메뉴. 끌기 여부는 도시 화면이 판단한다.
+  // 더블클릭으로 건물 보기(끌다가 놓은 경우는 제외)
+  const openOnDouble = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (e.delta < 6) onContext(b.id, e.nativeEvent.clientX, e.nativeEvent.clientY, "open");
+  };
   const openInterior = (e: ThreeEvent<PointerEvent>) => {
     const n = e.nativeEvent;
     if (n.type === "pointerup" && n.button === 2) {
@@ -162,6 +167,7 @@ function CityBuilding({
       position={b.position}
       onClick={select}
       onPointerUp={openInterior}
+      onDoubleClick={openOnDouble}
       onPointerDown={openInterior}
       onPointerOver={(e) => {
         e.stopPropagation();

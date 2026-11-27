@@ -109,8 +109,17 @@ export default function CityView({
     },
     [onSelect],
   );
+  const cityRef = useRef(presentation.city);
+  cityRef.current = presentation.city;
   const contextBuilding = useCallback(
-    (id: number, x: number, y: number, kind: "right" | "press") => {
+    (id: number, x: number, y: number, kind: "right" | "press" | "open") => {
+      if (kind === "open") {
+        // 더블클릭: 확보한 건물은 바로 건물 보기, 아니면 선택만
+        setMenu(null);
+        onSelect(id);
+        if (cityRef.current[id]?.owned) onView("building");
+        return;
+      }
       if (kind === "right") {
         if (!gesture.current.dragged) showMenu(id, x, y);
         return;
@@ -123,7 +132,8 @@ export default function CityView({
         }
       }, 550);
     },
-    [showMenu],
+    // 도시 목록은 시계마다 새로 오므로 ref로 읽는다(콜백이 바뀌면 건물 전체가 다시 그려진다).
+    [showMenu, onSelect, onView],
   );
   useEffect(() => {
     const release = () => {
@@ -635,8 +645,8 @@ export default function CityView({
       </section>
       <div className="city-bottom-note">
         <span>
-          좌측 드래그 이동 · 우측 드래그 회전 · 휠 줌 · 우클릭(길게 누르기)
-          건물 메뉴 · F 선택 건물 · G 그리드
+          좌측 드래그 이동 · 우측 드래그 회전 · 휠 줌 · 더블클릭 건물 보기 ·
+          우클릭(길게 누르기) 건물 메뉴 · F 선택 건물 · G 그리드
         </span>
         <b>
           {presentation.paused
