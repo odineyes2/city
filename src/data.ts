@@ -12,6 +12,33 @@ export const STARTING_GENDERS: Gender[] = [
   "male", // 민재
   "female", // 해솔
 ];
+/** 찾아오는 방문자 이름과 성별(이미 있는 이름은 건너뛴다) */
+export const VISITOR_NAMES: [string, Gender][] = [
+  ["가온", "female"], ["하람", "male"], ["새봄", "female"], ["태오", "male"],
+  ["다온", "female"], ["로운", "male"], ["은솔", "female"], ["시우", "male"],
+  ["보람", "female"], ["건우", "male"], ["여름", "female"], ["한결", "male"],
+  ["다솜", "female"], ["우진", "male"], ["봄이", "female"], ["재윤", "male"],
+  ["소이", "female"], ["강산", "male"], ["아라", "female"], ["누리", "male"],
+];
+/** 역할별 방문 사연 */
+export const VISITOR_STORIES: Record<Role, string[]> = {
+  farmer: [
+    "무너진 온실에서 씨앗 한 자루를 지켜 왔다고 합니다.",
+    "강가 마을이 물에 잠긴 뒤 먹을 것을 키울 곳을 찾고 있습니다.",
+  ],
+  engineer: [
+    "꺼진 정수장을 혼자 고치다 부품이 떨어져 길을 나섰습니다.",
+    "배전반 소리만 듣고도 고장을 안다는 떠돌이 기술자입니다.",
+  ],
+  scavenger: [
+    "폐허 지도를 머릿속에 그려 둔 회수꾼입니다.",
+    "철의 조합에서 도망쳐 나와 몸을 숨길 곳을 찾고 있습니다.",
+  ],
+  guard: [
+    "흰탑의 경비대에서 쫓겨났지만 총은 아직 손에 익습니다.",
+    "탐사대를 따라 다니며 길목을 지켜 온 사람입니다.",
+  ],
+};
 /** 저장에 성별이 없던 주민: 처음 주민은 위 목록, 그 밖(이주민)은 번갈아 */
 export const genderFor = (id: string, index: number): Gender =>
   /^p\d+$/.test(id) && STARTING_GENDERS[Number(id.slice(1))]
@@ -73,7 +100,7 @@ export const FACILITIES: Record<
   },
   housing: {
     name: "주거 구역",
-    description: "수용 인원 +5 · 여유와 물자가 있으면 12시간마다 이주",
+    description: "칸마다 수용 인원 +2.5 · 개인 생활실(사기 회복 +) · 찾아온 방문자를 받을 자리",
     role: "engineer",
     amount: ECONOMY.facilityProduction.housing,
   },
@@ -167,6 +194,8 @@ export function newGame(
       alive: true,
       task: "대기",
       assignment: null,
+      workplace: null,
+      home: null,
     })),
     buildings: labels.map((name, i) => ({
       id: i,
@@ -248,6 +277,7 @@ export function newGame(
     ],
     nextLog: 1,
     battles: [],
+    visitor: null,
     lastSavedAt: now,
     offlineSummary: null,
   };

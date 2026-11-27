@@ -33,6 +33,22 @@ export type BuildingStatus =
   | "secured"
   | "restoring"
   | "operating";
+/** 건물 칸 하나를 가리킨다 */
+export interface RoomRef {
+  building: number;
+  room: number;
+}
+/** 찾아와서 합류를 청하는 사람(답하지 않으면 leaves 시각에 떠난다) */
+export interface Visitor {
+  id: string;
+  name: string;
+  gender: Gender;
+  role: Role;
+  skill: number;
+  story: string;
+  arrived: number;
+  leaves: number;
+}
 export interface Person {
   id: string;
   name: string;
@@ -47,6 +63,10 @@ export interface Person {
   alive: boolean;
   task: string;
   assignment: Assignment | null;
+  /** 직접 정한 작업장(생산 칸). null이면 자동 배정 */
+  workplace: RoomRef | null;
+  /** 직접 정한 생활실(주거 칸). null이면 쉘터 공동 생활실 */
+  home: RoomRef | null;
 }
 /** 건물 안의 칸 하나. 비어 있거나(facility null) 시설 하나를 둔다. */
 export interface Room {
@@ -149,6 +169,8 @@ export interface GameState {
   logs: LogEntry[];
   nextLog: number;
   battles: Battle[];
+  /** 지금 찾아와 답을 기다리는 방문자 */
+  visitor: Visitor | null;
   lastSavedAt: number;
   offlineSummary: string | null;
 }
@@ -173,6 +195,8 @@ export type Command = (
       military: boolean;
     }
   | { type: "successor"; person: string }
+  | { type: "workplace" | "home"; person: string; target: RoomRef | null }
+  | { type: "visitor"; accept: boolean }
   | { type: "priority"; area: WorkArea; priority: Priority }
   | { type: "speed"; speed: Speed }
   | { type: "succeed" | "end" }

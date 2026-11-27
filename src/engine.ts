@@ -1,7 +1,15 @@
-import { FACILITIES, newGame, ROLE_NAMES } from "./data";
+import {
+  FACILITIES,
+  newGame,
+  ROLE_NAMES,
+  VISITOR_NAMES,
+  VISITOR_STORIES,
+} from "./data";
 import type {
   Building,
   Command,
+  Role,
+  Visitor,
   GameState,
   Person,
   Result,
@@ -17,6 +25,7 @@ import {
   WORK,
   ACTIONS,
   WORK_NAMES,
+  VISIT,
 } from "./config";
 import {
   adjacent,
@@ -32,6 +41,8 @@ import {
   pendingAnnex,
   restoreQuote,
   roomQuote,
+  homeCapacity,
+  roomIs,
   roomSlots,
   storageCapacity,
   syncFacility,
@@ -49,8 +60,9 @@ export const stability = (s: GameState) =>
   Math.round(
     living(s).reduce((n, p) => n + p.morale, 0) / Math.max(1, living(s).length),
   );
-/** 수용 인원: 쉘터 기본 + 운영 중인 주거 칸(공동 주택은 칸마다 추가) */
+/** 수용 인원: 쉘터 기본 + 운영 중인 주거 칸(공동 주택은 칸마다 추가). 사람 수라 내림한 정수 */
 export const capacity = (s: GameState) =>
+  Math.floor(
   ECONOMY.housing +
   operating(s)
     .filter((b) => b.id !== 0)
@@ -60,7 +72,8 @@ export const capacity = (s: GameState) =>
         b.rooms.filter((r) => r.facility === "housing" && !r.build).length *
           (ROOMS.housing + b.effects.housing / ROOMS.base),
       0,
-    );
+    ),
+  );
 export const storage = storageCapacity;
 export const reachable = (s: GameState, b: Building) =>
   owned(s).some((a) => adjacent(a, b));
@@ -73,6 +86,29 @@ function log(
 ) {
   s.logs.unshift({ id: s.nextLog++, hour: s.hour, category, text, important });
   s.logs = s.logs.slice(0, 100);
+}
+/** 새 방문자: 아직 없는 이름 중에서 시드로 고르고, 역할·숙련·사연을 정한다 */
+function makeVisitor(s: GameState): Visitor {
+  const used = new Set(s.people.map((p) => p.name)),
+    pool = VISITOR_NAMES.filter(([n]) => !used.has(n)),
+    pick = pool.length ? pool[Math.floor(random(s) * pool.length)] : null,
+    roles: Role[] = ["farmer", "engineer", "scavenger", "guard"],
+    role = roles[Math.floor(random(s) * roles.length)],
+    stories = VISITOR_STORIES[role];
+  let id = `v${s.hour}`,
+    n = 1;
+  while (s.people.some((p) => p.id === id)) id = `v${s.hour}-${n++}`;
+  const arrivals = s.people.filter((p) => !/^p\d+$/.test(p.id)).length;
+  return {
+    id,
+    name: pick?.[0] ?? `떠돌이 ${arrivals + 1}`,
+    gender: pick?.[1] ?? (arrivals % 2 ? "male" : "female"),
+    role,
+    skill: Math.round((0.9 + random(s) * 0.5) * 10) / 10,
+    story: stories[Math.floor(random(s) * stories.length)],
+    arrived: s.hour,
+    leaves: s.hour + VISIT.stay,
+  };
 }
 function random(s: GameState) {
   s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0;
@@ -215,7 +251,9 @@ export function advance(
                 ? -LIFE.rationMorale
                 : s.policy === "salvage"
                   ? -LIFE.salvageMorale
-                  : LIFE.moraleRecovery),
+                  : LIFE.moraleRecovery) +
+            // 자기 생활실이 있으면 조금 더 회복한다
+            (roomIs(s, p.home, "home") ? LIFE.homeMorale : 0),
         ),
       );
       p.injury = Math.max(
@@ -354,39 +392,25 @@ export function advance(
           "식량 또는 식수 고갈. 욕구와 사기가 악화되며 장기 부족 시 주민이 사망합니다.",
         );
     }
+    // 방문자: 답하지 않은 채 머무를 시간이 지나면 떠나고, 12시간마다 확률로 새로 찾아온다(부재 중에는 오지 않음).
+    if (s.visitor && s.hour >= s.visitor.leaves) {
+      log(s, `${s.visitor.name}이(가) 답을 기다리다 떠났습니다.`, "system");
+      s.visitor = null;
+    }
     if (
-      s.hour % LIFE.migrationEvery === 0 &&
-      living(s).length < capacity(s) &&
-      s.resources.food >= LIFE.migrationStock &&
-      s.resources.water >= LIFE.migrationStock &&
-      stability(s) >= LIFE.migrationMorale
+      !offline &&
+      !s.visitor &&
+      s.hour > 0 &&
+      s.hour % VISIT.every === 0 &&
+      stability(s) >= VISIT.minStability &&
+      random(s) < VISIT.chance
     ) {
-      let id = `m${s.hour}`,
-        suffix = 1;
-      while (s.people.some((p) => p.id === id)) id = `m${s.hour}-${suffix++}`;
-      const arrivals = s.people.filter((p) => p.id.startsWith("m")).length,
-        name = `이주민 ${arrivals + 1}`;
-      s.people.push({
-        id,
-        name,
-        gender: arrivals % 2 ? "male" : "female",
-        role: living(s).length % 2 ? "engineer" : "farmer",
-        skill: 1.2,
-        morale: 70,
-        health: 100,
-        hunger: 0,
-        thirst: 0,
-        injury: 0,
-        alive: true,
-        task: "정착",
-        assignment: null,
-      });
-      s.resources.food -= LIFE.migrationCost;
-      s.resources.water -= LIFE.migrationCost;
+      s.visitor = makeVisitor(s);
       log(
         s,
-        `${name} 합류. 주거 공간과 안정된 배급 소식이 사람들을 불러옵니다.`,
-        "work",
+        `${s.visitor.name}이(가) 찾아와 합류를 청합니다. ${s.visitor.story}`,
+        "system",
+        true,
       );
     }
     if (s.contract && s.hour % ACTIONS.obligationsEvery === 0) {
@@ -444,6 +468,88 @@ function execute(source: GameState, command: Command): Result {
     command.type !== "end"
   )
     return fail("먼저 지도자 계승을 결정하세요.");
+  if (command.type === "workplace" || command.type === "home") {
+    const p = s.people.find((x) => x.id === command.person && x.alive);
+    if (!p) return fail("살아 있는 주민이 아닙니다.");
+    const t = command.target;
+    if (t !== null) {
+      if (!Number.isInteger(t.building) || !Number.isInteger(t.room))
+        return fail("잘못된 칸입니다.");
+      if (!roomIs(s, t, command.type === "home" ? "home" : "work"))
+        return fail(
+          command.type === "home"
+            ? "운영 중인 주거 칸만 생활실로 정할 수 있습니다."
+            : "운영 중인 생산 칸만 작업장으로 정할 수 있습니다.",
+        );
+    }
+    const same = (r: { building: number; room: number } | null) =>
+      !!r && !!t && r.building === t.building && r.room === t.room;
+    if (command.type === "workplace") {
+      // 한 칸에는 한 명: 먼저 정해 둔 사람은 자동 배정으로 돌아간다.
+      if (t)
+        s.people.forEach((x) => {
+          if (x !== p && same(x.workplace)) {
+            x.workplace = null;
+            log(s, `${x.name}의 작업장 지정을 풀었습니다(${p.name}에게 넘김).`, "work");
+          }
+        });
+      p.workplace = t;
+      log(
+        s,
+        t
+          ? `${p.name} 작업장 지정: ${s.buildings[t.building].name} ${t.room + 1}번 칸 ${FACILITIES[s.buildings[t.building].rooms[t.room].facility!].name}.`
+          : `${p.name} 작업장을 자동 배정으로 돌렸습니다.`,
+        "work",
+      );
+    } else {
+      if (t) {
+        const cap = homeCapacity(s.buildings[t.building]),
+          taken = s.people.filter((x) => x !== p && x.alive && same(x.home)).length;
+        if (taken >= cap) return fail(`이 생활실은 정원(${cap}명)이 찼습니다.`);
+      }
+      p.home = t;
+      log(
+        s,
+        t
+          ? `${p.name} 생활실 배정: ${s.buildings[t.building].name} ${t.room + 1}번 칸.`
+          : `${p.name}은(는) 쉘터 공동 생활실에서 지냅니다.`,
+        "work",
+      );
+    }
+    return { state: s };
+  }
+  if (command.type === "visitor") {
+    const v = s.visitor;
+    if (!v) return fail("기다리는 방문자가 없습니다.");
+    if (command.accept) {
+      if (living(s).length >= capacity(s))
+        return fail(`수용 인원(${capacity(s)}명)이 찼습니다. 주거 칸을 더 지으세요.`);
+      if (s.resources.food < LIFE.migrationCost || s.resources.water < LIFE.migrationCost)
+        return fail(`합류 준비에 식량·식수 각 ${LIFE.migrationCost} 필요`);
+      s.resources.food -= LIFE.migrationCost;
+      s.resources.water -= LIFE.migrationCost;
+      s.people.push({
+        id: v.id,
+        name: v.name,
+        gender: v.gender,
+        role: v.role,
+        skill: v.skill,
+        morale: 70,
+        health: 100,
+        hunger: 0,
+        thirst: 0,
+        injury: 0,
+        alive: true,
+        task: "정착",
+        assignment: null,
+        workplace: null,
+        home: null,
+      });
+      log(s, `${v.name} 합류. 새벽 공동체가 ${living(s).length}명이 되었습니다.`, "work", true);
+    } else log(s, `${v.name}을(를) 돌려보냈습니다.`, "system");
+    s.visitor = null;
+    return { state: s };
+  }
   if (command.type === "succeed") {
     const heir =
       living(s).find((p) => p.id === s.successor) ??

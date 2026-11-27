@@ -464,3 +464,83 @@
     grid-row: 2;
   }
 }
+
+/* 찾아온 방문자 카드(상단 가운데, 모든 화면) */
+.visitor-card {
+  position: absolute;
+  z-index: 26;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  width: min(460px, calc(100% - 30px));
+  padding: 14px 16px;
+  background: linear-gradient(130deg, #24392ef5, #17281ff2);
+  border: 1px solid #c9b06799;
+  border-radius: 7px;
+  box-shadow: 0 14px 40px #000a;
+  pointer-events: auto;
+  animation: visitor-in 260ms ease-out;
+}
+@keyframes visitor-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+.visitor-card .resident-portrait {
+  flex: none;
+  border-radius: 7px;
+}
+.visitor-body {
+  flex: 1;
+  min-width: 0;
+}
+.visitor-eyebrow {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #d9c37f;
+}
+.visitor-card h3 {
+  margin: 2px 0 4px;
+  font-size: 18px;
+  font-weight: 500;
+  color: #eef0dc;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.visitor-card h3 small {
+  font-size: 11px;
+  color: #aab597;
+  font-weight: 400;
+}
+.visitor-card p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #cfd6bf;
+}
+.visitor-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.visitor-actions .secondary-button {
+  min-height: 35px;
+  font-size: 12px;
+}
+.visitor-note {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  color: #93a086;
+}
+@media (max-width: 760px) {
+  .visitor-card {
+    top: 120px;
+  }
+}

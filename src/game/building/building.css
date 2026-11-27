@@ -369,3 +369,28 @@
   cursor: grabbing !important;
   user-select: none;
 }
+
+/* 작업장·생활실 지정 */
+.assignment-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.assignment-controls label {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #aab597;
+}
+.assignment-controls select {
+  width: 100%;
+  min-width: 0;
+  font-size: 11px;
+}
+.assignment-controls small {
+  font-size: 10px;
+  color: #8d9a80;
+}

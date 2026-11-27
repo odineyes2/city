@@ -19,6 +19,7 @@ import {
   complexMembers,
   currentProject,
   growthStage,
+  roomIs,
   roomSlots,
   towerRect,
 } from "../../buildings";
@@ -416,11 +417,15 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
   const residents = s.people
     .filter((p) => p.alive)
     .map((p) => {
+      // 일이 없는 주민은 자기 생활실(주거 칸)에, 생활실이 없으면 쉘터에 있다.
       const assignment = flow.assignments[p.id] ?? null,
+        ownRoom = roomIs(s, p.home, "home") ? p.home : null,
         here = assignment
           ? assignment.building === b.id ||
             (home && assignment.building === null)
-          : home;
+          : ownRoom
+            ? ownRoom.building === b.id
+            : home;
       const injured = workerEfficiency(p) === 0;
       const kind = injured
         ? "infirmary"
@@ -431,6 +436,10 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
             : "entry";
       // 쉘터 밖 건물: 자기 칸, 공사 중인 칸·구획, 아니면 출입구로 간다.
       const outpostRoom = () => {
+        if (!assignment && ownRoom?.building === b.id) {
+          const id = `b${b.id}:slot:${ownRoom.room}`;
+          if (roomIds.has(id)) return id;
+        }
         if (assignment?.building === b.id && assignment.room !== undefined) {
           const id = `b${b.id}:slot:${assignment.room}`;
           if (roomIds.has(id)) return id;

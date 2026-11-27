@@ -14,6 +14,7 @@ import { BuildingScene } from "./BuildingScene";
 import RendererStats from "../hud/RendererStats";
 import { GrowthControls, RoomControls, RoomRow } from "../../Management";
 import ResidentPortrait from "./ResidentPortrait";
+import AssignmentControls from "./AssignmentControls";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import "./building.css";
 export default function BuildingView({
@@ -310,6 +311,7 @@ export default function BuildingView({
                   </p>
                 </div>
               </div>
+              <AssignmentControls game={game} act={act} person={selectedPerson.id} />
               <p>
                 건강 {Math.round(selectedPerson.health)} · 부상{" "}
                 {Math.round(selectedPerson.injury)}

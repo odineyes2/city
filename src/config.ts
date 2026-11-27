@@ -101,7 +101,18 @@ export const ROOMS = {
   /** 주거 칸 하나의 수용 인원(이전 주거 시설 5명 = 2칸) */
   housing: 2.5,
 };
+// 찾아오는 방문자: 12시간마다 확률로 오고, 12시간 안에 답하지 않으면 떠난다.
+export const VISIT = {
+  every: 12,
+  chance: 0.6,
+  stay: 12,
+  minStability: 45,
+};
+/** 역할이 맞지 않는 칸에 직접 배정하면 생산 배수 */
+export const ROLE_MISMATCH = 0.6;
 export const LIFE = {
+  /** 자기 생활실이 있는 주민의 시간당 추가 사기 회복 */
+  homeMorale: 0.15,
   migrationEvery: 12,
   migrationStock: 20,
   migrationCost: 5,

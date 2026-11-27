@@ -90,11 +90,35 @@ export function decodeSave(raw: string): GameState {
       ["balanced", "ration", "salvage"].includes(s.policy) &&
       ["commoner", "baron"].includes(s.title),
   );
-  // 성별 이전의 저장: 처음 주민은 정해 둔 목록, 이주민은 번갈아
+  // 성별 이전의 저장: 처음 주민은 정해 둔 목록, 이주민은 번갈아. 작업장·생활실 지정이 없던 저장은 비워 둔다.
   s.people.forEach((p, i) => {
-    if (p && typeof p === "object" && p.gender === undefined)
-      p.gender = genderFor(String(p.id), i);
+    if (!p || typeof p !== "object") return;
+    if (p.gender === undefined) p.gender = genderFor(String(p.id), i);
+    if (p.workplace === undefined) p.workplace = null;
+    if (p.home === undefined) p.home = null;
   });
+  if (s.visitor === undefined) s.visitor = null;
+  const roomRef = (r: unknown) =>
+    r === null ||
+    (!!r &&
+      typeof r === "object" &&
+      integer((r as { building: unknown }).building, 0, 19) &&
+      integer((r as { room: unknown }).room, 0, 200));
+  valid(s.people.every((p) => roomRef(p.workplace) && roomRef(p.home)));
+  valid(
+    s.visitor === null ||
+      (typeof s.visitor === "object" &&
+        text(s.visitor.id, 100) &&
+        s.visitor.id.length > 0 &&
+        !s.people.some((p) => p.id === s.visitor!.id) &&
+        text(s.visitor.name, 100) &&
+        (s.visitor.gender === "female" || s.visitor.gender === "male") &&
+        roles.includes(s.visitor.role) &&
+        num(s.visitor.skill, 0.1, 10) &&
+        text(s.visitor.story, 500) &&
+        num(s.visitor.arrived, 0, 1e9) &&
+        num(s.visitor.leaves, 0, 1e9)),
+  );
   valid(
     s.people.every(
       (p) =>

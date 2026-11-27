@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { advance, deserialize, newGame, serialize } from "../src/engine";
+import { advance, deserialize, dispatch, newGame, serialize } from "../src/engine";
 import { decodeSave } from "../src/save";
-import { STARTING_GENDERS } from "../src/data";
+import { STARTING_GENDERS, VISITOR_NAMES } from "../src/data";
 import { residentLook } from "../src/game/building/residentLook";
 import ResidentPortrait from "../src/game/building/ResidentPortrait";
 import { presentGame } from "../src/game/presentation/GamePresentation";
@@ -11,21 +11,21 @@ import { presentGame } from "../src/game/presentation/GamePresentation";
 afterEach(cleanup);
 
 describe("주민 성별과 외모", () => {
-  it("처음 주민은 정해 둔 성별(5:5)이고 이주민은 번갈아 온다", () => {
+  it("처음 주민은 정해 둔 성별(5:5)이고, 방문자는 이름 목록의 성별로 합류한다", () => {
     const s = newGame();
     expect(s.people.map((p) => p.gender)).toEqual(STARTING_GENDERS);
     expect(s.people.filter((p) => p.gender === "female")).toHaveLength(5);
-    // 주거를 넉넉히 두고 이주를 기다린다
     let t = s;
     t.buildings[3] = { ...t.buildings[3], owner: "player", status: "operating", structure: 100,
       rooms: [{ facility: "housing", build: null }, { facility: "housing", build: null }] };
     t.resources.food = t.resources.water = 150;
-    t = advance(t, 36);
-    const migrants = t.people.filter((p) => p.id.startsWith("m"));
-    expect(migrants.length).toBeGreaterThan(0);
-    expect(migrants.map((p) => p.gender)).toEqual(
-      migrants.map((_, i) => (i % 2 ? "male" : "female")),
-    );
+    for (let h = 0; h < 120 && !t.visitor; h++) t = advance(t);
+    const v = t.visitor!;
+    expect(v).toBeTruthy();
+    expect(VISITOR_NAMES).toContainEqual([v.name, v.gender]);
+    t = dispatch(t, { type: "visitor", accept: true }).state;
+    const joined = t.people.find((p) => p.id === v.id)!;
+    expect(joined).toMatchObject({ name: v.name, gender: v.gender, role: v.role });
     expect(presentGame(t).interior.residents.every((r) => r.gender)).toBe(true);
   });
 

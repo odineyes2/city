@@ -444,9 +444,12 @@ export default function CityView({
       </div>
       )}
       <details className="city-index">
-        <summary>구역 건물 · 20동</summary>
+        <summary>
+          구역 건물 · {presentation.city.filter((item) => item.known).length}동
+        </summary>
         <div>
-          {presentation.city.map((item) => (
+          {/* 미발견 건물은 목록에 넣지 않는다(지도에서 탐색해 찾는다) */}
+          {presentation.city.filter((item) => item.known).map((item) => (
             <button
               key={item.id}
               aria-label={`${item.name} 선택`}

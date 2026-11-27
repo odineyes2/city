@@ -68,10 +68,13 @@ describe("정착지 시뮬레이션", () => {
       s = develop(s, id, facility);
       expect(s.buildings[id].facility).toBe(facility);
     }
-    // 복구 뒤 칸 개발까지 시간이 들어 주거 칸 완공이 이주 주기 하나만큼 늦다.
-    expect(s.hour).toBeLessThan(48);
-    s = advance(s, 48 - s.hour);
+    // 찾아오는 방문자를 자리가 있을 때마다 받아들인다(자동 이주는 없다).
     expect(capacity(s)).toBe(15);
+    for (let h = 0; h < 120 && living(s).length < 12; h++) {
+      s = advance(s);
+      if (s.visitor && living(s).length < capacity(s))
+        s = run(s, { type: "visitor", accept: true });
+    }
     expect(living(s)).toHaveLength(12);
     expect(titleRequirements(s).every((r) => r.current >= r.target)).toBe(true);
     expect(s.title).toBe("commoner");

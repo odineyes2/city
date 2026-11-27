@@ -7,6 +7,7 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
+import VisitorCard from "./hud/VisitorCard";
 import type { Command, GameState } from "../model";
 import type { GameView } from "./GameNavigation";
 import GameHUD from "./hud/GameHUD";
@@ -182,6 +183,7 @@ export default function GameShell({
             </Suspense>
           )}
         </div>
+        <VisitorCard game={game} act={act} />
         {view !== "management" && (notice || saveError) && (
           <div className="world-notice" role="status">
             {saveError ? "저장 오류 · 관리에서 진행을 내보내세요." : notice}
