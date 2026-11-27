@@ -90,14 +90,17 @@ function log(
 /** 새 방문자: 아직 없는 이름 중에서 시드로 고르고, 역할·숙련·사연을 정한다 */
 function makeVisitor(s: GameState): Visitor {
   const used = new Set(s.people.map((p) => p.name)),
-    pool = VISITOR_NAMES.filter(([n]) => !used.has(n)),
+    pool = VISITOR_NAMES.filter(
+      ([n]) => !used.has(n) && !s.visitors.some((v) => v.name === n),
+    ),
     pick = pool.length ? pool[Math.floor(random(s) * pool.length)] : null,
     roles: Role[] = ["farmer", "engineer", "scavenger", "guard"],
     role = roles[Math.floor(random(s) * roles.length)],
     stories = VISITOR_STORIES[role];
   let id = `v${s.hour}`,
     n = 1;
-  while (s.people.some((p) => p.id === id)) id = `v${s.hour}-${n++}`;
+  while (s.people.some((p) => p.id === id) || s.visitors.some((x) => x.id === id))
+    id = `v${s.hour}-${n++}`;
   const arrivals = s.people.filter((p) => !/^p\d+$/.test(p.id)).length;
   return {
     id,
@@ -393,25 +396,23 @@ export function advance(
         );
     }
     // 방문자: 답하지 않은 채 머무를 시간이 지나면 떠나고, 12시간마다 확률로 새로 찾아온다(부재 중에는 오지 않음).
-    if (s.visitor && s.hour >= s.visitor.leaves) {
-      log(s, `${s.visitor.name}이(가) 답을 기다리다 떠났습니다.`, "system");
-      s.visitor = null;
-    }
+    // 답을 기다리다 시간이 지난 방문자는 자연히 돌려보낸 것으로 처리한다.
+    s.visitors = s.visitors.filter((v) => {
+      if (s.hour < v.leaves) return true;
+      log(s, `답이 없어 ${v.name}을(를) 돌려보냈습니다. 다른 곳을 찾아 떠났습니다.`, "system");
+      return false;
+    });
     if (
       !offline &&
-      !s.visitor &&
+      s.visitors.length < VISIT.maxQueue &&
       s.hour > 0 &&
       s.hour % VISIT.every === 0 &&
       stability(s) >= VISIT.minStability &&
       random(s) < VISIT.chance
     ) {
-      s.visitor = makeVisitor(s);
-      log(
-        s,
-        `${s.visitor.name}이(가) 찾아와 합류를 청합니다. ${s.visitor.story}`,
-        "system",
-        true,
-      );
+      const v = makeVisitor(s);
+      s.visitors.push(v);
+      log(s, `${v.name}이(가) 찾아와 합류를 청합니다. ${v.story}`, "system", true);
     }
     if (s.contract && s.hour % ACTIONS.obligationsEvery === 0) {
       if (offline)
@@ -519,7 +520,7 @@ function execute(source: GameState, command: Command): Result {
     return { state: s };
   }
   if (command.type === "visitor") {
-    const v = s.visitor;
+    const v = s.visitors.find((x) => x.id === command.visitor);
     if (!v) return fail("기다리는 방문자가 없습니다.");
     if (command.accept) {
       if (living(s).length >= capacity(s))
@@ -547,7 +548,7 @@ function execute(source: GameState, command: Command): Result {
       });
       log(s, `${v.name} 합류. 새벽 공동체가 ${living(s).length}명이 되었습니다.`, "work", true);
     } else log(s, `${v.name}을(를) 돌려보냈습니다.`, "system");
-    s.visitor = null;
+    s.visitors = s.visitors.filter((x) => x.id !== v.id);
     return { state: s };
   }
   if (command.type === "succeed") {

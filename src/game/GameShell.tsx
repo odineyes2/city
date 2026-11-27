@@ -5,6 +5,7 @@ import {
   useRef,
   useEffect,
   useCallback,
+  useState,
   type ReactNode,
 } from "react";
 import VisitorCard from "./hud/VisitorCard";
@@ -29,6 +30,8 @@ export interface WorldProps {
   onSelect: (id: number) => void;
   onView: (view: GameView) => void;
   onManageBuilding?: () => void;
+  /** 방문자 결정 카드 열기(지도 위 방문자·합류 대기 목록에서) */
+  onOpenVisitor?: (id: string) => void;
   session?: ViewSession;
   active?: boolean;
 }
@@ -88,6 +91,17 @@ export default function GameShell({
       ),
     [game.buildings, onSelect],
   );
+  // 방문자 결정 카드: 새로 온 사람은 한 번 자동으로 열고, 닫으면(나중에 결정) 지도·대기열에서 다시 연다.
+  const [openVisitor, setOpenVisitor] = useState<string | null>(null),
+    seenVisitors = useRef(new Set(game.visitors.map((v) => v.id))),
+    visitorKey = game.visitors.map((v) => v.id).join("|");
+  useEffect(() => {
+    const ids = game.visitors.map((v) => v.id),
+      fresh = ids.filter((id) => !seenVisitors.current.has(id));
+    fresh.forEach((id) => seenVisitors.current.add(id));
+    if (fresh.length) setOpenVisitor(fresh[fresh.length - 1]);
+    else setOpenVisitor((open) => (open && ids.includes(open) ? open : null));
+  }, [visitorKey]);
   const world = {
     game,
     act,
@@ -95,6 +109,7 @@ export default function GameShell({
     onSelect: selectBuilding,
     onView,
     onManageBuilding,
+    onOpenVisitor: setOpenVisitor,
     session: ui.current.session,
     presentation,
   };
@@ -183,7 +198,12 @@ export default function GameShell({
             </Suspense>
           )}
         </div>
-        <VisitorCard game={game} act={act} />
+        <VisitorCard
+          game={game}
+          act={act}
+          visitor={openVisitor}
+          onClose={() => setOpenVisitor(null)}
+        />
         {view !== "management" && (notice || saveError) && (
           <div className="world-notice" role="status">
             {saveError ? "저장 오류 · 관리에서 진행을 내보내세요." : notice}

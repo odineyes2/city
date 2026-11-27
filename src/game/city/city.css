@@ -617,3 +617,78 @@
     height: 118px;
   }
 }
+
+/* 오른쪽 위: 합류 대기 + 구역 건물 목록을 한 열로 */
+.city-side {
+  position: absolute;
+  right: 24px;
+  top: 95px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.city-side .city-index {
+  position: static;
+}
+.city-visitors {
+  border-color: #c9b06799 !important;
+  min-width: 230px !important;
+}
+.city-visitors summary {
+  color: #ecd68f;
+}
+.city-visitors div button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+}
+.city-visitors .resident-portrait {
+  flex: none;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.visitor-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.visitor-row b {
+  font-weight: 500;
+}
+.visitor-row small {
+  font-size: 10px;
+}
+@media (max-width: 900px) {
+  .city-side {
+    top: 130px;
+    right: 15px;
+  }
+}
+@media (max-width: 540px) {
+  .city-side {
+    top: 177px;
+    right: 12px;
+  }
+}
+/* 구역 건물 목록 버튼 글꼴(고정폭 번호·오른쪽 상태)이 방문자 줄에 새지 않게 */
+.city-visitors button > .visitor-row {
+  font: 12px "Noto Sans KR", sans-serif;
+  color: #e5e5d8;
+  letter-spacing: 0;
+}
+.city-visitors .visitor-row small {
+  margin-left: 0;
+  font-size: 10px;
+  color: #aab597;
+}
+.city-visitors button > small {
+  margin-left: auto;
+  white-space: nowrap;
+  color: #d9c37f;
+}

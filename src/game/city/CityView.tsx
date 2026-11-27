@@ -31,6 +31,8 @@ import type { GamePresentation } from "../presentation/GamePresentation";
 import CityScene from "./CityScene";
 import CityGridLegend from "./CityGridLegend";
 import BuildingPortrait from "./BuildingPortrait";
+import ResidentPortrait from "../building/ResidentPortrait";
+import { ROLE_NAMES } from "../../data";
 import { diffEvents, EVENT_SECONDS } from "./cityEvents";
 import type { PlayingEvent } from "./CityEventEffects";
 import type { CameraAction, CameraIntent } from "./CityCamera";
@@ -79,6 +81,7 @@ export default function CityView({
   onSelect,
   onView,
   onManageBuilding,
+  onOpenVisitor,
   session,
   active = true,
   presentation,
@@ -329,6 +332,8 @@ export default function CityView({
                 active={active}
                 grid={grid}
                 events={playing}
+                visitors={game.visitors}
+                onVisitor={onOpenVisitor}
               />
             </Canvas>
           </div>
@@ -453,6 +458,27 @@ export default function CityView({
         </button>
       </div>
       )}
+      <div className="city-side">
+      {game.visitors.length > 0 && (
+        // 합류를 기다리는 사람들(누르면 결정 카드). 답하지 않으면 시간이 지나 자연히 돌려보낸다.
+        <details className="city-index city-visitors" open>
+          <summary>합류 대기 · {game.visitors.length}명</summary>
+          <div>
+            {game.visitors.map((v) => (
+              <button key={v.id} aria-label={`${v.name} 합류 결정`} onClick={() => onOpenVisitor?.(v.id)}>
+                <ResidentPortrait id={v.id} name={v.name} gender={v.gender} role={v.role} morale={60} injured={false} size={30} />
+                <span className="visitor-row">
+                  <b>{v.name}</b>
+                  <small>
+                    {ROLE_NAMES[v.role]} · 숙련 {v.skill.toFixed(1)}
+                  </small>
+                </span>
+                <small>{Math.max(0, v.leaves - game.hour)}시간</small>
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
       <details className="city-index">
         <summary>
           구역 건물 · {presentation.city.filter((item) => item.known).length}동
@@ -476,6 +502,7 @@ export default function CityView({
           ))}
         </div>
       </details>
+      </div>
       <section className="city-selection" aria-label="선택한 건물">
         <div className="selection-hero">
           {/* WebGL이 없으면 초상 없이 하늘색 배경만 둔다. */}

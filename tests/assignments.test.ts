@@ -66,44 +66,67 @@ describe("찾아오는 방문자", () => {
   const withVisitor = () => {
     let s = operate(newGame(), 3, ["housing", "housing"]);
     s.resources.food = s.resources.water = 150;
-    for (let h = 0; h < 200 && !s.visitor; h++) s = advance(s);
-    expect(s.visitor).toBeTruthy();
+    for (let h = 0; h < 200 && !s.visitors.length; h++) s = advance(s);
+    expect(s.visitors).toHaveLength(1);
     return s;
   };
 
-  it("12시간 주기로 찾아와 머물고, 답하지 않으면 떠난다", () => {
-    const s = withVisitor();
+  it("12시간 주기로 찾아와 줄을 서고, 답하지 않으면 시간이 지나 자연히 돌려보낸다", () => {
+    const s = withVisitor(),
+      v = s.visitors[0];
     expect(s.hour % VISIT.every).toBe(0);
-    expect(s.visitor!.leaves).toBe(s.hour + VISIT.stay);
+    expect(v.leaves).toBe(s.hour + VISIT.stay);
     const gone = advance(s, VISIT.stay);
-    expect(gone.visitor?.id).not.toBe(s.visitor!.id);
-    expect(gone.logs.some((l) => l.text.includes("답을 기다리다 떠났습니다"))).toBe(true);
+    expect(gone.visitors.some((x) => x.id === v.id)).toBe(false);
+    expect(gone.logs.some((l) => l.text.includes(`답이 없어 ${v.name}을(를) 돌려보냈습니다`))).toBe(true);
+  });
+
+  it("대기열은 최대 VISIT.maxQueue명이고 이름이 겹치지 않는다", () => {
+    let s = operate(newGame(), 3, ["housing", "housing"]);
+    s.resources.food = s.resources.water = 150;
+    let most = 0;
+    for (let h = 0; h < 600; h++) {
+      s = advance(s);
+      // 떠나지 않게 매시간 머무를 시간을 늘린다
+      s.visitors.forEach((v) => (v.leaves = s.hour + VISIT.stay));
+      most = Math.max(most, s.visitors.length);
+    }
+    expect(most).toBe(VISIT.maxQueue);
+    expect(new Set(s.visitors.map((v) => v.name)).size).toBe(s.visitors.length);
   });
 
   it("받아들이면 식량·식수를 쓰고 합류, 돌려보내면 사라진다, 자리가 없으면 받을 수 없다", () => {
-    const s = withVisitor();
-    const joined = run(s, { type: "visitor", accept: true });
+    const s = withVisitor(),
+      id = s.visitors[0].id;
+    const joined = run(s, { type: "visitor", visitor: id, accept: true });
     expect(living(joined)).toHaveLength(living(s).length + 1);
     expect(joined.resources.food).toBe(s.resources.food - 5);
-    expect(joined.visitor).toBeNull();
-    const refused = run(s, { type: "visitor", accept: false });
+    expect(joined.visitors).toEqual([]);
+    const refused = run(s, { type: "visitor", visitor: id, accept: false });
     expect(living(refused)).toHaveLength(living(s).length);
-    expect(refused.visitor).toBeNull();
+    expect(refused.visitors).toEqual([]);
+    expect(dispatch(s, { type: "visitor", visitor: "nobody", accept: true }).error).toMatch(/방문자가 없습니다/);
     const full = structuredClone(s);
     full.buildings[3].rooms = full.buildings[3].rooms.map(() => ({ facility: null, build: null }));
     expect(living(full).length).toBeGreaterThanOrEqual(capacity(full));
-    expect(dispatch(full, { type: "visitor", accept: true }).error).toMatch(/수용 인원/);
+    expect(dispatch(full, { type: "visitor", visitor: id, accept: true }).error).toMatch(/수용 인원/);
   });
 
-  it("부재 중에는 오지 않고, 저장·불러오기에서 방문자·지정이 유지된다", () => {
+  it("부재 중에는 오지 않고, 저장·불러오기에서 대기열·지정이 유지되며, 한 명짜리 옛 저장도 옮긴다", () => {
     let s = operate(newGame(), 3, ["housing", "housing"]);
     s.resources.food = s.resources.water = 150;
-    expect(advance(s, 60, true).visitor).toBeNull();
+    expect(advance(s, 60, true).visitors).toEqual([]);
     s = withVisitor();
     s = run(s, { type: "home", person: "p0", target: { building: 3, room: 0 } });
     const loaded = deserialize(serialize(s), s.lastSavedAt, { offline: false });
-    expect(loaded.visitor).toEqual(s.visitor);
+    expect(loaded.visitors).toEqual(s.visitors);
     expect(loaded.people[0].home).toEqual({ building: 3, room: 0 });
+    const raw = JSON.parse(serialize(s));
+    raw.visitor = raw.visitors[0];
+    delete raw.visitors;
+    const old = deserialize(JSON.stringify(raw), s.lastSavedAt, { offline: false });
+    expect(old.visitors).toEqual(s.visitors);
+    expect("visitor" in old).toBe(false);
   });
 });
 

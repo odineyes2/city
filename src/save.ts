@@ -97,7 +97,11 @@ export function decodeSave(raw: string): GameState {
     if (p.workplace === undefined) p.workplace = null;
     if (p.home === undefined) p.home = null;
   });
-  if (s.visitor === undefined) s.visitor = null;
+  // 방문자 한 명(visitor)만 받던 저장은 대기열(visitors)로 옮긴다.
+  const legacy = s as GameState & { visitor?: GameState["visitors"][number] | null };
+  if (s.visitors === undefined)
+    s.visitors = legacy.visitor ? [legacy.visitor] : [];
+  delete legacy.visitor;
   const roomRef = (r: unknown) =>
     r === null ||
     (!!r &&
@@ -106,18 +110,24 @@ export function decodeSave(raw: string): GameState {
       integer((r as { room: unknown }).room, 0, 200));
   valid(s.people.every((p) => roomRef(p.workplace) && roomRef(p.home)));
   valid(
-    s.visitor === null ||
-      (typeof s.visitor === "object" &&
-        text(s.visitor.id, 100) &&
-        s.visitor.id.length > 0 &&
-        !s.people.some((p) => p.id === s.visitor!.id) &&
-        text(s.visitor.name, 100) &&
-        (s.visitor.gender === "female" || s.visitor.gender === "male") &&
-        roles.includes(s.visitor.role) &&
-        num(s.visitor.skill, 0.1, 10) &&
-        text(s.visitor.story, 500) &&
-        num(s.visitor.arrived, 0, 1e9) &&
-        num(s.visitor.leaves, 0, 1e9)),
+    Array.isArray(s.visitors) &&
+      s.visitors.length <= 10 &&
+      new Set(s.visitors.map((v) => v?.id)).size === s.visitors.length &&
+      s.visitors.every(
+        (v) =>
+          v &&
+          typeof v === "object" &&
+          text(v.id, 100) &&
+          v.id.length > 0 &&
+          !s.people.some((p) => p.id === v.id) &&
+          text(v.name, 100) &&
+          (v.gender === "female" || v.gender === "male") &&
+          roles.includes(v.role) &&
+          num(v.skill, 0.1, 10) &&
+          text(v.story, 500) &&
+          num(v.arrived, 0, 1e9) &&
+          num(v.leaves, 0, 1e9),
+      ),
   );
   valid(
     s.people.every(

@@ -107,6 +107,8 @@ export const VISIT = {
   chance: 0.6,
   stay: 12,
   minStability: 45,
+  /** 동시에 기다릴 수 있는 방문자 수 */
+  maxQueue: 3,
 };
 /** 역할이 맞지 않는 칸에 직접 배정하면 생산 배수 */
 export const ROLE_MISMATCH = 0.6;

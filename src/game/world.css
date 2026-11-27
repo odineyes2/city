@@ -563,3 +563,22 @@
 .world-stock .world-morale[data-low="true"] b {
   color: #e48a72;
 }
+
+.visitor-card .visitor-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  background: none;
+  border: 0;
+  color: #d8dcc5;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.visitor-card .visitor-close:hover {
+  color: #fff;
+}
+.visitor-card .visitor-eyebrow {
+  padding-right: 26px;
+}

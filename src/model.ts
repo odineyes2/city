@@ -169,8 +169,8 @@ export interface GameState {
   logs: LogEntry[];
   nextLog: number;
   battles: Battle[];
-  /** 지금 찾아와 답을 기다리는 방문자 */
-  visitor: Visitor | null;
+  /** 찾아와 합류 답을 기다리는 방문자 대기열(먼저 온 순서, 최대 VISIT.maxQueue) */
+  visitors: Visitor[];
   lastSavedAt: number;
   offlineSummary: string | null;
 }
@@ -196,7 +196,8 @@ export type Command = (
     }
   | { type: "successor"; person: string }
   | { type: "workplace" | "home"; person: string; target: RoomRef | null }
-  | { type: "visitor"; accept: boolean }
+  // visitor: 방문자 아이디(명령의 id는 중복 요청 방지용이라 따로 둔다)
+  | { type: "visitor"; visitor: string; accept: boolean }
   | { type: "priority"; area: WorkArea; priority: Priority }
   | { type: "speed"; speed: Speed }
   | { type: "succeed" | "end" }

@@ -19,11 +19,11 @@ describe("주민 성별과 외모", () => {
     t.buildings[3] = { ...t.buildings[3], owner: "player", status: "operating", structure: 100,
       rooms: [{ facility: "housing", build: null }, { facility: "housing", build: null }] };
     t.resources.food = t.resources.water = 150;
-    for (let h = 0; h < 120 && !t.visitor; h++) t = advance(t);
-    const v = t.visitor!;
+    for (let h = 0; h < 120 && !t.visitors.length; h++) t = advance(t);
+    const v = t.visitors[0];
     expect(v).toBeTruthy();
     expect(VISITOR_NAMES).toContainEqual([v.name, v.gender]);
-    t = dispatch(t, { type: "visitor", accept: true }).state;
+    t = dispatch(t, { type: "visitor", visitor: v.id, accept: true }).state;
     const joined = t.people.find((p) => p.id === v.id)!;
     expect(joined).toMatchObject({ name: v.name, gender: v.gender, role: v.role });
     expect(presentGame(t).interior.residents.every((r) => r.gender)).toBe(true);

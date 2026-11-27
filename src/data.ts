@@ -277,7 +277,7 @@ export function newGame(
     ],
     nextLog: 1,
     battles: [],
-    visitor: null,
+    visitors: [],
     lastSavedAt: now,
     offlineSummary: null,
   };

@@ -7,6 +7,8 @@ import CityWeather from "./CityWeather";
 import CityAtmosphere, { cloudCover } from "./CityAtmosphere";
 import CityGridOverlay from "./CityGridOverlay";
 import CityMarkers from "./CityMarkers";
+import CityVisitors from "./CityVisitors";
+import type { Visitor } from "../../model";
 import CityEventEffects, { type PlayingEvent } from "./CityEventEffects";
 import type { Weather } from "../../weather";
 const CLEAR: Weather = { kind: "clear", intensity: 0 };
@@ -33,6 +35,8 @@ export default function CityScene({
   active = true,
   grid = false,
   events = [],
+  visitors = [],
+  onVisitor,
 }: {
   presentation: GamePresentation;
   selected: number;
@@ -47,6 +51,9 @@ export default function CityScene({
   grid?: boolean;
   /** 재생 중인 순간 사건 */
   events?: PlayingEvent[];
+  /** 합류를 기다리며 쉘터 주변을 걷는 방문자 */
+  visitors?: Visitor[];
+  onVisitor?: (id: string) => void;
 }) {
   const { gl } = useThree(),
     meter = useMemo(() => new FrameMeter("three"), []);
@@ -120,6 +127,14 @@ export default function CityScene({
       ))}
       <CityEventEffects events={events} buildings={presentation.city} />
       <CityMarkers buildings={presentation.city} grid={grid} selected={selected} />
+      {visitors.length > 0 && (
+        <CityVisitors
+          visitors={visitors}
+          home={presentation.city[0].position}
+          paused={presentation.paused || !active}
+          onOpen={onVisitor}
+        />
+      )}
       {!grid && (
         <CityEffects
           buildings={presentation.city}

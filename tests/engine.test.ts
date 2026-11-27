@@ -72,8 +72,8 @@ describe("정착지 시뮬레이션", () => {
     expect(capacity(s)).toBe(15);
     for (let h = 0; h < 120 && living(s).length < 12; h++) {
       s = advance(s);
-      if (s.visitor && living(s).length < capacity(s))
-        s = run(s, { type: "visitor", accept: true });
+      if (s.visitors.length && living(s).length < capacity(s))
+        s = run(s, { type: "visitor", visitor: s.visitors[0].id, accept: true });
     }
     expect(living(s)).toHaveLength(12);
     expect(titleRequirements(s).every((r) => r.current >= r.target)).toBe(true);
