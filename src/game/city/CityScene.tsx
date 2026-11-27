@@ -4,6 +4,7 @@ import CityTerrain from "./CityTerrain";
 import CityOutskirts from "./CityOutskirts";
 import CitySky from "./CitySky";
 import CityWeather from "./CityWeather";
+import CityAtmosphere from "./CityAtmosphere";
 import CityGridOverlay from "./CityGridOverlay";
 import type { Weather } from "../../weather";
 const CLEAR: Weather = { kind: "clear", intensity: 0 };
@@ -67,6 +68,13 @@ export default function CityScene({
         dayTime={grid ? 13 : presentation.dayTime}
         weather={grid ? CLEAR : presentation.weather}
       />
+      {!grid && (
+        <CityAtmosphere
+          dayTime={presentation.dayTime}
+          weather={presentation.weather}
+          paused={presentation.paused || !active}
+        />
+      )}
       {!grid && (
         <CityWeather
           weather={presentation.weather}

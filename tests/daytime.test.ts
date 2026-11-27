@@ -93,3 +93,20 @@ describe("날씨", () => {
     expect(dark).toBeLessThan(1);
   });
 });
+
+import { birdsFly, cloudCover } from "../src/game/city/CityAtmosphere";
+
+describe("구름과 새", () => {
+  it("비 오는 날은 구름이 짙고 그림자도 진하며, 새는 낮의 맑은 날에만 난다", () => {
+    const clear = cloudCover({ kind: "clear", intensity: 0 }),
+      rain = cloudCover({ kind: "rain", intensity: 1 });
+    expect(rain.visible).toBeGreaterThan(clear.visible);
+    expect(rain.shadow).toBeGreaterThan(clear.shadow);
+    expect(clear.shadow).toBeLessThan(1); // 구름 그림자는 건물 그림자보다 옅다
+    expect(birdsFly(9, { kind: "clear", intensity: 0 })).toBe(true);
+    expect(birdsFly(7, { kind: "mist", intensity: 1 })).toBe(true);
+    expect(birdsFly(22, { kind: "clear", intensity: 0 })).toBe(false);
+    expect(birdsFly(13, { kind: "rain", intensity: 1 })).toBe(false);
+    expect(birdsFly(13, { kind: "dust", intensity: 0.8 })).toBe(false);
+  });
+});
