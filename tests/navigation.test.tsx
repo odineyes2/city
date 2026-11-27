@@ -12,21 +12,26 @@ import { useState } from "react";
 import { newGame, advance, dispatch } from "../src/engine";
 import GameShell from "../src/game/GameShell";
 vi.mock("../src/game/city/CityView", () => ({
+  // 실제 도시 화면에는 상단 화면 전환 버튼이 없다. 선택 카드의 "내부 보기"·"건물 관리"로 들어간다.
   default: ({
     onSelect,
     onView,
   }: {
     onSelect: (id: number) => void;
-    onView: (v: "building") => void;
+    onView: (v: "building" | "management") => void;
   }) => (
-    <button
-      onClick={() => {
-        onSelect(5);
-        onView("building");
-      }}
-    >
-      도시 건물 선택
-    </button>
+    <>
+      <button
+        onClick={() => {
+          onSelect(5);
+          onView("building");
+        }}
+      >
+        도시 건물 선택
+      </button>
+      <button onClick={() => onView("building")}>내부 보기</button>
+      <button onClick={() => onView("management")}>건물 관리</button>
+    </>
   ),
 }));
 vi.mock("../src/game/building/BuildingView", () => ({
@@ -52,21 +57,22 @@ function go(name: string) {
     (name === "건물 내부" && view === "building")
   )
     return;
+  if (view === "city") {
+    fireEvent.click(
+      screen.getByRole("button", { name: name === "관리" ? "건물 관리" : "내부 보기" }),
+    );
+    return;
+  }
   const label =
-    view === "city"
-      ? name
-      : name === "도시"
+    name === "도시"
         ? "도시로 돌아가기"
         : name === "건물 내부"
           ? "건물"
           : name;
-  const control =
-    view === "city"
-      ? screen.getByRole("navigation", { name: "게임 화면" })
-      : screen.getByRole("banner", { name: "오버레이 제어" });
+  const control = screen.getByRole("banner", { name: "오버레이 제어" });
   fireEvent.click(
     within(control).getByRole("button", {
-      name: name === "건물 내부" && view !== "city" ? /건물/ : label,
+      name: name === "건물 내부" ? /건물/ : label,
     }),
   );
 }
@@ -133,9 +139,10 @@ describe("공통 셸과 관리 복귀 회귀", () => {
     const state = screen.getByTestId("game-state").textContent;
     for (const name of ["도시", "건물 내부", "관리"]) {
       go(name);
+      // 상단 화면 전환 막대는 없앴다(도시는 선택 카드, 오버레이는 머리글로 이동).
       expect(
         container.querySelectorAll('[aria-label="게임 화면"]'),
-      ).toHaveLength(1);
+      ).toHaveLength(0);
       expect(screen.getAllByLabelText("일시정지")).toHaveLength(1);
       expect(container.querySelectorAll("[data-game-view]")).toHaveLength(1);
     }

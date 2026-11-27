@@ -89,8 +89,8 @@ test("v2 JSON 가져오기: 무전력 잔여 생산과 허기/갈증, 미공급 
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.locator(".city-canvas canvas[data-camera]").waitFor();
   await page
-    .getByRole("navigation", { name: "게임 화면" })
-    .getByRole("button", { name: "관리", exact: true })
+    .locator(".city-selection")
+    .getByRole("button", { name: "건물 관리" })
     .click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "v2-shortage.json",

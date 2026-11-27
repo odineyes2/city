@@ -183,6 +183,10 @@
   color: #172819;
   border-color: #bdc69b;
 }
+/* 선택 카드: 내부 보기·건물 관리 줄과 그 아래 행동 버튼 사이 여백 */
+.city-selection > .action-control {
+  margin-top: 10px;
+}
 .city-quick-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -484,4 +488,29 @@
 .city-menu button small {
   margin-left: auto;
   font-size: 10px;
+}
+
+/* 화면 조작 막대 접기·펼치기 */
+.city-toolbar.collapsed {
+  padding: 4px;
+}
+.city-toolbar .toolbar-fold {
+  border-left: 1px solid #6c785760;
+  margin-left: 4px;
+}
+.city-toolbar .toolbar-reset {
+  width: auto;
+  display: flex;
+  gap: 5px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.city-toolbar.collapsed .toolbar-fold {
+  border-left: 0;
+  margin-left: 0;
+  width: auto;
+  display: flex;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 12px;
 }

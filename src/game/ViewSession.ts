@@ -18,6 +18,8 @@ export interface ViewSession {
   cityCamera?: CityCameraState;
   /** 도시 화면의 그리드(전략 지도) 보기 */
   cityGrid?: boolean;
+  /** 도시 화면 조작 막대를 접어 두었는지 */
+  cityToolbarFolded?: boolean;
   interiors: Record<number, InteriorSession>;
 }
 export const createViewSession = (): ViewSession => ({ interiors: {} });

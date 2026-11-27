@@ -22,6 +22,9 @@ import {
   Settings2,
   Grid3x3,
   Box,
+  ChevronDown,
+  Move,
+  Undo2,
 } from "lucide-react";
 import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
@@ -154,6 +157,12 @@ export default function CityView({
   };
   // 그리드 보기: 같은 3D 도시에서 효과를 끄고 블록 격자·소유·개발 정도를 바닥에 덧그린다.
   const [grid, setGrid] = useState(() => session?.cityGrid ?? false);
+  // 화면 조작 막대: 접어 두면 펼치기 버튼만 남는다(세션 동안 기억).
+  const [folded, setFolded] = useState(() => session?.cityToolbarFolded ?? false);
+  const fold = (next: boolean) => {
+    setFolded(next);
+    if (session) session.cityToolbarFolded = next;
+  };
   const toggleGrid = useCallback(() => {
     setGrid((g) => {
       if (session) session.cityGrid = !g;
@@ -328,6 +337,20 @@ export default function CityView({
           도시 외곽
         </p>
       </div>
+      {folded ? (
+        <div className="city-toolbar collapsed" aria-label="도시 카메라 조작">
+          <button
+            className="toolbar-fold"
+            aria-label="화면 조작 펼치기"
+            title="화면 조작 펼치기"
+            aria-expanded={false}
+            onClick={() => fold(false)}
+          >
+            <Move size={16} />
+            <span>화면 조작</span>
+          </button>
+        </div>
+      ) : (
       <div className="city-toolbar" aria-label="도시 카메라 조작">
         <button
           className="grid-toggle"
@@ -362,7 +385,26 @@ export default function CityView({
             <item.icon size={17} />
           </button>
         ))}
+        <button
+          className="toolbar-reset"
+          aria-label="처음 시점으로"
+          title="처음 시점으로 (위치·회전·확대)"
+          onClick={() => camera("reset")}
+        >
+          <Undo2 size={16} />
+          <span>처음 시점</span>
+        </button>
+        <button
+          className="toolbar-fold"
+          aria-label="화면 조작 접기"
+          title="화면 조작 접기"
+          aria-expanded={true}
+          onClick={() => fold(true)}
+        >
+          <ChevronDown size={17} />
+        </button>
       </div>
+      )}
       <details className="city-index">
         <summary>구역 건물 · 20동</summary>
         <div>

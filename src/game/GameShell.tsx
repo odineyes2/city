@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Command, GameState } from "../model";
-import GameNavigation, { type GameView } from "./GameNavigation";
+import type { GameView } from "./GameNavigation";
 import GameHUD from "./hud/GameHUD";
 import ManagementView from "../management/ManagementView";
 import { presentGame } from "./presentation/GamePresentation";
@@ -134,9 +134,6 @@ export default function GameShell({
         />
         <GuideDialogue key={game.campaignId} game={game} presentation={presentation} active={active}
           onNavigate={(next)=>{if(next==="building") {const home=presentation.city.find(b=>b.owned);if(home) onSelect(home.id);} onView(next);}} />
-        <div className="global-nav-slot" hidden={!active}>
-          <GameNavigation view={view} onView={onView} />
-        </div>
         {!active && (
           <OverlayHeader
             type={overlay}

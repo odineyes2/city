@@ -14,7 +14,7 @@ test("워밍업 후 도시와 내부의 연속 프레임을 실측한다", async
     return { fps: Number(await stats.getAttribute("data-fps")), p95Ms: Number(await stats.getAttribute("data-p95")) };
   }
   const city = await sample(".city-view .renderer-stats");
-  await page.getByRole("navigation", { name: "게임 화면" }).getByRole("button", { name: "건물 내부", exact: true }).click();
+  await page.locator(".city-selection").getByRole("button", { name: /내부 보기/ }).click();
   await expect(page.locator('[data-testid="building-view"][data-ready="true"]')).toBeVisible();
   await page.getByLabel("1배속", { exact: true }).click();
   const building = await sample(".building-view .renderer-stats");

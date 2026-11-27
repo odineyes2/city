@@ -24,7 +24,14 @@ export type CameraAction =
   | "rotate-left"
   | "rotate-right"
   | "zoom-in"
-  | "zoom-out";
+  | "zoom-out"
+  | "reset";
+/** 도시 화면을 처음 열었을 때의 시점(위치·회전·확대). "처음 시점"이 여기로 돌아간다. */
+export const INITIAL_CAMERA = {
+  position: [10, 90, 35] as [number, number, number],
+  target: [-40, 0, -30] as [number, number, number],
+  zoom: 6.1,
+};
 export interface CameraIntent {
   action: CameraAction;
   serial: number;
@@ -45,7 +52,9 @@ export default function CityCamera({
   active?: boolean;
 }) {
   const ref = useRef<ComponentRef<typeof MapControls>>(null),
-    goal = useRef<{ target: Vector3; zoom: number } | null>(null),
+    goal = useRef<{ target: Vector3; zoom: number; offset?: Vector3 } | null>(
+      null,
+    ),
     { camera, gl } = useThree();
   const remember = useCallback(() => {
     const c = ref.current;
@@ -71,10 +80,10 @@ export default function CityCamera({
         camera.updateProjectionMatrix();
         c.target.set(...saved.target);
       } else {
-        camera.position.set(10, 90, 35);
-        camera.zoom = 6.1;
+        camera.position.set(...INITIAL_CAMERA.position);
+        camera.zoom = INITIAL_CAMERA.zoom;
         camera.updateProjectionMatrix();
-        c.target.set(-40, 0, -30);
+        c.target.set(...INITIAL_CAMERA.target);
       }
       c.update();
       remember();
@@ -104,6 +113,16 @@ export default function CityCamera({
     if (!c) return;
     const target = c.target.clone();
     let zoom = camera.zoom;
+    if (intent.action === "reset") {
+      // 회전(대상에서 카메라까지의 방향)까지 처음으로 되돌린다.
+      const start = new Vector3(...INITIAL_CAMERA.target);
+      goal.current = {
+        target: start,
+        zoom: INITIAL_CAMERA.zoom,
+        offset: new Vector3(...INITIAL_CAMERA.position).sub(start),
+      };
+      return;
+    }
     if (intent.action === "overview") {
       target.set(0, 0, 0);
       zoom = 5.7;
@@ -141,13 +160,28 @@ export default function CityCamera({
         movement = next.clone().sub(c.target);
       camera.position.add(movement);
       c.target.copy(next);
+      if (goal.current.offset) {
+        const offset = camera.position.clone().sub(c.target);
+        offset.lerp(goal.current.offset, alpha);
+        camera.position.copy(c.target).add(offset);
+      }
       camera.zoom += (goal.current.zoom - camera.zoom) * alpha;
       camera.updateProjectionMatrix();
       if (
         c.target.distanceTo(goal.current.target) < 0.03 &&
-        Math.abs(camera.zoom - goal.current.zoom) < 0.02
-      )
+        Math.abs(camera.zoom - goal.current.zoom) < 0.02 &&
+        (!goal.current.offset ||
+          camera.position
+            .clone()
+            .sub(c.target)
+            .distanceTo(goal.current.offset) < 0.05)
+      ) {
+        if (goal.current.offset) {
+          camera.position.copy(c.target).add(goal.current.offset);
+          c.update();
+        }
         goal.current = null;
+      }
     }
     const bounded = clampTarget(c.target.x, c.target.z),
       correction = new Vector3(

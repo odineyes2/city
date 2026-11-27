@@ -97,8 +97,8 @@ test("Escape·중첩 가이드·브라우저 뒤로가기, 게임 상태 불변"
   const origin = await page.evaluate(() => performance.timeOrigin);
   const stocks = await page.locator(".world-stock").textContent();
   await page
-    .getByRole("navigation", { name: "게임 화면" })
-    .getByRole("button", { name: "관리", exact: true })
+    .locator(".city-selection")
+    .getByRole("button", { name: "건물 관리" })
     .click();
   await page
     .locator(".overlay-header")
