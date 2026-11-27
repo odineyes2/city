@@ -6,6 +6,7 @@ import CitySky from "./CitySky";
 import CityWeather from "./CityWeather";
 import CityAtmosphere, { cloudCover } from "./CityAtmosphere";
 import CityGridOverlay from "./CityGridOverlay";
+import CityEventEffects, { type PlayingEvent } from "./CityEventEffects";
 import type { Weather } from "../../weather";
 const CLEAR: Weather = { kind: "clear", intensity: 0 };
 import CityBuilding from "./CityBuilding";
@@ -30,6 +31,7 @@ export default function CityScene({
   session,
   active = true,
   grid = false,
+  events = [],
 }: {
   presentation: GamePresentation;
   selected: number;
@@ -42,6 +44,8 @@ export default function CityScene({
   active?: boolean;
   /** 그리드 보기: 효과를 끄고 점심 햇빛으로 고정한 뒤 블록 격자를 덧그린다 */
   grid?: boolean;
+  /** 재생 중인 순간 사건 */
+  events?: PlayingEvent[];
 }) {
   const { gl } = useThree(),
     meter = useMemo(() => new FrameMeter("three"), []);
@@ -111,6 +115,7 @@ export default function CityScene({
           paused={presentation.paused || !active}
         />
       ))}
+      <CityEventEffects events={events} buildings={presentation.city} />
       {!grid && (
         <CityEffects
           buildings={presentation.city}

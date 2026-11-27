@@ -12,7 +12,7 @@ import { skyState } from "./CitySky";
 
 const GLOW_START = 0.25;
 let texture: CanvasTexture | null = null;
-function glowTexture() {
+export function glowTexture() {
   if (texture) return texture;
   const size = 128,
     canvas = document.createElement("canvas");

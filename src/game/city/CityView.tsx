@@ -31,6 +31,8 @@ import type { GamePresentation } from "../presentation/GamePresentation";
 import CityScene from "./CityScene";
 import CityGridLegend from "./CityGridLegend";
 import BuildingPortrait from "./BuildingPortrait";
+import { diffEvents, EVENT_SECONDS } from "./cityEvents";
+import type { PlayingEvent } from "./CityEventEffects";
 import type { CameraAction, CameraIntent } from "./CityCamera";
 import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
@@ -158,6 +160,33 @@ export default function CityView({
   };
   // 그리드 보기: 같은 3D 도시에서 효과를 끄고 블록 격자·소유·개발 정도를 바닥에 덧그린다.
   const [grid, setGrid] = useState(() => session?.cityGrid ?? false);
+  // 순간 사건: 직전 게임 상태와 비교해 찾고, 재생 시간이 끝날 때까지 지도에 연출한다.
+  const previousGame = useRef(game),
+    eventKey = useRef(0),
+    [playing, setPlaying] = useState<PlayingEvent[]>([]);
+  useEffect(() => {
+    const found = diffEvents(previousGame.current, game);
+    previousGame.current = game;
+    if (!found.length) return;
+    const at = performance.now() / 1000;
+    setPlaying((list) =>
+      [
+        ...list,
+        ...found.map((e) => ({ ...e, key: ++eventKey.current, at })),
+      ].slice(-12),
+    );
+  }, [game]);
+  useEffect(() => {
+    if (!playing.length) return;
+    const t = window.setInterval(() => {
+      const at = performance.now() / 1000;
+      setPlaying((list) => {
+        const alive = list.filter((e) => at - e.at < EVENT_SECONDS[e.kind]);
+        return alive.length === list.length ? list : alive;
+      });
+    }, 400);
+    return () => window.clearInterval(t);
+  }, [playing.length]);
   // 지구 소개 문구는 접속 후 5초만 보인다.
   const [captionFaded, setCaptionFaded] = useState(false);
   useEffect(() => {
@@ -218,6 +247,7 @@ export default function CityView({
       data-testid="city-view"
       data-rendering={active}
       data-grid={grid}
+      data-events={playing.map((e) => `${e.kind}:${e.label}`).join("|")}
     >
       {supported ? (
         <SceneBoundary fallback={fallback}>
@@ -288,6 +318,7 @@ export default function CityView({
                 session={session}
                 active={active}
                 grid={grid}
+                events={playing}
               />
             </Canvas>
           </div>
