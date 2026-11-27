@@ -116,7 +116,8 @@ export function createAppServer(
   async function askNightshift(path, body, req) {
     const response = await fetch(`${nightshift}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Forwarded-For": clientIp(req) },
+      // nightshift는 쓰기 요청에 X-Requested-With: nightshift 머리글을 요구한다
+      headers: { "Content-Type": "application/json", "X-Requested-With": "nightshift", "X-Forwarded-For": clientIp(req) },
       body: JSON.stringify(body),
     });
     let data = {};
@@ -149,7 +150,7 @@ export function createAppServer(
       // nightshift 쪽 세션은 확인용이었으니 바로 지운다(City 로그인이 다른 사이트 로그인이 되지 않게).
       const nsCookie = (response.headers.get("set-cookie") ?? "").match(/ns_session=([^;]+)/)?.[1];
       if (nsCookie)
-        fetch(`${nightshift}/api/auth/logout`, { method: "POST", headers: { Cookie: `ns_session=${nsCookie}` } }).catch(() => {});
+        fetch(`${nightshift}/api/auth/logout`, { method: "POST", headers: { Cookie: `ns_session=${nsCookie}`, "X-Requested-With": "nightshift" } }).catch(() => {});
       const token = randomBytes(32).toString("base64url"),
         all = await loadSessions();
       all[hash(token)] = { userId: data.user.id, username: data.user.username, expires: Date.now() + SESSION_DAYS * 86400_000 };

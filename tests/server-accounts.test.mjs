@@ -17,6 +17,11 @@ beforeAll(async () => {
     const json = body ? JSON.parse(body) : {};
     forwarded.push(req.headers["x-forwarded-for"]);
     res.setHeader("Content-Type", "application/json");
+    // 실제 nightshift처럼 쓰기 요청엔 X-Requested-With: nightshift가 있어야 한다
+    if (req.headers["x-requested-with"] !== "nightshift") {
+      res.statusCode = 403;
+      return res.end(JSON.stringify({ detail: "요청이 올바르지 않아요(화면을 새로고침해 주세요)." }));
+    }
     if (req.url === "/api/auth/login") {
       if (json.username === "haneul" && json.password === "pw") {
         res.setHeader("Set-Cookie", "ns_session=NSTOKEN; Path=/; HttpOnly");
