@@ -335,7 +335,14 @@ function Smog({ paused }: { paused: boolean }) {
   );
 }
 
-export default function CityOutskirts({ paused = false }: { paused?: boolean }) {
+export default function CityOutskirts({
+  paused = false,
+  simple = false,
+}: {
+  paused?: boolean;
+  /** 그리드 보기: 외곽 건물·스모그를 빼고 땅만 */
+  simple?: boolean;
+}) {
   const items = useMemo(buildOutskirts, []);
   return (
     <group>
@@ -343,8 +350,8 @@ export default function CityOutskirts({ paused = false }: { paused?: boolean }) 
         <planeGeometry args={[1600, 1600]} />
         <meshStandardMaterial color="#68705c" roughness={1} onBeforeCompile={applyEdgeFade} />
       </mesh>
-      <FadeBatch items={items} />
-      <Smog paused={paused} />
+      {!simple && <FadeBatch items={items} />}
+      {!simple && <Smog paused={paused} />}
     </group>
   );
 }

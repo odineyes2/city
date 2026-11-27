@@ -26,7 +26,7 @@ import {
 import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import CityScene from "./CityScene";
-import CityGridMap from "./CityGridMap";
+import CityGridLegend from "./CityGridLegend";
 import type { CameraAction, CameraIntent } from "./CityCamera";
 import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
@@ -84,16 +84,15 @@ export default function CityView({
       serial: 0,
     });
   const gesture = useRef(new PointerGesture());
-  // 그리드 보기: 3D 장면은 멈추고 숨긴 채(카메라·자원 유지) 격자 지도를 위에 그린다.
+  // 그리드 보기: 같은 3D 도시에서 효과를 끄고 블록 격자·소유·개발 정도를 바닥에 덧그린다.
   const [grid, setGrid] = useState(() => session?.cityGrid ?? false);
-  const toggleGrid = useCallback(
-    () =>
-      setGrid((g) => {
-        if (session) session.cityGrid = !g;
-        return !g;
-      }),
-    [session],
-  );
+  const toggleGrid = useCallback(() => {
+    setGrid((g) => {
+      if (session) session.cityGrid = !g;
+      return !g;
+    });
+    setIntent((i) => ({ action: "overview", serial: i.serial + 1 }));
+  }, [session]);
   useEffect(() => {
     if (!active) return;
     const key = (e: KeyboardEvent) => {
@@ -130,7 +129,8 @@ export default function CityView({
     <div
       className={`city-view ${grid ? "grid-mode" : ""}`}
       data-testid="city-view"
-      data-rendering={active && !grid}
+      data-rendering={active}
+      data-grid={grid}
     >
       {supported ? (
         <SceneBoundary fallback={fallback}>
@@ -183,7 +183,7 @@ export default function CityView({
             }}
           >
             <Canvas
-              frameloop={active && !grid ? "always" : "never"}
+              frameloop={active ? "always" : "never"}
               shadows="percentage"
               orthographic
               camera={cameraOptions}
@@ -198,6 +198,7 @@ export default function CityView({
                 onMetrics={report}
                 session={session}
                 active={active}
+                grid={grid}
               />
             </Canvas>
           </div>
@@ -205,13 +206,7 @@ export default function CityView({
       ) : (
         fallback
       )}
-      {grid && (
-        <CityGridMap
-          buildings={presentation.city}
-          selected={selected}
-          onSelect={onSelect}
-        />
-      )}
+      {grid && <CityGridLegend buildings={presentation.city} />}
       <div className="district-caption">
         <span>THE CITY AFTER THE FALL</span>
         <h1>폐허 위에, 다시.</h1>
@@ -249,7 +244,6 @@ export default function CityView({
             key={item.id}
             aria-label={item.label}
             title={item.label}
-            disabled={grid}
             onClick={() => camera(item.id)}
           >
             <item.icon size={17} />

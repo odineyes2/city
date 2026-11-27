@@ -4,6 +4,9 @@ import CityTerrain from "./CityTerrain";
 import CityOutskirts from "./CityOutskirts";
 import CitySky from "./CitySky";
 import CityWeather from "./CityWeather";
+import CityGridOverlay from "./CityGridOverlay";
+import type { Weather } from "../../weather";
+const CLEAR: Weather = { kind: "clear", intensity: 0 };
 import CityBuilding from "./CityBuilding";
 import CityMegaTower from "./CityMegaTower";
 import CityCamera, { type CameraIntent } from "./CityCamera";
@@ -24,6 +27,7 @@ export default function CityScene({
   onMetrics,
   session,
   active = true,
+  grid = false,
 }: {
   presentation: GamePresentation;
   selected: number;
@@ -32,6 +36,8 @@ export default function CityScene({
   onMetrics: (m: RenderMetrics) => void;
   session?: ViewSession;
   active?: boolean;
+  /** 그리드 보기: 효과를 끄고 점심 햇빛으로 고정한 뒤 블록 격자를 덧그린다 */
+  grid?: boolean;
 }) {
   const { gl } = useThree(),
     meter = useMemo(() => new FrameMeter("three"), []);
@@ -54,13 +60,25 @@ export default function CityScene({
   const selectedBuilding = presentation.city[selected] ?? presentation.city[0];
   return (
     <>
-      <CitySky dayTime={presentation.dayTime} weather={presentation.weather} />
-      <CityWeather
-        weather={presentation.weather}
-        paused={presentation.paused || !active}
+      <CitySky
+        dayTime={grid ? 13 : presentation.dayTime}
+        weather={grid ? CLEAR : presentation.weather}
       />
-      <CityOutskirts paused={presentation.paused || !active} />
-      <CityTerrain />
+      {!grid && (
+        <CityWeather
+          weather={presentation.weather}
+          paused={presentation.paused || !active}
+        />
+      )}
+      <CityOutskirts paused={presentation.paused || !active} simple={grid} />
+      <CityTerrain simple={grid} />
+      {grid && (
+        <CityGridOverlay
+          buildings={presentation.city}
+          selected={selected}
+          onSelect={onSelect}
+        />
+      )}
       {presentation.city.map((b) => (
         <CityBuilding
           key={b.id}
@@ -78,10 +96,12 @@ export default function CityScene({
           paused={presentation.paused || !active}
         />
       ))}
-      <CityEffects
-        buildings={presentation.city}
-        paused={presentation.paused || !active}
-      />
+      {!grid && (
+        <CityEffects
+          buildings={presentation.city}
+          paused={presentation.paused || !active}
+        />
+      )}
       <pointLight
         position={[
           selectedBuilding.position[0],

@@ -42,7 +42,8 @@ function Wreck({
     </group>
   );
 }
-export default function CityTerrain() {
+/** simple: 그리드 보기용. 도로·블록만 남기고 잔해·수풀·나무·폐차·먼 건물을 뺀다. */
+export default function CityTerrain({ simple = false }: { simple?: boolean }) {
   const {
     curbs,
     markings,
@@ -160,12 +161,16 @@ export default function CityTerrain() {
       <BoxBatch items={curbs} castShadow />
       <BoxBatch items={markings} />
       <BoxBatch items={crossings} />
-      <BoxBatch items={rubble} castShadow />
-      <BoxBatch items={shrubs} />
-      <BoxBatch items={treeTrunks} castShadow />
-      <BoxBatch items={canopy} castShadow />
-      <BoxBatch items={distant} castShadow />
-      {Array.from({ length: 13 }, (_, i) => (
+      {!simple && (
+        <>
+          <BoxBatch items={rubble} castShadow />
+          <BoxBatch items={shrubs} />
+          <BoxBatch items={treeTrunks} castShadow />
+          <BoxBatch items={canopy} castShadow />
+          <BoxBatch items={distant} castShadow />
+        </>
+      )}
+      {!simple && Array.from({ length: 13 }, (_, i) => (
         <Wreck
           key={i}
           x={-50 + (i % 6) * 20 + (i % 2 ? 2 : -1)}
