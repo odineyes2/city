@@ -19,6 +19,7 @@ import {
 } from "../../buildings";
 import { GROWTH, TIME } from "../../config";
 import { clockHour } from "../../daytime";
+import { weatherAt, type Weather } from "../../weather";
 import {
   createBuildingLayout,
   type BuildingLayout,
@@ -134,6 +135,7 @@ export interface GamePresentation {
   towers: TowerPresentation[];
   /** 시계 시각(0–24, 소수). 하늘·조명이 이 값을 따라간다. */
   dayTime: number;
+  weather: Weather;
   interior: BuildingPresentation;
   warnings: string[];
   feedback: Record<
@@ -190,7 +192,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     paused = !s.clock.speed || s.ended || s.pendingSuccession;
   const clamp = (n: number) => Math.max(0, Math.min(1, n));
   const centralPower = clamp(
-    flow.livingConsumption.power / ECONOMY.consumption.power,
+    flow.livingConsumption.power / flow.livingPowerDemand,
   );
   const supply = (id: number) => {
     const f = flow.facilities[id];
@@ -478,6 +480,10 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     city,
     towers,
     dayTime: clockHour(s.hour + s.clock.onlineRemainderMs / TIME.onlineHourMs),
+    weather: weatherAt(
+      s.seed,
+      s.hour + s.clock.onlineRemainderMs / TIME.onlineHourMs,
+    ),
     interior: {
       campaignId: s.campaignId,
       id: b.id,

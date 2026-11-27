@@ -1,7 +1,9 @@
 // 포디움(동별 증축) 위로 단지 전체가 함께 올리는 마천루·메가빌딩.
 // 잔해 도시의 재건 콘크리트와 따뜻한 창빛을 유지하고, 메가빌딩 단계에서만 첨탑과 항공등을 더한다.
-import { memo, useMemo } from "react";
-import type { ThreeEvent } from "@react-three/fiber";
+import { memo, useMemo, useRef } from "react";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import type { Group } from "three";
+import { Glow } from "./CityGlow";
 import type { TowerPresentation } from "../presentation/GamePresentation";
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
 import { buildingHeight } from "./CityShapes";
@@ -13,10 +15,29 @@ const LEVEL_HEIGHT = 6.4,
 function CityMegaTower({
   tower: t,
   onSelect,
+  paused,
 }: {
   tower: TowerPresentation;
   onSelect: (id: number) => void;
+  paused: boolean;
 }) {
+  const lights = useRef<Group>(null),
+    flicker = useRef(0);
+  useFrame((_, delta) => {
+    const g = lights.current;
+    if (!g) return;
+    if (paused || t.powerSupply <= 0 || t.powerSupply >= 0.98) {
+      g.visible = true;
+      return;
+    }
+    flicker.current -= delta;
+    if (flicker.current <= 0) {
+      g.visible = Math.random() < 0.3 + 0.65 * t.powerSupply;
+      flicker.current = g.visible
+        ? 0.15 + Math.random() * 1.2 * t.powerSupply
+        : 0.04 + Math.random() * 0.25;
+    }
+  });
   const base = Math.min(
       ...t.podiumTypes.map((type) => buildingHeight(type, GROWTH.podiumLevels)),
     ),
@@ -97,7 +118,25 @@ function CityMegaTower({
         </group>
       ))}
       <BoxBatch items={dark} color="#37473e" />
-      <BoxBatch items={lit} color="#d0b983" emissive="#9c7540" />
+      <group ref={lights}>
+        <BoxBatch items={lit} color="#d0b983" emissive="#9c7540" />
+        {lit.length > 0 &&
+          tiers.map((tier, i) => (
+            <group key={i}>
+              <Glow
+                at={[0, tier.y + tier.h / 2, tier.d / 2 + 0.8]}
+                size={[tier.w * 1.4, tier.h * 1.3]}
+                strength={lit.length / Math.max(1, lit.length + dark.length)}
+              />
+              <Glow
+                at={[tier.w / 2 + 0.8, tier.y + tier.h / 2, 0]}
+                size={[tier.d * 1.4, tier.h * 1.3]}
+                rotation={[0, Math.PI / 2, 0]}
+                strength={lit.length / Math.max(1, lit.length + dark.length)}
+              />
+            </group>
+          ))}
+      </group>
       {/* 옥상 설비 */}
       <Block
         at={[-crown.w * 0.2, top + 1, 0]}
@@ -125,6 +164,18 @@ function CityMegaTower({
             color="#d06a4f"
             emissive="#d06a4f"
           />
+          {[0, Math.PI / 2].map((r) => (
+            <Glow
+              key={r}
+              at={[0, top + 18.4, 0]}
+              size={[7, 7]}
+              rotation={[0, r, 0]}
+              strength={1}
+              color="#ff6a4a"
+              blink={1.6}
+              always={0.5}
+            />
+          ))}
         </>
       )}
       {t.building && (
@@ -154,5 +205,7 @@ function CityMegaTower({
 export default memo(
   CityMegaTower,
   (a, b) =>
-    a.onSelect === b.onSelect && JSON.stringify(a.tower) === JSON.stringify(b.tower),
+    a.onSelect === b.onSelect &&
+    a.paused === b.paused &&
+    JSON.stringify(a.tower) === JSON.stringify(b.tower),
 );

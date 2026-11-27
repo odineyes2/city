@@ -5,6 +5,7 @@ import { Group } from "three";
 import type { CityBuildingPresentation } from "../presentation/GamePresentation";
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
 import { extraHeight, shapes } from "./CityShapes";
+import { Glow } from "./CityGlow";
 import { GROWTH } from "../../config";
 function CityBuilding({
   building: b,
@@ -27,6 +28,8 @@ function CityBuilding({
       (b.projectKind === "expand" &&
         !(podium && b.level >= GROWTH.podiumLevels)),
     roof = useRef<Group>(null),
+    lights = useRef<Group>(null),
+    flicker = useRef(0),
     owned = b.owned,
     known = b.known;
   const tint = !known
@@ -101,6 +104,23 @@ function CityBuilding({
     e.stopPropagation();
     if (e.delta < 6) onSelect(b.id);
   };
+  // 전력 부족: 공급률이 낮을수록 자주 꺼진다. 공급 0이면 창이 이미 모두 꺼져 있다.
+  useFrame((_, delta) => {
+    const g = lights.current;
+    if (!g) return;
+    const short = owned && b.powerSupply > 0 && b.powerSupply < 0.98;
+    if (!short || paused) {
+      g.visible = true;
+      return;
+    }
+    flicker.current -= delta;
+    if (flicker.current <= 0) {
+      g.visible = Math.random() < 0.3 + 0.65 * b.powerSupply;
+      flicker.current = g.visible
+        ? 0.15 + Math.random() * 1.2 * b.powerSupply
+        : 0.04 + Math.random() * 0.25;
+    }
+  });
   useFrame((_, delta) => {
     if (
       !paused &&
@@ -260,12 +280,34 @@ function CityBuilding({
         </>
       )}
       {!open && <BoxBatch items={floors} />}
-      {!open && (
-        <>
-          <BoxBatch items={darkWindows} />
-          <BoxBatch items={litWindows} emissive="#9c7540" />
-        </>
-      )}
+      {!open && <BoxBatch items={darkWindows} />}
+      {/* 켜진 창과 빛 번짐. 전력이 모자라면 이 묶음 전체가 깜빡인다. */}
+      <group ref={lights}>
+        {!open && <BoxBatch items={litWindows} emissive="#9c7540" />}
+        {!open && litWindows.length > 0 && (
+          <>
+            <Glow
+              at={[0, h * 0.5, d / 2 + 0.6]}
+              size={[w * 1.5, h * 1.15]}
+              strength={litWindows.length / Math.max(1, windows.length)}
+            />
+            <Glow
+              at={[w / 2 + 0.6, h * 0.5, 0]}
+              size={[d * 1.5, h * 1.15]}
+              rotation={[0, Math.PI / 2, 0]}
+              strength={litWindows.length / Math.max(1, windows.length)}
+            />
+          </>
+        )}
+        {owned && b.powered && (
+          <Glow
+            at={[0, 0.65, d / 2 + 3]}
+            size={[w * 1.3, 7]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            strength={0.8 * b.powerSupply}
+          />
+        )}
+      </group>
       <Block
         at={[0, 0.9, d / 2 + 0.08]}
         size={[industry ? 3 : 1.7, 1.9, 0.16]}

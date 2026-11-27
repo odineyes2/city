@@ -46,3 +46,46 @@ describe("하루 24시간", () => {
     expect(lightDirection(17).x).toBeLessThan(0); // 오후 해는 서쪽
   });
 });
+
+import { dayWeather, weatherAt } from "../src/weather";
+import { applyWeather } from "../src/game/city/CitySky";
+import { presentGame } from "../src/game/presentation/GamePresentation";
+
+describe("날씨", () => {
+  it("시드와 날짜로 정해지고 시작·끝은 서서히 변한다", () => {
+    expect(weatherAt(727, 40.5)).toEqual(weatherAt(727, 40.5));
+    const days = Array.from({ length: 200 }, (_, d) => dayWeather(727, d));
+    const kinds = days.flat().map((w) => w.kind);
+    expect(kinds).toContain("mist");
+    expect(kinds).toContain("rain");
+    expect(kinds).toContain("dust");
+    expect(days.filter((d) => d.length === 0).length).toBeGreaterThan(30);
+    const rain = days.findIndex((d) => d.some((w) => w.kind === "rain"));
+    const w = days[rain].find((x) => x.kind === "rain")!;
+    const at = (clock: number) => weatherAt(727, rain * 24 + clock - 6);
+    expect(at(w.from + 0.5)).toEqual({ kind: "rain", intensity: 0.5 });
+    expect(at((w.from + w.to) / 2).intensity).toBe(1);
+  });
+
+  it("안개·먼지는 시야를 좁히고 비는 해를 가리고 불빛을 켠다", () => {
+    const noon = skyAt(13);
+    const mist = applyWeather(noon, { kind: "mist", intensity: 1 });
+    const rain = applyWeather(noon, { kind: "rain", intensity: 1 });
+    const dust = applyWeather(noon, { kind: "dust", intensity: 1 });
+    expect(mist.fogFar).toBeLessThan(230);
+    expect(dust.fogFar).toBeLessThan(mist.fogFar);
+    expect(rain.sunI).toBeLessThan(noon.sunI * 0.5);
+    expect(rain.glow).toBeGreaterThan(noon.glow);
+    expect(applyWeather(noon, { kind: "clear", intensity: 0 }).fogNear).toBe(85);
+  });
+
+  it("밤 조명 전력이 모자라면 우리 건물의 전력 공급률이 떨어진다", () => {
+    const night = { ...newGame(), hour: 16 };
+    night.resources.power = 0;
+    night.people.forEach((p) => (p.alive = false));
+    const lit = presentGame({ ...newGame(), hour: 16 }, 0).city[0].powerSupply;
+    const dark = presentGame(night, 0).city[0].powerSupply;
+    expect(lit).toBe(1);
+    expect(dark).toBeLessThan(1);
+  });
+});

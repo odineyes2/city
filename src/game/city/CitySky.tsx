@@ -13,6 +13,47 @@ import {
   Vector3,
 } from "three";
 import { HAZE, setHaze } from "./CityOutskirts";
+import type { Weather } from "../../weather";
+
+/** 이번 프레임의 밤 강조(0–1). 빛 번짐·창빛이 읽는다. */
+export const skyState = { glow: 0 };
+type Sky = ReturnType<typeof skyAt> & { fogNear: number; fogFar: number };
+const tint = (
+  c: [number, number, number],
+  to: string,
+  t: number,
+): [number, number, number] => {
+  const target = rgb(to);
+  return c.map((v, i) => mix(v, target[i], t)) as [number, number, number];
+};
+/** 날씨가 하늘 값을 바꾼다: 안개는 가깝고 희게, 비는 어둡고 푸르게, 먼지는 누렇고 탁하게. */
+export function applyWeather(base: ReturnType<typeof skyAt>, w: Weather): Sky {
+  const k = w.intensity,
+    day = Math.min(1, base.sunI / 2.4),
+    sky: Sky = { ...base, fogNear: 85, fogFar: 230 };
+  if (w.kind === "mist") {
+    sky.haze = tint(base.haze, day > 0.3 ? "#c3c8bb" : "#3a4350", 0.55 * k);
+    sky.fogNear = 85 - 55 * k;
+    sky.fogFar = 230 - 95 * k;
+    sky.sunI *= 1 - 0.4 * k;
+  } else if (w.kind === "rain") {
+    sky.haze = tint(base.haze.map((v) => v * (1 - 0.35 * k)) as Sky["haze"], "#3e4a57", 0.35 * k);
+    sky.sun = tint(base.sun, "#b8c4cc", 0.5 * k);
+    sky.sunI *= 1 - 0.6 * k;
+    sky.hemiI *= 1 - 0.25 * k;
+    sky.fogNear = 85 - 30 * k;
+    sky.fogFar = 230 - 50 * k;
+    sky.glow = Math.min(1, base.glow + 0.35 * k);
+  } else if (w.kind === "dust") {
+    sky.haze = tint(base.haze, day > 0.3 ? "#a3855a" : "#4a3b2c", 0.65 * k);
+    sky.sun = tint(base.sun, "#e0a060", 0.6 * k);
+    sky.sunI *= 1 - 0.5 * k;
+    sky.fogNear = 85 - 60 * k;
+    sky.fogFar = 230 - 110 * k;
+    sky.glow = Math.min(1, base.glow + 0.2 * k);
+  }
+  return sky;
+}
 
 type Key = {
   at: number;
@@ -98,7 +139,13 @@ export function lightDirection(clock: number, out = new Vector3()) {
 }
 const wrap = (d: number) => ((((d + 12) % 24) + 24) % 24) - 12;
 
-export default function CitySky({ dayTime }: { dayTime: number }) {
+export default function CitySky({
+  dayTime,
+  weather,
+}: {
+  dayTime: number;
+  weather: Weather;
+}) {
   const { scene } = useThree(),
     sun = useRef<DirectionalLight>(null),
     hemi = useRef<HemisphereLight>(null),
@@ -126,10 +173,15 @@ export default function CitySky({ dayTime }: { dayTime: number }) {
             (1 - Math.exp(-Math.min(delta, 0.1) * 4)) +
           24) %
         24;
-    const sky = skyAt(shown.current);
+    const sky = applyWeather(skyAt(shown.current), weather);
+    skyState.glow = sky.glow;
     if (scene.background instanceof Color)
       scene.background.setRGB(...sky.haze, SRGBColorSpace);
-    if (scene.fog instanceof Fog) scene.fog.color.setRGB(...sky.haze, SRGBColorSpace);
+    if (scene.fog instanceof Fog) {
+      scene.fog.color.setRGB(...sky.haze, SRGBColorSpace);
+      scene.fog.near = sky.fogNear;
+      scene.fog.far = sky.fogFar;
+    }
     setHaze(...sky.haze);
     if (sun.current) {
       lightDirection(shown.current, direction.current);

@@ -66,6 +66,8 @@ export interface EconomyFlow {
   builders: Person[];
   facilities: Record<number, FacilityFlow>;
   warnings: string[];
+  /** 생활 전력 + 밤 조명 수요(쉘터·시설 없는 건물의 불빛 기준) */
+  livingPowerDemand: number;
   powerDemand: number;
   powerUsed: number;
   repairWork: number;
@@ -328,6 +330,7 @@ export function economy(s: GameState): EconomyFlow {
     builders,
     facilities,
     warnings,
+    livingPowerDemand: livingPower,
     powerDemand: demand.power,
     powerUsed: consumption.power,
     repairWork: builders.reduce(

@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import CityTerrain from "./CityTerrain";
 import CityOutskirts from "./CityOutskirts";
 import CitySky from "./CitySky";
+import CityWeather from "./CityWeather";
 import CityBuilding from "./CityBuilding";
 import CityMegaTower from "./CityMegaTower";
 import CityCamera, { type CameraIntent } from "./CityCamera";
@@ -53,7 +54,11 @@ export default function CityScene({
   const selectedBuilding = presentation.city[selected] ?? presentation.city[0];
   return (
     <>
-      <CitySky dayTime={presentation.dayTime} />
+      <CitySky dayTime={presentation.dayTime} weather={presentation.weather} />
+      <CityWeather
+        weather={presentation.weather}
+        paused={presentation.paused || !active}
+      />
       <CityOutskirts paused={presentation.paused || !active} />
       <CityTerrain />
       {presentation.city.map((b) => (
@@ -66,7 +71,12 @@ export default function CityScene({
         />
       ))}
       {presentation.towers.map((t) => (
-        <CityMegaTower key={t.mainId} tower={t} onSelect={onSelect} />
+        <CityMegaTower
+          key={t.mainId}
+          tower={t}
+          onSelect={onSelect}
+          paused={presentation.paused || !active}
+        />
       ))}
       <CityEffects
         buildings={presentation.city}

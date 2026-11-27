@@ -1,5 +1,6 @@
 import type { Command, GameState, Speed } from "../../model";
 import { formatClock, gamePhase } from "../../daytime";
+import { WEATHER_NAMES, weatherAt } from "../../weather";
 import { RESOURCE_NAMES } from "../../data";
 import { RESOURCES } from "../../config";
 import { Pause, Play, SkipForward } from "lucide-react";
@@ -43,7 +44,14 @@ export default function GameHUD({
       <div className="world-clock">
         <time>
           {formatClock(game.hour)}
-          <span className="world-phase"> · {gamePhase(game)}</span>
+          <span className="world-phase">
+            {" "}
+            · {gamePhase(game)}
+            {(() => {
+              const w = weatherAt(game.seed, game.hour);
+              return w.intensity > 0.3 ? ` · ${WEATHER_NAMES[w.kind]}` : "";
+            })()}
+          </span>
         </time>
         <div className="world-speeds">
           {([0, 1, 2, 4] as Speed[]).map((speed) => (
