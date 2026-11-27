@@ -39,7 +39,11 @@ describe("하루 24시간", () => {
       expect(Math.abs(a.haze[0] - b.haze[0])).toBeLessThan(0.05);
       expect(lightDirection(t).distanceTo(lightDirection(t + 0.05))).toBeLessThan(0.1);
     }
-    expect(skyAt(12.5).sunI).toBeGreaterThan(skyAt(0).sunI * 5);
+    expect(skyAt(12.5).sunI).toBeGreaterThan(skyAt(0).sunI * 3);
+    // 밤은 어둡되 달빛으로 윤곽이 보인다(완전한 어둠이 아니다).
+    expect(skyAt(1).sunI).toBeGreaterThanOrEqual(0.7);
+    expect(skyAt(1).haze.reduce((a, b) => a + b) / 3).toBeGreaterThan(0.15);
+    expect(skyAt(1).sun[2]).toBeGreaterThan(skyAt(1).sun[0]); // 푸른 달빛
     expect(skyAt(1).glow).toBe(1);
     expect(skyAt(14).glow).toBe(0);
     expect(lightDirection(8).x).toBeGreaterThan(0); // 아침 해는 동쪽
