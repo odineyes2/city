@@ -1,6 +1,5 @@
 import { memo, useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import CityLabel from "./CityLabel";
 import { Group } from "three";
 import type { CityBuildingPresentation } from "../presentation/GamePresentation";
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
@@ -15,13 +14,10 @@ function CityBuilding({
   paused,
   onSelect,
   onContext,
-  showLabel = true,
   details = true,
 }: {
   building: CityBuildingPresentation;
   selected: boolean;
-  /** 그리드 보기에서는 칸 이름표가 있으니 3D 이름표를 숨긴다 */
-  showLabel?: boolean;
   /** 시설별 가동 디테일(그리드 보기에서는 끈다) */
   details?: boolean;
   paused: boolean;
@@ -641,16 +637,7 @@ function CityBuilding({
               fog={false}
             />
           </mesh>
-          {showLabel && <CityLabel
-            name={b.name}
-            detail={`${b.owner}${b.level > 1 ? ` · ${b.stage} ${b.level}단계` : ""}${b.complexSize > 1 ? ` · ${b.complexSize}동 단지` : ""} · ${b.statusName}${b.status === "restoring" ? ` ${Math.round(b.progress)}%` : b.warning ? " · !" : ""}`}
-            height={
-              h +
-              (podium && b.annexOf === null
-                ? Math.max(0, b.level - GROWTH.podiumLevels) * FLOOR_H
-                : 0)
-            }
-          />}
+          {/* 이름표는 두지 않는다(선택 카드가 같은 정보를 보여 준다). 둘레 고리만 표시 */}
         </>
       )}
     </group>
@@ -663,7 +650,6 @@ export default memo(
     a.paused === b.paused &&
     a.onSelect === b.onSelect &&
     a.onContext === b.onContext &&
-    a.showLabel === b.showLabel &&
     a.details === b.details &&
     a.building.working.join() === b.building.working.join() &&
     a.building.status === b.building.status &&

@@ -138,8 +138,8 @@ function Problem({ b, selected, grid }: { b: CityBuildingPresentation; selected:
     style = PROBLEM_STYLE[kind],
     material = usePill(style.label, style.color, true),
     sprite = useRef<Sprite>(null),
-    // 선택한 건물은 이름표 위로, 그리드 보기는 칸 이름표와 겹치지 않게 칸 뒤쪽으로
-    base = topOf(b) + (selected && !grid ? 10.4 : 3.4),
+    // 그리드 보기는 칸 이름표와 겹치지 않게 칸 뒤쪽으로
+    base = topOf(b) + 3.4,
     back = grid ? -TILE * 0.32 : 0,
     phase = b.id * 1.3;
   useFrame(({ clock }) => {

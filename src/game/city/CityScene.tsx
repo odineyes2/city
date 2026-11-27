@@ -109,7 +109,6 @@ export default function CityScene({
           key={b.id}
           building={b}
           selected={selected === b.id}
-          showLabel={!grid}
           details={!grid}
           paused={presentation.paused || !active}
           onSelect={onSelect}
