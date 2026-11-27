@@ -93,6 +93,12 @@ export default function CityView({
       serial: 0,
     });
   const gesture = useRef(new PointerGesture());
+  const [selectionVisible, setSelectionVisible] = useState(true);
+  // 같은 건물을 다시 눌러도 카드를 연다. 선택 ID는 카메라·관리 화면에서 계속 쓴다.
+  const selectBuilding = useCallback((id: number) => {
+    setSelectionVisible(true);
+    onSelect(id);
+  }, [onSelect]);
   // 건물 메뉴: PC는 우클릭(오른쪽 버튼을 끌지 않고 뗌), 휴대폰은 길게 누르기(0.55초, 움직이지 않음).
   const root = useRef<HTMLDivElement>(null),
     [menu, setMenu] = useState<{ id: number; x: number; y: number; at: number } | null>(null),
@@ -102,7 +108,7 @@ export default function CityView({
     (id: number, x: number, y: number) => {
       const r = root.current?.getBoundingClientRect();
       if (!r) return;
-      onSelect(id);
+      selectBuilding(id);
       setMenu({
         id,
         x: Math.min(Math.max(8, x - r.left), r.width - 220),
@@ -110,7 +116,7 @@ export default function CityView({
         at: performance.now(),
       });
     },
-    [onSelect],
+    [selectBuilding],
   );
   const cityRef = useRef(presentation.city);
   cityRef.current = presentation.city;
@@ -119,7 +125,7 @@ export default function CityView({
       if (kind === "open") {
         // 더블클릭: 확보한 건물은 바로 건물 보기, 아니면 선택만
         setMenu(null);
-        onSelect(id);
+        selectBuilding(id);
         if (cityRef.current[id]?.owned) onView("building");
         return;
       }
@@ -136,7 +142,7 @@ export default function CityView({
       }, 550);
     },
     // 도시 목록은 시계마다 새로 오므로 ref로 읽는다(콜백이 바뀌면 건물 전체가 다시 그려진다).
-    [showMenu, onSelect, onView],
+    [showMenu, selectBuilding, onView],
   );
   useEffect(() => {
     const release = () => {
@@ -320,11 +326,17 @@ export default function CityView({
               camera={cameraOptions}
               dpr={[1, 1.5]}
               gl={glOptions}
+              onPointerMissed={(e) => {
+                if (active && e.type === "click" && e.button === 0 && !gesture.current.dragged) {
+                  setSelectionVisible(false);
+                  setMenu(null);
+                }
+              }}
             >
               <CityScene
                 presentation={presentation}
                 selected={selected}
-                onSelect={onSelect}
+                onSelect={selectBuilding}
                 onContext={contextBuilding}
                 intent={intent}
                 onMetrics={report}
@@ -491,7 +503,7 @@ export default function CityView({
               aria-label={`${item.name} 선택`}
               aria-pressed={item.id === selected}
               onClick={() => {
-                onSelect(item.id);
+                selectBuilding(item.id);
                 camera("focus");
               }}
             >
@@ -503,7 +515,7 @@ export default function CityView({
         </div>
       </details>
       </div>
-      <section className="city-selection" aria-label="선택한 건물">
+      {selectionVisible && <section className="city-selection" aria-label="선택한 건물">
         <div className="selection-hero">
           {/* WebGL이 없으면 초상 없이 하늘색 배경만 둔다. */}
           {supported ? (
@@ -669,7 +681,7 @@ export default function CityView({
               개 · 내부 보기에서 칸을 눌러 시설을 개발하세요.
             </p>
           )}
-      </section>
+      </section>}
       <div className="city-bottom-note">
         <span>
           좌측 드래그 이동 · 우측 드래그 회전 · 휠 줌 · 더블클릭 건물 보기 ·
