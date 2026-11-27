@@ -17,7 +17,7 @@ import {
   RepeatWrapping,
 } from "three";
 import { noise } from "./CityGeometry";
-import { skyState } from "./CitySky";
+import { CLOUD_LAYER, skyState } from "./CitySky";
 import type { Weather } from "../../weather";
 
 const CLOUD_Y = 46,
@@ -67,10 +67,11 @@ export function cloudCover(w: Weather) {
 
 function Clouds({ weather, paused }: { weather: Weather; paused: boolean }) {
   const mesh = useRef<Mesh>(null),
+    caster = useRef<Mesh>(null),
     texture = useMemo(() => cloudTexture(41), []),
     day = useMemo(() => new Color("#ffffff"), []),
     night = useMemo(() => new Color("#5d6a82"), []);
-  // 보이는 구름: 아주 옅게. 그림자: 같은 무늬를 디더링(alphaHash)해 진하기만큼만 빛을 가린다.
+  // 보이는 구름: 아주 옅게. 그림자: 같은 무늬의 진한 부분을 덩어리로 잘라(alphaTest) 구름 전용 빛만 가린다.
   const material = useMemo(
       () =>
         new MeshBasicMaterial({
@@ -88,8 +89,7 @@ function Clouds({ weather, paused }: { weather: Weather; paused: boolean }) {
         new MeshDepthMaterial({
           depthPacking: RGBADepthPacking,
           alphaMap: texture,
-          alphaHash: true,
-          opacity: 0.55,
+          alphaTest: 0.32,
         }),
       [texture],
     );
@@ -106,26 +106,42 @@ function Clouds({ weather, paused }: { weather: Weather; paused: boolean }) {
     // 밤에는 푸른 회색으로 어둡게, 날씨에 따라 양을 바꾼다.
     material.color.copy(day).lerp(night, skyState.glow);
     material.opacity = cover.visible * (1 - 0.35 * skyState.glow);
-    depth.opacity = cover.shadow;
     if (paused) return;
     const step = Math.min(delta, 0.1) / CLOUD_SIZE;
     texture.offset.x += WIND[0] * step;
     texture.offset.y += WIND[1] * step;
   });
+  useEffect(() => {
+    // 그림자 물체는 구름 레이어에만 둔다: 화면 카메라·본래 햇빛은 보지 않고 구름 빛만 본다.
+    caster.current?.layers.set(CLOUD_LAYER);
+  }, []);
   return (
-    <mesh
-      ref={mesh}
-      position={[0, CLOUD_Y, 0]}
-      rotation={[-Math.PI / 2, 0, 0]}
-      material={material}
-      customDepthMaterial={depth}
-      castShadow
-      renderOrder={4}
-      // 구름은 클릭을 가로막지 않는다.
-      raycast={() => null}
-    >
-      <planeGeometry args={[CLOUD_SIZE, CLOUD_SIZE]} />
-    </mesh>
+    <>
+      {/* 보이는 구름(그림자 없음) */}
+      <mesh
+        ref={mesh}
+        position={[0, CLOUD_Y, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={material}
+        renderOrder={4}
+        // 구름은 클릭을 가로막지 않는다.
+        raycast={() => null}
+      >
+        <planeGeometry args={[CLOUD_SIZE, CLOUD_SIZE]} />
+      </mesh>
+      {/* 그림자만 드리우는 같은 무늬(구름 레이어) */}
+      <mesh
+        ref={caster}
+        position={[0, CLOUD_Y, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        customDepthMaterial={depth}
+        castShadow
+        raycast={() => null}
+      >
+        <planeGeometry args={[CLOUD_SIZE, CLOUD_SIZE]} />
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
+      </mesh>
+    </>
   );
 }
 

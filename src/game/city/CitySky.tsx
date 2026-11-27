@@ -141,21 +141,31 @@ export function lightDirection(clock: number, out = new Vector3()) {
 }
 const wrap = (d: number) => ((((d + 12) % 24) + 24) % 24) - 12;
 
+/** 구름 그림자만 맡는 빛의 레이어. 구름 그림자 물체만 이 레이어에 둔다. */
+export const CLOUD_LAYER = 1;
 export default function CitySky({
   dayTime,
   weather,
+  cloudShadow = 0,
 }: {
   dayTime: number;
   weather: Weather;
+  /** 0–1. 구름이 가리는 햇빛 몫(0이면 구름 그림자 없음) */
+  cloudShadow?: number;
 }) {
   const { scene } = useThree(),
     sun = useRef<DirectionalLight>(null),
+    cloudSun = useRef<DirectionalLight>(null),
     hemi = useRef<HemisphereLight>(null),
     ambient = useRef<AmbientLight>(null),
     shown = useRef<number | null>(null),
     glowTimer = useRef(0),
     glowApplied = useRef(-1),
     direction = useRef(new Vector3());
+  useEffect(() => {
+    // 구름 빛은 구름 레이어의 물체만 그림자로 그린다(건물 그림자는 본래 햇빛이 맡는다).
+    cloudSun.current?.shadow.camera.layers.set(CLOUD_LAYER);
+  }, []);
   useEffect(
     () => () => {
       // 다른 장면이 쓸 수 있게 기본 연무로 돌려 둔다.
@@ -186,11 +196,20 @@ export default function CitySky({
       scene.fog.far = sky.fogFar;
     }
     setHaze(...sky.haze);
+    // 햇빛을 두 갈래로 나눈다: 건물 그림자용(1-k)과 구름 그림자용(k). 구름 아래는 k만큼만 어두워져
+    // 매끈하고 옅은 그림자가 된다(디더링 노이즈 없음).
+    const k = Math.max(0, Math.min(0.6, cloudShadow * 0.5));
+    lightDirection(shown.current, direction.current);
     if (sun.current) {
-      lightDirection(shown.current, direction.current);
       sun.current.position.copy(direction.current).multiplyScalar(110);
       sun.current.color.setRGB(...sky.sun, SRGBColorSpace);
-      sun.current.intensity = sky.sunI;
+      sun.current.intensity = sky.sunI * (1 - k);
+    }
+    if (cloudSun.current) {
+      cloudSun.current.position.copy(direction.current).multiplyScalar(140);
+      cloudSun.current.color.setRGB(...sky.sun, SRGBColorSpace);
+      cloudSun.current.intensity = sky.sunI * k;
+      cloudSun.current.castShadow = k > 0;
     }
     if (hemi.current) {
       hemi.current.color.setRGB(...sky.sky, SRGBColorSpace);
@@ -244,6 +263,19 @@ export default function CitySky({
         shadow-camera-far={230}
         shadow-bias={-0.0005}
         shadow-normalBias={0.08}
+      />
+      {/* 구름 그림자 전용: 낮은 해상도 + 넓은 흐림으로 가장자리를 부드럽게 */}
+      <directionalLight
+        ref={cloudSun}
+        intensity={0}
+        shadow-mapSize={[512, 512]}
+        shadow-radius={10}
+        shadow-camera-left={-130}
+        shadow-camera-right={130}
+        shadow-camera-top={120}
+        shadow-camera-bottom={-120}
+        shadow-camera-far={300}
+        shadow-bias={-0.002}
       />
     </>
   );
