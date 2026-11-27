@@ -635,6 +635,7 @@ function CityBuilding({
               transparent
               opacity={0.75}
               depthWrite={false}
+              fog={false}
             />
           </mesh>
           <CityLabel

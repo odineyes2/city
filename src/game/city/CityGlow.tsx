@@ -10,6 +10,7 @@ import {
 } from "three";
 import { skyState } from "./CitySky";
 
+const GLOW_START = 0.25;
 let texture: CanvasTexture | null = null;
 function glowTexture() {
   if (texture) return texture;
@@ -54,10 +55,15 @@ export function Glow({
     const m = mesh.current;
     if (!m) return;
     clock.current += delta;
+    // 밤 강조가 GLOW_START 아래(낮·아침 안개 등)면 판을 아예 그리지 않는다. 큰 반투명 판의 덧그리기를 줄인다.
     const on = blink ? (clock.current % blink) / blink < 0.45 : true,
-      opacity = (Math.max(always, skyState.glow) * strength * 0.6) * (on ? 1 : 0);
-    (m.material as MeshBasicMaterial).opacity = opacity;
-    m.visible = opacity > 0.01;
+      night = Math.max(
+        always,
+        (skyState.glow - GLOW_START) / (1 - GLOW_START),
+      ),
+      opacity = night * strength * 0.6 * (on ? 1 : 0);
+    m.visible = opacity > 0.03;
+    if (m.visible) (m.material as MeshBasicMaterial).opacity = opacity;
   });
   return (
     <mesh ref={mesh} position={at} rotation={rotation} renderOrder={3} visible={false}>

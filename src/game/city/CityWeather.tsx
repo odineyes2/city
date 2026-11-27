@@ -12,8 +12,8 @@ import {
 import { noise } from "./CityGeometry";
 import type { Weather } from "../../weather";
 
-const RAIN = 1400,
-  DUST = 900,
+const RAIN = 900,
+  DUST = 500,
   AREA_X = 75,
   AREA_Z = 62,
   TOP = 60;

@@ -31,7 +31,13 @@ export default function CityLabel({
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <sprite position={[0, height + 5, 0]} scale={[22, 5.1, 1]} renderOrder={10}>
-      <spriteMaterial map={texture} transparent depthTest={false} />
+      <spriteMaterial
+        map={texture}
+        transparent
+        depthTest={false}
+        fog={false}
+        toneMapped={false}
+      />
     </sprite>
   );
 }

@@ -32,24 +32,24 @@ export function applyWeather(base: ReturnType<typeof skyAt>, w: Weather): Sky {
     day = Math.min(1, base.sunI / 2.4),
     sky: Sky = { ...base, fogNear: 85, fogFar: 230 };
   if (w.kind === "mist") {
-    sky.haze = tint(base.haze, day > 0.3 ? "#c3c8bb" : "#3a4350", 0.55 * k);
-    sky.fogNear = 85 - 55 * k;
-    sky.fogFar = 230 - 95 * k;
-    sky.sunI *= 1 - 0.4 * k;
+    // 도시(카메라에서 약 100–160)는 보이게 두고 외곽부터 희게 잠기게 한다.
+    sky.haze = tint(base.haze, day > 0.3 ? "#c3c8bb" : "#3a4350", 0.35 * k);
+    sky.fogNear = 85 + 25 * k;
+    sky.fogFar = 230 - 45 * k;
+    sky.sunI *= 1 - 0.25 * k;
   } else if (w.kind === "rain") {
     sky.haze = tint(base.haze.map((v) => v * (1 - 0.35 * k)) as Sky["haze"], "#3e4a57", 0.35 * k);
     sky.sun = tint(base.sun, "#b8c4cc", 0.5 * k);
     sky.sunI *= 1 - 0.6 * k;
     sky.hemiI *= 1 - 0.25 * k;
-    sky.fogNear = 85 - 30 * k;
-    sky.fogFar = 230 - 50 * k;
+    sky.fogFar = 230 - 30 * k;
     sky.glow = Math.min(1, base.glow + 0.35 * k);
   } else if (w.kind === "dust") {
     sky.haze = tint(base.haze, day > 0.3 ? "#a3855a" : "#4a3b2c", 0.65 * k);
     sky.sun = tint(base.sun, "#e0a060", 0.6 * k);
     sky.sunI *= 1 - 0.5 * k;
-    sky.fogNear = 85 - 60 * k;
-    sky.fogFar = 230 - 110 * k;
+    sky.fogNear = 85 + 10 * k;
+    sky.fogFar = 230 - 55 * k;
     sky.glow = Math.min(1, base.glow + 0.2 * k);
   }
   return sky;
@@ -152,6 +152,7 @@ export default function CitySky({
     ambient = useRef<AmbientLight>(null),
     shown = useRef<number | null>(null),
     glowTimer = useRef(0),
+    glowApplied = useRef(-1),
     direction = useRef(new Vector3());
   useEffect(
     () => () => {
@@ -195,10 +196,15 @@ export default function CitySky({
       hemi.current.intensity = sky.hemiI;
     }
     if (ambient.current) ambient.current.intensity = sky.ambient;
-    // 창빛·간판처럼 발광하는 재질만 밤에 더 밝힌다(0.3초마다).
+    // 창빛·간판처럼 발광하는 재질만 밤에 더 밝힌다. 장면 전체를 훑는 일은 밤 강조가
+    // 눈에 띄게 바뀌었을 때(또는 새 건물 재질을 잡기 위해 3초마다)만 한다.
     glowTimer.current -= delta;
-    if (glowTimer.current <= 0) {
-      glowTimer.current = 0.3;
+    if (
+      glowTimer.current <= 0 ||
+      Math.abs(sky.glow - glowApplied.current) > 0.04
+    ) {
+      glowTimer.current = 3;
+      glowApplied.current = sky.glow;
       scene.traverse((o) => {
         const material = (o as Mesh).material as
           | (Material & { emissive?: Color; emissiveIntensity?: number })

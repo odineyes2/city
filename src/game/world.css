@@ -72,9 +72,17 @@
   padding: 7px 10px;
   backdrop-filter: blur(10px);
 }
+/* 자원 막대와 같은 짝: 숫자는 Barlow Condensed, 글자는 Noto Sans KR */
 .world-clock time {
-  font: 14px monospace;
-  letter-spacing: 1px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+.world-clock .world-phase {
+  color: #adb79e;
+  font-size: 12px;
+  white-space: nowrap;
 }
 .world-speeds {
   display: flex;
@@ -240,7 +248,10 @@
     gap: 5px;
   }
   .world-clock time {
-    font-size: 11px;
+    font-size: 16px;
+  }
+  .world-clock .world-phase {
+    font-size: 10px;
   }
   .world-speeds button {
     width: 25px;
