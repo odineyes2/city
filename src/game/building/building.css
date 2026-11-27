@@ -394,3 +394,67 @@
   font-size: 10px;
   color: #8d9a80;
 }
+
+/* 방 정보: 위쪽 가득 방 이미지(선택 카드의 건물 초상과 같은 구성) */
+.room-hero {
+  position: relative;
+  margin: -19px -22px 12px;
+  height: 128px;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  background: #15241e;
+}
+.room-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.room-hero-empty {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #2a3a31, #18261f);
+}
+.room-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40px;
+  background: linear-gradient(180deg, transparent, #1b3027f0);
+  pointer-events: none;
+}
+.room-hero-heading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: linear-gradient(180deg, #0f1813c0, transparent);
+}
+.room-hero-heading span {
+  font: 10px monospace;
+  letter-spacing: 2px;
+  color: #b9c6a8;
+}
+.room-hero-heading small {
+  font-size: 11px;
+  color: #d6c98f;
+}
+@media (max-width: 540px) {
+  .room-hero {
+    margin: -15px -15px 10px;
+    height: 100px;
+  }
+}
+.room-hero-heading {
+  padding-right: 40px; /* 닫기(×) 단추 자리 */
+}
+.interior-inspector .inspector-close {
+  z-index: 2;
+}

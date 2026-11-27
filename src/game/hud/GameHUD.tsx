@@ -3,6 +3,7 @@ import { formatClock, gamePhase } from "../../daytime";
 import { WEATHER_NAMES, weatherAt } from "../../weather";
 import { RESOURCE_NAMES } from "../../data";
 import { RESOURCES } from "../../config";
+import { capacity, living, stability } from "../../engine";
 import { Pause, Play, SkipForward } from "lucide-react";
 import type { GamePresentation } from "../presentation/GamePresentation";
 export default function GameHUD({
@@ -40,6 +41,35 @@ export default function GameHUD({
             )}
           </span>
         ))}
+        {/* 인원(현재/수용)과 공동체 사기 */}
+        {(() => {
+          const people = living(game).length,
+            room = capacity(game),
+            morale = stability(game);
+          return (
+            <>
+              <span
+                className="world-people"
+                data-full={people >= room}
+                title={people >= room ? "수용 인원이 찼습니다 · 주거 칸을 지으면 방문자를 더 받을 수 있습니다" : `빈 자리 ${room - people}`}
+              >
+                <small>인원</small>
+                <b>
+                  {people}
+                  <em>/{room}</em>
+                </b>
+              </span>
+              <span
+                className="world-morale"
+                data-low={morale < 45}
+                title={morale < 45 ? "사기가 낮아 방문자가 찾아오지 않습니다" : "공동체 평균 사기"}
+              >
+                <small>사기</small>
+                <b>{morale}</b>
+              </span>
+            </>
+          );
+        })()}
       </div>
       <div className="world-clock">
         <time>

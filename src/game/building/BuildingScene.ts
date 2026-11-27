@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, type Ticker } from "pixi.js";
+import { Application, Container, Graphics, Rectangle, type Ticker } from "pixi.js";
 import type { BuildingPresentation } from "../presentation/GamePresentation";
 import { RoomRenderer } from "./RoomRenderer";
 import { drawFloors } from "./FloorRenderer";
@@ -177,6 +177,25 @@ export class BuildingScene {
     });
   };
   residentState = (id: string) => this.actors.get(id)?.state;
+  /** 방 하나를 단면에서 그대로 잘라 낸 이미지(그 방에 있는 주민 포함). 선택 테두리는 빼고 찍는다. */
+  snapshot = async (roomId: string): Promise<string | null> => {
+    const room = this.rooms.find((r) => r.layout.id === roomId);
+    if (!room || this.disposed) return null;
+    const { x, y, width } = room.layout,
+      highlight = room.highlight.visible;
+    room.highlight.visible = false;
+    try {
+      return await this.app.renderer.extract.base64({
+        target: this.world,
+        frame: new Rectangle(x - 2, y - 4, width + 4, 142),
+        resolution: 1.6,
+      });
+    } catch {
+      return null;
+    } finally {
+      room.highlight.visible = highlight;
+    }
+  };
   focusFloor = (index: number) => {
     const f = this.model.layout.floors[index];
     if (!f) return;

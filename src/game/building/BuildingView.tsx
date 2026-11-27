@@ -36,7 +36,9 @@ export default function BuildingView({
     [metrics, setMetrics] = useState<RenderMetrics | null>(null),
     [motion, setMotion] = useState(0),
     // 휴대폰에서는 조작 패널을 눌러서 연다(PC는 늘 오른쪽에 보인다).
-    [panel, setPanel] = useState(false);
+    [panel, setPanel] = useState(false),
+    // 고른 방의 단면 이미지(주민 포함). 열려 있는 동안 몇 초마다 다시 찍어 움직임을 반영한다.
+    [roomImage, setRoomImage] = useState<string | null>(null);
   const raw = game.buildings[b.id],
     controls = b.accessible && b.id !== 0 && !!raw;
   latest.current = b;
@@ -119,6 +121,21 @@ export default function BuildingView({
   useEffect(() => {
     scene.current?.update(b, room, person);
   }, [b, room, person]);
+  useEffect(() => {
+    setRoomImage(null);
+    if (!room || !ready) return;
+    let alive = true;
+    const shoot = () =>
+      void scene.current?.snapshot(room).then((src) => {
+        if (alive && src) setRoomImage(src);
+      });
+    shoot();
+    const t = window.setInterval(shoot, 3000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [room, ready, b.layoutKey]);
   const selectedRoom = b.rooms.find((r) => r.id === room),
     selectedPerson = b.residents.find((r) => r.id === person),
     visible = b.residents.filter((r) => r.present);
@@ -338,7 +355,17 @@ export default function BuildingView({
           ) : (
             selectedRoom && (
               <>
-                <span>ROOM / {selectedRoom.kind.toUpperCase()}</span>
+                <div className="room-hero">
+                  {roomImage ? (
+                    <img src={roomImage} alt={`${selectedRoom.label} 모습`} />
+                  ) : (
+                    <div className="room-hero-empty" aria-hidden />
+                  )}
+                  <div className="room-hero-heading">
+                    <span>ROOM / {selectedRoom.kind.toUpperCase()}</span>
+                    <small>{selectedRoom.active ? "운영 중" : "비가동"}</small>
+                  </div>
+                </div>
                 <h2>{selectedRoom.label}</h2>
                 <p>
                   {selectedRoom.active ? "운영 중" : "비가동 공간"} · 배정{" "}

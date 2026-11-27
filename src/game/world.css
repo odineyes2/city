@@ -544,3 +544,22 @@
     top: 120px;
   }
 }
+
+/* 현황판: 인원·사기 */
+.world-stock .world-people {
+  border-left: 1px solid #5e695170;
+  padding-left: 18px;
+}
+.world-stock .world-people em {
+  font-style: normal;
+  font-size: 15px;
+  color: #aab597;
+  margin-left: 1px;
+}
+.world-stock .world-people[data-full="true"] b,
+.world-stock .world-people[data-full="true"] em {
+  color: #e6cf84;
+}
+.world-stock .world-morale[data-low="true"] b {
+  color: #e48a72;
+}
