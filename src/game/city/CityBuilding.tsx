@@ -7,6 +7,7 @@ import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
 import { FLOOR_H, shapes } from "./CityShapes";
 import { Glow } from "./CityGlow";
 import CityConstruction from "./CityConstruction";
+import CityFacilityLife from "./CityFacilityLife";
 import { GROWTH } from "../../config";
 function CityBuilding({
   building: b,
@@ -15,11 +16,14 @@ function CityBuilding({
   onSelect,
   onContext,
   showLabel = true,
+  details = true,
 }: {
   building: CityBuildingPresentation;
   selected: boolean;
   /** 그리드 보기에서는 칸 이름표가 있으니 3D 이름표를 숨긴다 */
   showLabel?: boolean;
+  /** 시설별 가동 디테일(그리드 보기에서는 끈다) */
+  details?: boolean;
   paused: boolean;
   onSelect: (id: number) => void;
   onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
@@ -189,6 +193,18 @@ function CityBuilding({
             color="#8b8668"
           />
         </>
+      )}
+      {details && b.working.length > 0 && b.status === "operating" && (
+        <CityFacilityLife
+          working={b.working}
+          w={w}
+          d={d}
+          h={h}
+          storeys={storeys}
+          floorH={FLOOR_H}
+          paused={paused}
+          seed={b.id * 11}
+        />
       )}
       {/* 공사 진행: 진행률만큼 비계·새 층, 인력이 일할 때만 크레인·인부·불꽃이 움직인다 */}
       {(b.status === "restoring" && (b.projectKind !== "expand" && b.projectKind !== "merge" ? true : building)) ||
@@ -642,6 +658,8 @@ export default memo(
     a.onSelect === b.onSelect &&
     a.onContext === b.onContext &&
     a.showLabel === b.showLabel &&
+    a.details === b.details &&
+    a.building.working.join() === b.building.working.join() &&
     a.building.status === b.building.status &&
     a.building.owner === b.building.owner &&
     a.building.facility === b.building.facility &&

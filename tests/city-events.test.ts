@@ -128,3 +128,18 @@ describe("공사 진행 표시", () => {
     expect(city[1].crew).toBe(true);
   });
 });
+
+describe("시설별 가동 표시", () => {
+  it("일하는 칸의 시설과 지은 주거만 working에 넣는다", () => {
+    const s = operate(newGame(), 5, ["farm", "pump"]); // 골목 정비소: 모든 시설 가능
+    s.people.forEach((p) => (p.role = "guard"));
+    expect(presentGame(s).city[5].working).toEqual([]); // 일할 사람이 없다
+    s.people[1].role = "farmer";
+    expect(presentGame(s).city[5].working).toEqual(["farm"]);
+    s.people[3].role = "engineer";
+    expect(presentGame(s).city[5].working.sort()).toEqual(["farm", "pump"]);
+    const homes = operate(newGame(), 5, ["housing", null]);
+    homes.people.forEach((p) => (p.role = "guard"));
+    expect(presentGame(homes).city[5].working).toEqual(["housing"]);
+  });
+});

@@ -68,6 +68,8 @@ export interface CityBuildingPresentation {
   crew: boolean;
   /** 지금 진행 중인 칸 공사의 진행률(이 건물이 현재 공사 현장일 때만) */
   roomBuild: number | null;
+  /** 이 건물에서 지금 실제로 돌아가는 칸의 시설(주민이 일하고 효율이 있는 칸, 주거는 지은 칸) */
+  working: Facility[];
   /** 성장 단계 이름(재건 건물 → 메가빌딩) */
   stage: string;
   /** 병합 별관이면 본관 id */
@@ -289,6 +291,17 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       danger:
         b.status === "discovered" && !owned ? defense(b) : null,
       crew: crewOn(b.id),
+      working: [
+        ...new Set(
+          (flow.facilities[complexMain(s, b).id]?.rooms ?? [])
+            .filter(
+              (r) =>
+                r.building === b.id &&
+                (r.facility === "housing" || (r.worker && r.efficiency > 0)),
+            )
+            .map((r) => r.facility),
+        ),
+      ],
       roomBuild:
         site?.kind === "room" && site.building.id === b.id
           ? (b.rooms[site.index].build?.progress ?? 0)
