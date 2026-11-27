@@ -2472,3 +2472,61 @@ footer b {
     margin-left: 0;
   }
 }
+/* 건물 칸 목록과 칸 개발 */
+.room-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.room-controls .subheading {
+  margin: 18px 0 4px;
+  font-size: 12px;
+}
+.room-row {
+  border: 1px solid #435b3a80;
+  background: #1a261f;
+  padding: 8px 10px;
+  border-radius: 4px;
+}
+.room-row.empty {
+  border-style: dashed;
+  border-color: #8f9e7290;
+}
+.room-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #adbca0;
+}
+.room-row-head b {
+  color: #d0d9c3;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.room-row-head span {
+  flex: 1;
+  min-width: 0;
+}
+.room-row .link-button {
+  background: none;
+  border: 0;
+  color: #c5bc90;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+.room-picker {
+  margin-top: 8px;
+}
+.room-picker select {
+  width: 100%;
+  font-size: 12px;
+}
+.room-picker .action-help {
+  margin-top: 6px;
+}
+.interior-inspector .room-row {
+  margin-top: 10px;
+}

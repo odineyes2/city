@@ -12,7 +12,8 @@ import {
 import { decodeSave } from "../src/save";
 import { onlineElapsed } from "../src/time";
 import { TIME, ECONOMY, WORK } from "../src/config";
-import { projectQuote } from "../src/buildings";
+import { restoreQuote, roomQuote } from "../src/buildings";
+import { operate } from "./rooms-helpers";
 import { workerEfficiency } from "../src/economy";
 import { resumeGame, saveGame, AUTO } from "../src/storage";
 import type { Command, Facility, GameState } from "../src/model";
@@ -23,13 +24,7 @@ const apply = (s: GameState, c: Command) => {
 };
 const fixture = () => newGame(727, 1000);
 function operating(s: GameState, id: number, facility: Facility) {
-  Object.assign(s.buildings[id], {
-    owner: "player",
-    status: "operating",
-    facility,
-    progress: 100,
-  });
-  return s;
+  return operate(s, id, [facility, facility]);
 }
 function project(s: GameState, id = 5) {
   const b = s.buildings[id];
@@ -250,65 +245,71 @@ describe("구조물과 시설 전환", () => {
     ).toBeCloseTo(
       b.buildings[9].suitability.farm / a.buildings[1].suitability.farm,
     );
-    const quote = projectQuote(a.buildings[4], "generator", false),
+    const quote = roomQuote(a.buildings[4], 0, "generator"),
       neutral = structuredClone(a.buildings[4]);
     neutral.suitability.generator = 1;
     expect(quote.materials).toBeLessThan(
-      projectQuote(neutral, "generator", false).materials,
+      roomQuote(neutral, 0, "generator").materials,
     );
-    const residential = a.buildings[3];
-    residential.owner = "player";
-    residential.status = "secured";
+    expect(restoreQuote(a.buildings[4]).materials).toBeGreaterThan(0);
+    operate(a, 3, [null, null]); // 공동 주택은 발전 설치 불가
     expect(
-      dispatch(a, { type: "facility", building: 3, facility: "generator" })
+      dispatch(a, { type: "room", building: 3, room: 0, facility: "generator" })
         .error,
-    ).toBeDefined();
+    ).toBe("이 건물에 둘 수 없는 시설입니다.");
   });
-  it("운영 시설의 전환은 한 번 자재를 내고 생산 중단 후 시간을 거쳐 완료된다", () => {
+  it("칸 재개발은 한 번 자재를 내고 그 칸만 멈춘 뒤 시간을 거쳐 완료된다", () => {
     let s = operating(fixture(), 1, "farm");
-    const q = projectQuote(s.buildings[1], "pump");
+    const q = roomQuote(s.buildings[1], 0, "pump");
+    expect(q.rebuild).toBe(true);
     const stock = s.resources.materials;
     s = apply(s, {
-      type: "facility",
+      type: "room",
       building: 1,
+      room: 0,
       facility: "pump",
       id: "convert-1",
     });
     expect(stock - s.resources.materials).toBe(q.materials);
-    expect(s.buildings[1].status).toBe("restoring");
-    expect(s.buildings[1].facility).toBe("farm");
-    expect(s.buildings[1].project?.target).toBe("pump");
-    expect(economy(s).facilities[1]).toBeUndefined();
+    expect(s.buildings[1].status).toBe("operating");
+    expect(s.buildings[1].rooms[0]).toMatchObject({
+      facility: "farm",
+      build: { target: "pump", progress: 0 },
+    });
+    // 재개발 중인 칸만 멈추고 나머지 칸은 계속 돈다.
+    expect(economy(s).facilities[1].rooms.map((r) => r.room)).toEqual([1]);
     expect(
       dispatch(s, {
-        type: "facility",
+        type: "room",
         building: 1,
+        room: 0,
         facility: "pump",
         id: "convert-1",
       }).state,
     ).toBe(s);
     s = advance(s);
     const restored = deserialize(serialize(s, 1000), 1000);
-    expect(restored.buildings[1].project).toEqual(s.buildings[1].project);
-    expect(restored.buildings[1].progress).toBe(s.buildings[1].progress);
+    expect(restored.buildings[1].rooms).toEqual(s.buildings[1].rooms);
     s = advance(restored, 8);
-    expect(s.buildings[1].status).toBe("operating");
-    expect(s.buildings[1].facility).toBe("pump");
-    expect(s.buildings[1].project).toBeNull();
+    expect(s.buildings[1].rooms.map((r) => r.facility)).toEqual([
+      "pump",
+      "farm",
+    ]);
+    expect(s.buildings[1].rooms.every((r) => r.build === null)).toBe(true);
   });
   it("인력이 없으면 선납 작업은 자재 추가 차감 없이 대기하고 재배치 후 진행한다", () => {
     let s = operating(fixture(), 1, "farm");
     s.people.forEach((p) => (p.role = "guard"));
-    s = apply(s, { type: "facility", building: 1, facility: "pump" });
+    s = apply(s, { type: "room", building: 1, room: 0, facility: "pump" });
     const stock = s.resources.materials;
     s = advance(s, 3);
-    expect(s.buildings[1].progress).toBe(0);
+    expect(s.buildings[1].rooms[0].build?.progress).toBe(0);
     expect(s.resources.materials).toBe(stock);
     expect(economy(s).warnings.some((w) => w.includes("복구 인력 대기"))).toBe(
       true,
     );
     s = apply(s, { type: "role", person: "p1", role: "engineer" });
-    expect(advance(s).buildings[1].progress).toBeGreaterThan(0);
+    expect(advance(s).buildings[1].rooms[0].build?.progress).toBeGreaterThan(0);
   });
 });
 
@@ -476,7 +477,7 @@ describe("v1 이관과 저장 경계", () => {
         area: "power",
         priority: 2,
       }),
-      { type: "facility", building: 1, facility: "pump" },
+      { type: "room", building: 1, room: 0, facility: "pump" },
     );
     s = advance(s);
     s = apply(s, { type: "speed", speed: 4 });

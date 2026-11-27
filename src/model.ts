@@ -6,10 +6,13 @@ export type Speed = 0 | 1 | 2 | 4;
 export interface Assignment {
   area: WorkArea;
   building: number | null;
+  /** 칸에서 일하면 그 칸 번호 */
+  room?: number;
 }
 export interface Project {
   kind: "restore" | "convert" | "expand" | "merge";
-  target: Facility;
+  /** convert는 전환 시설, 이전 저장의 restore는 지정해 둔 시설, 그 밖에는 null */
+  target: Facility | null;
   workRequired: number;
   paidMaterials: number;
   /** merge 전용: 본관에 흡수할 이웃 건물 id */
@@ -43,6 +46,16 @@ export interface Person {
   task: string;
   assignment: Assignment | null;
 }
+/** 건물 안의 칸 하나. 비어 있거나(facility null) 시설 하나를 둔다. */
+export interface Room {
+  facility: Facility | null;
+  build: {
+    target: Facility;
+    progress: number;
+    workRequired: number;
+    paidMaterials: number;
+  } | null;
+}
 export interface Building {
   id: number;
   name: string;
@@ -67,6 +80,8 @@ export interface Building {
   level: number;
   /** 병합된 별관이면 본관 id, 독립 건물·본관이면 null */
   annexOf: number | null;
+  /** 복구 후 생기는 칸. 증축 1단계마다 1칸씩 늘고, 병합하면 단지에 합쳐진다. */
+  rooms: Room[];
 }
 export interface Faction {
   id: string;
@@ -141,7 +156,7 @@ export type Command = (
       building: number;
     }
   | { type: "merge"; building: number; target: number }
-  | { type: "facility"; building: number; facility: Facility }
+  | { type: "room"; building: number; room: number; facility: Facility }
   | { type: "role"; person: string; role: Role }
   | { type: "party"; size: number }
   | { type: "expeditionLeader"; value: boolean }

@@ -3,7 +3,8 @@ import { FACILITIES } from "./data";
 import { clockHour, lightingFactor } from "./daytime";
 import { ECONOMY, RESOURCES, WORK, WORK_NAMES, WORK_ROLES } from "./config";
 import {
-  facilitySlots,
+  complexMembers,
+  currentProject,
   growthOutput,
   isOperating,
   maintenanceFactor,
@@ -12,6 +13,7 @@ import {
 import type {
   Assignment,
   Building,
+  Facility,
   GameState,
   Person,
   Resource,
@@ -38,11 +40,27 @@ export function workerEfficiency(p: Person) {
 interface Task {
   area: WorkArea;
   building: number | null;
+  room?: number;
   slots: number;
   rank: number;
   role: Person["role"];
 }
+/** 칸 하나의 한 시간 흐름 */
+export interface RoomFlow {
+  building: number;
+  room: number;
+  facility: Facility;
+  worker: string | null;
+  output: Stock;
+  efficiency: number;
+  powerDemand: number;
+  powerUsed: number;
+  materialUsed: number;
+  reason: string;
+}
+/** 단지(본관 id 기준) 전체 칸의 합계 */
 export interface FacilityFlow {
+  rooms: RoomFlow[];
   workers: string[];
   output: Stock;
   efficiency: number;
@@ -84,25 +102,28 @@ export function economy(s: GameState): EconomyFlow {
     demand = emptyStock(),
     facilities: EconomyFlow["facilities"] = {},
     warnings: string[] = [];
-  // 병합 별관은 본관 하나의 시설로 계산한다(인원 칸·생산은 본관에 합산).
-  const operating = s.buildings.filter(
-      (b) => isOperating(b) && b.annexOf === null,
+  // 칸이 생산 단위다. 단지(본관+별관)의 칸은 본관 id 아래 하나의 흐름으로 합친다.
+  // 본관이 증축·병합 공사 중이면 단지 칸은 멈춘다.
+  const mains = s.buildings.filter(
+      (b) => b.id !== 0 && isOperating(b) && b.annexOf === null,
     ),
+    roomFlows: RoomFlow[] = [],
+    roomKey = (building: number, room: number) => `${building}:${room}`,
+    roomByKey: Record<string, RoomFlow> = {},
+    mainOf: Record<number, Building> = {},
     tasks: Task[] = [];
-  const project = s.buildings.find(
-    (b) => b.owner === "player" && b.status === "restoring",
-  );
+  const project = currentProject(s);
   if (project)
     tasks.push({
       area: "repair",
-      building: project.id,
+      building: project.building.id,
       slots: WORK.repairWorkers,
       rank: 0,
       role: "engineer",
     });
-  for (const b of operating.filter((b) => b.id !== 0 && b.facility)) {
-    const f = FACILITIES[b.facility!];
-    facilities[b.id] = {
+  for (const main of mains) {
+    const info: FacilityFlow = {
+      rooms: [],
       workers: [],
       output: emptyStock(),
       efficiency: 0,
@@ -111,13 +132,36 @@ export function economy(s: GameState): EconomyFlow {
       materialUsed: 0,
       reason: "",
     };
-    if (f.resource || b.facility === "barracks")
-      tasks.push({
-        area: f.resource ?? "guard",
-        building: b.id,
-        slots: facilitySlots(s, b),
-        rank: 1,
-        role: f.role,
+    facilities[main.id] = info;
+    for (const m of complexMembers(s, main))
+      m.rooms.forEach((room, index) => {
+        if (!room.facility || room.build) return;
+        const flow: RoomFlow = {
+          building: m.id,
+          room: index,
+          facility: room.facility,
+          worker: null,
+          output: emptyStock(),
+          efficiency: 0,
+          powerDemand: 0,
+          powerUsed: 0,
+          materialUsed: 0,
+          reason: "",
+        };
+        info.rooms.push(flow);
+        roomFlows.push(flow);
+        roomByKey[roomKey(m.id, index)] = flow;
+        mainOf[m.id] = main;
+        const f = FACILITIES[room.facility];
+        if (f.resource || room.facility === "barracks")
+          tasks.push({
+            area: f.resource ?? "guard",
+            building: m.id,
+            room: index,
+            slots: 1,
+            rank: 1,
+            role: f.role,
+          });
       });
   }
   for (const area of ["power", "food", "water", "materials", "guard"] as const)
@@ -129,14 +173,17 @@ export function economy(s: GameState): EconomyFlow {
       role: WORK_ROLES[area],
     });
   const same = (p: Person, t: Task) =>
-    p.assignment?.area === t.area && p.assignment.building === t.building;
+    p.assignment?.area === t.area &&
+    p.assignment.building === t.building &&
+    (p.assignment.room ?? null) === (t.room ?? null);
   tasks.sort(
     (a, b) =>
       s.priorities[b.area] - s.priorities[a.area] ||
       a.rank - b.rank ||
       Number(ready.some((p) => same(p, b))) -
         Number(ready.some((p) => same(p, a))) ||
-      (a.building ?? 100) - (b.building ?? 100),
+      (a.building ?? 100) - (b.building ?? 100) ||
+      (a.room ?? 0) - (b.room ?? 0),
   );
   const builders: Person[] = [];
   for (const task of tasks) {
@@ -159,13 +206,27 @@ export function economy(s: GameState): EconomyFlow {
       );
     const chosen = candidates.slice(0, task.slots);
     for (const p of chosen) {
-      assignments[p.id] = { area: task.area, building: task.building };
+      assignments[p.id] =
+        task.room === undefined
+          ? { area: task.area, building: task.building }
+          : { area: task.area, building: task.building, room: task.room };
       if (task.area === "repair") {
         builders.push(p);
         jobs[p.id] =
-          `${project!.name} · ${project!.project?.kind === "convert" ? "시설 전환" : "건물 복구"}`;
-      } else if (task.building !== null) {
-        facilities[task.building].workers.push(p.id);
+          project!.kind === "room"
+            ? `${project!.building.name} · ${FACILITIES[project!.building.rooms[project!.index].build!.target].name} 칸 공사`
+            : `${project!.building.name} · ${
+                {
+                  restore: "건물 복구",
+                  convert: "시설 전환",
+                  expand: "증축",
+                  merge: "연결동 공사",
+                }[project!.building.project?.kind ?? "restore"]
+              }`;
+      } else if (task.building !== null && task.room !== undefined) {
+        const flow = roomByKey[roomKey(task.building, task.room)];
+        flow.worker = p.id;
+        facilities[mainOf[task.building].id].workers.push(p.id);
         jobs[p.id] =
           `${s.buildings[task.building].name} · ${WORK_NAMES[task.area]}`;
       } else {
@@ -180,10 +241,8 @@ export function economy(s: GameState): EconomyFlow {
               : 1);
       }
     }
-    if (task.building !== null && !chosen.length)
-      warnings.push(
-        `${s.buildings[task.building].name}: ${task.area === "repair" ? "복구 인력 대기" : "적합한 인력 부족"}`,
-      );
+    if (task.area === "repair" && task.building !== null && !chosen.length)
+      warnings.push(`${s.buildings[task.building].name}: 복구 인력 대기`);
   }
   for (const p of alive.filter((p) => !(p.id in assignments))) {
     assignments[p.id] = null;
@@ -201,90 +260,106 @@ export function economy(s: GameState): EconomyFlow {
     s.buildings.filter(isOperating).length;
   const livingPower = ECONOMY.consumption.power + lighting;
   demand.power = livingPower;
-  const ordered = operating
-    .filter((b) => b.id !== 0 && b.facility)
-    .sort(
-      (a, b) =>
-        s.priorities[FACILITIES[b.facility!].resource ?? "guard"] -
-          s.priorities[FACILITIES[a.facility!].resource ?? "guard"] ||
-        a.id - b.id,
-    );
+  // 칸 단위로 우선순위가 높은 시설부터 유지 자재·전력을 나눈다.
+  const areaOf = (f: Facility) => FACILITIES[f].resource ?? "guard";
+  const ordered = [...roomFlows].sort(
+    (a, b) =>
+      s.priorities[areaOf(b.facility)] - s.priorities[areaOf(a.facility)] ||
+      a.building - b.building ||
+      a.room - b.room,
+  );
   let materialBudget = s.resources.materials + production.materials;
-  const funded: Record<number, number> = {};
-  for (const b of ordered) {
-    const info = facilities[b.id],
+  const funded = new Map<RoomFlow, number>();
+  for (const r of ordered) {
+    const main = mainOf[r.building],
       cost =
-        info.workers.length || b.facility === "housing"
-          ? ECONOMY.maintenance[b.facility!] * maintenanceFactor(s, b)
+        r.worker || r.facility === "housing"
+          ? (ECONOMY.maintenance[r.facility] / ECONOMY.facilityWorkers) *
+            maintenanceFactor(s, main)
           : 0;
     demand.materials += cost;
-    info.materialUsed = Math.min(materialBudget, cost);
-    materialBudget -= info.materialUsed;
-    facilityConsumption.materials += info.materialUsed;
-    funded[b.id] = cost
-      ? ECONOMY.unfundedEfficiency +
-        ((1 - ECONOMY.unfundedEfficiency) * info.materialUsed) / cost
-      : 1;
+    r.materialUsed = Math.min(materialBudget, cost);
+    materialBudget -= r.materialUsed;
+    facilityConsumption.materials += r.materialUsed;
+    funded.set(
+      r,
+      cost
+        ? ECONOMY.unfundedEfficiency +
+            ((1 - ECONOMY.unfundedEfficiency) * r.materialUsed) / cost
+        : 1,
+    );
   }
-  function produce(b: Building, powerFactor: number) {
-    const f = FACILITIES[b.facility!],
-      info = facilities[b.id];
-    const fit = b.suitability[b.facility!],
-      growth = growthOutput(s, b),
-      health =
-        info.workers.reduce(
-          (n, id) => n + workerEfficiency(s.people.find((p) => p.id === id)!),
-          0,
-        ) / Math.max(1, info.workers.length);
-    info.efficiency =
+  function produce(r: RoomFlow, powerFactor: number) {
+    const f = FACILITIES[r.facility],
+      building = s.buildings[r.building],
+      fit = building.suitability[r.facility],
+      growth = growthOutput(s, mainOf[r.building]),
+      worker = r.worker ? s.people.find((p) => p.id === r.worker)! : null,
+      health = worker ? workerEfficiency(worker) : 0;
+    r.efficiency =
       fit *
       growth *
-      funded[b.id] *
+      funded.get(r)! *
       powerFactor *
-      (b.facility === "housing" ? 1 : health);
-    if (f.resource) {
+      (r.facility === "housing" ? 1 : health);
+    if (f.resource && worker) {
       const output =
-        info.workers.reduce((n, id) => {
-          const p = s.people.find((p) => p.id === id)!;
-          return n + f.amount * p.skill * workerEfficiency(p);
-        }, 0) *
+        f.amount *
+        worker.skill *
+        health *
         fit *
         growth *
-        funded[b.id] *
+        funded.get(r)! *
         powerFactor *
-        (b.facility === "workshop" && s.policy === "salvage"
+        (r.facility === "workshop" && s.policy === "salvage"
           ? ECONOMY.salvageMultiplier
           : 1);
       production[f.resource] += output;
-      info.output[f.resource] = output;
+      r.output[f.resource] = output;
     }
-    if (!info.workers.length && f.resource)
-      info.reason = "인력 부족 · 생산 중단";
-    else if (funded[b.id] < 1) info.reason = "유지 자재 부족 · 효율 저하";
+    if (!worker && f.resource) r.reason = "인력 부족 · 생산 중단";
+    else if (funded.get(r)! < 1) r.reason = "유지 자재 부족 · 효율 저하";
   }
-  for (const b of ordered.filter((b) => b.facility === "generator"))
-    produce(b, 1);
+  for (const r of ordered.filter((r) => r.facility === "generator"))
+    produce(r, 1);
   let powerBudget = s.resources.power + production.power;
   livingConsumption.power = Math.min(powerBudget, livingPower);
   powerBudget -= livingConsumption.power;
-  for (const b of ordered.filter((b) => b.facility !== "generator")) {
-    const info = facilities[b.id];
-    info.powerDemand = info.workers.length * ECONOMY.facilityPower[b.facility!];
-    demand.power += info.powerDemand;
-    info.powerUsed = Math.min(powerBudget, info.powerDemand);
-    powerBudget -= info.powerUsed;
-    facilityConsumption.power += info.powerUsed;
-    const factor = info.powerDemand
+  for (const r of ordered.filter((r) => r.facility !== "generator")) {
+    r.powerDemand = r.worker ? ECONOMY.facilityPower[r.facility] : 0;
+    demand.power += r.powerDemand;
+    r.powerUsed = Math.min(powerBudget, r.powerDemand);
+    powerBudget -= r.powerUsed;
+    facilityConsumption.power += r.powerUsed;
+    const factor = r.powerDemand
       ? ECONOMY.unpoweredEfficiency +
-        ((1 - ECONOMY.unpoweredEfficiency) * info.powerUsed) / info.powerDemand
+        ((1 - ECONOMY.unpoweredEfficiency) * r.powerUsed) / r.powerDemand
       : 1;
-    produce(b, factor);
-    if (info.powerUsed + 1e-8 < info.powerDemand)
-      info.reason = `전력 부족 · 공급 ${Math.round((info.powerUsed / info.powerDemand) * 100)}%`;
+    produce(r, factor);
+    if (r.powerUsed + 1e-8 < r.powerDemand)
+      r.reason = `전력 부족 · 공급 ${Math.round((r.powerUsed / r.powerDemand) * 100)}%`;
   }
-  for (const b of ordered)
-    if (facilities[b.id].reason)
-      warnings.push(`${b.name}: ${facilities[b.id].reason}`);
+  // 단지 합계: 산출·자재·전력은 더하고, 효율은 일하는 칸(주거는 항상)의 평균.
+  for (const main of mains) {
+    const info = facilities[main.id],
+      counted = info.rooms.filter((r) => r.worker || r.facility === "housing");
+    for (const r of info.rooms) {
+      for (const k of RESOURCES) info.output[k] += r.output[k];
+      info.powerDemand += r.powerDemand;
+      info.powerUsed += r.powerUsed;
+      info.materialUsed += r.materialUsed;
+    }
+    info.efficiency = counted.length
+      ? counted.reduce((n, r) => n + r.efficiency, 0) / counted.length
+      : 0;
+    const reasons = info.rooms.map((r) => r.reason).filter(Boolean);
+    const power = reasons.find((r) => r.startsWith("전력")),
+      material = reasons.find((r) => r.startsWith("유지")),
+      idle = reasons.filter((r) => r.startsWith("인력")).length;
+    info.reason =
+      power ?? material ?? (idle ? `인력 부족 · ${idle}칸 생산 중단` : "");
+    if (info.reason) warnings.push(`${main.name}: ${info.reason}`);
+  }
   for (const key of ["food", "water"] as const)
     livingConsumption[key] = Math.min(
       s.resources[key] + production[key],

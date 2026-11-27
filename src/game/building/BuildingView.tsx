@@ -14,10 +14,13 @@ import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import { BuildingScene } from "./BuildingScene";
 import RendererStats from "../hud/RendererStats";
+import { RoomRow } from "../../Management";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import "./building.css";
 export default function BuildingView({
   presentation,
+  game,
+  act,
   onView,
   onManageBuilding,
   session,
@@ -107,7 +110,8 @@ export default function BuildingView({
       created?.destroy();
       scene.current = null;
     };
-  }, [b.id, b.accessible]);
+    // 칸을 짓거나 증축하면 칸 구성이 바뀌므로 단면을 다시 그린다.
+  }, [b.id, b.accessible, b.layoutKey]);
   useEffect(() => {
     scene.current?.update(b, room, person);
   }, [b, room, person]);
@@ -331,6 +335,17 @@ export default function BuildingView({
                 {selectedRoom.progress !== null && (
                   <progress max={100} value={selectedRoom.progress} />
                 )}
+                {selectedRoom.slot !== null &&
+                  game.buildings[b.id]?.rooms[selectedRoom.slot] && (
+                    <RoomRow
+                      key={`${b.id}:${selectedRoom.slot}:${selectedRoom.kind}`}
+                      game={game}
+                      act={act}
+                      building={game.buildings[b.id]}
+                      index={selectedRoom.slot}
+                      label={`${selectedRoom.slot + 1}번 칸`}
+                    />
+                  )}
                 <small>
                   {selectedRoom.workers
                     .map((id) => b.residents.find((p) => p.id === id)?.name)
@@ -343,7 +358,8 @@ export default function BuildingView({
       )}
       <div className="interior-caption">
         {b.paused ? "시간·주민 활동 일시정지" : "공동체 운영 중"} · 드래그 이동
-        / 휠 줌 / F 전체{!b.representative && " · 공용 축소 내부도"}
+        / 휠 줌 / F 전체
+        {!b.representative && " · 칸을 눌러 시설 개발"}
         {b.warning && <b>{b.warning}</b>}
       </div>
       <RendererStats metrics={metrics} />

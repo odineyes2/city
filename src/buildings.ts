@@ -1,6 +1,6 @@
 // 도시 구조물의 적합성과 복구/용도 전환 견적. 의료·연구는 향후 확장용 특성만 둔다.
-import type { Building, Facility, GameState } from "./model";
-import { ECONOMY, GROWTH, WORK } from "./config";
+import type { Building, Facility, GameState, Room } from "./model";
+import { ECONOMY, GROWTH, ROOMS, WORK } from "./config";
 const all: Facility[] = [
   "farm",
   "pump",
@@ -161,6 +161,7 @@ export function buildingTraits(
   | "project"
   | "level"
   | "annexOf"
+  | "rooms"
 > {
   const type = types[id],
     p = BUILDING_TYPES[type];
@@ -180,6 +181,7 @@ export function buildingTraits(
     project: null,
     level: 1,
     annexOf: null,
+    rooms: [],
   };
 }
 export const isOperating = (b: Building) =>
@@ -261,19 +263,74 @@ export function towerRect(s: GameState, b: Building) {
 export const growthOutput = (s: GameState, b: Building) =>
   (1 + GROWTH.outputPerLevel * (b.level - 1)) *
   (1 + GROWTH.mergeOutputBonus * (complexMembers(s, b).length - 1));
-/** 본관이 받을 배정 인원: 동마다 기본 칸 + 단계 보너스 */
-export const facilitySlots = (s: GameState, b: Building) =>
-  ECONOMY.facilityWorkers * complexMembers(s, b).length +
-  Math.floor((b.level - 1) / GROWTH.slotEveryLevels);
-/** 유지 자재 배수: 동 수(병합 할인) × 단계 증가분 */
-export const maintenanceFactor = (s: GameState, b: Building) => {
-  const n = complexMembers(s, b).length;
-  return (
-    n *
-    (n > 1 ? 1 - GROWTH.mergeMaintenanceDiscount : 1) *
-    (1 + GROWTH.maintenancePerLevel * (b.level - 1))
-  );
+/** 칸 유지 자재 배수: 병합 단지는 할인 */
+export const maintenanceFactor = (s: GameState, b: Building) =>
+  complexMembers(s, b).length > 1 ? 1 - GROWTH.mergeMaintenanceDiscount : 1;
+
+// ── 칸 ──────────────────────────────────────────────────
+/** 이 건물(동)이 가질 칸 수. 쉘터는 고정 내부라 칸이 없다. */
+export const roomSlots = (b: Building) =>
+  b.id === 0 ? 0 : ROOMS.base + ROOMS.perLevel * (b.level - 1);
+export const emptyRoom = (): Room => ({ facility: null, build: null });
+/** 칸 수를 단계에 맞춰 늘린다(줄이지는 않는다). */
+export function fillRooms(b: Building) {
+  while (b.rooms.length < roomSlots(b)) b.rooms.push(emptyRoom());
+}
+/** 가장 많이 지은 칸의 시설(같으면 먼저 지은 칸). 도시 외형과 대표 표시용. */
+export function dominantFacility(rooms: Room[]): Facility | null {
+  const count = new Map<Facility, number>();
+  for (const r of rooms)
+    if (r.facility) count.set(r.facility, (count.get(r.facility) ?? 0) + 1);
+  let best: Facility | null = null;
+  for (const [f, n] of count) if (!best || n > count.get(best)!) best = f;
+  return best;
+}
+export const syncFacility = (b: Building) => {
+  b.facility = dominantFacility(b.rooms);
 };
+export const roomsOf = (s: GameState, b: Building) =>
+  complexMembers(s, b).flatMap((m) =>
+    m.rooms.map((room, index) => ({ building: m, room, index })),
+  );
+/** 칸 개발(빈 칸) 또는 재개발(다른 시설 칸) 견적 */
+export function roomQuote(b: Building, index: number, target: Facility) {
+  const room = b.rooms[index],
+    rebuild = !!room?.facility,
+    fit = b.suitability[target],
+    modifier = fit >= 1.15 ? 0.85 : fit < 1 ? 1.15 : 1;
+  const materials = Math.ceil(
+    (rebuild ? ROOMS.rebuildCost : ROOMS.buildCost) *
+      b.repairDifficulty *
+      modifier,
+  );
+  const work = (rebuild ? ROOMS.rebuildWork : ROOMS.buildWork) * b.repairDifficulty;
+  return {
+    materials,
+    work,
+    fit,
+    rebuild,
+    allowed: b.allowedFacilities.includes(target),
+    idealHours: Math.ceil(
+      work / (WORK.repairWorkers * 1.2 * WORK.repairPerSkill),
+    ),
+  };
+}
+/** 복구 인력이 지금 맡을 공사: 건물 공사가 먼저, 그다음 칸 공사(건물·칸 순서) */
+export function currentProject(s: GameState):
+  | { kind: "building"; building: Building }
+  | { kind: "room"; building: Building; index: number }
+  | null {
+  const building = s.buildings.find(
+    (b) => b.owner === "player" && b.status === "restoring",
+  );
+  if (building) return { kind: "building", building };
+  for (const b of s.buildings)
+    if (b.owner === "player" && b.status === "operating") {
+      const index = b.rooms.findIndex((r) => r.build);
+      if (index >= 0) return { kind: "room", building: b, index };
+    }
+  return null;
+}
 /** 다른 건물의 병합 공사가 이 건물을 별관으로 예약했는지 */
 export const pendingAnnex = (s: GameState, b: Building) =>
   s.buildings.some((x) => x.project?.kind === "merge" && x.project.annex === b.id);
@@ -299,15 +356,12 @@ export function expandQuote(s: GameState, b: Building) {
   };
 }
 /**
- * 병합 견적. 다른 시설이면 별관 전환 비용, 본관보다 낮은 단계면 별관을
- * 본관 단계까지 끌어올리는 비용·작업이 더해진다.
+ * 병합 견적. 본관보다 낮은 단계면 별관을 본관 단계까지 끌어올리는
+ * 비용·작업이 더해진다. 별관의 칸은 시설 그대로 단지에 합쳐진다.
  */
 export function mergeQuote(s: GameState, main: Building, annex?: Building) {
   const n = complexMembers(s, main).length + 1;
-  const conversion =
-    annex && main.facility && annex.facility !== main.facility
-      ? projectQuote(annex, main.facility, true).materials
-      : 0;
+  const conversion = 0;
   const gap = annex ? Math.max(0, main.level - annex.level) : 0;
   const catchUp = annex
     ? gap * annex.cost * annex.repairDifficulty * GROWTH.expandCostFraction
@@ -338,31 +392,16 @@ export const mergeNeighbors = (s: GameState, b: Building) => {
       members.some((m) => adjacent(m, x)),
   );
 };
-export function projectQuote(
-  b: Building,
-  target: Facility,
-  convert = b.status === "operating",
-) {
-  const fit = b.suitability[target];
-  const modifier = fit >= 1.15 ? 0.85 : fit < 1 ? 1.15 : 1;
+/** 확보한 건물 복구 견적. 복구가 끝나면 빈 칸만 생긴다. */
+export function restoreQuote(b: Building) {
   const condition = 1 + (100 - b.structure) / 500;
-  const materials = Math.ceil(
-    (convert
-      ? Math.max(WORK.conversionMinCost, b.cost * WORK.conversionCostFraction)
-      : b.cost) *
-      b.repairDifficulty *
-      modifier *
-      condition,
-  );
-  const work =
-    (convert ? WORK.conversionWork : WORK.repairWork) * b.repairDifficulty;
+  const materials = Math.ceil(b.cost * b.repairDifficulty * condition);
+  const work = WORK.repairWork * b.repairDifficulty;
   return {
     materials,
     work,
     idealHours: Math.ceil(
       work / (WORK.repairWorkers * 1.2 * WORK.repairPerSkill),
     ),
-    fit,
-    allowed: b.allowedFacilities.includes(target),
   };
 }

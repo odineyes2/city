@@ -18,6 +18,8 @@ import {
   towerRect,
 } from "../src/buildings";
 import { presentGame } from "../src/game/presentation/GamePresentation";
+import { fillRooms } from "../src/buildings";
+import { develop, operate } from "./rooms-helpers";
 import { ECONOMY, GROWTH } from "../src/config";
 
 function run(s: GameState, command: Command) {
@@ -26,15 +28,16 @@ function run(s: GameState, command: Command) {
   return result.state;
 }
 function own(s: GameState, ids: number[], facility: Facility = "farm") {
-  for (const id of ids) {
-    const b = s.buildings[id];
-    b.owner = "player";
-    b.status = "operating";
-    b.facility = facility;
-    b.structure = 100;
-  }
+  for (const id of ids) operate(s, id, [facility, facility]);
   s.resources.materials = 140;
   return s;
+}
+/** 테스트에서 단계를 바로 정할 때 칸 수도 그 단계에 맞춘다. */
+function setLevel(s: GameState, ids: number[], level: number) {
+  for (const id of ids) {
+    s.buildings[id].level = level;
+    fillRooms(s.buildings[id]);
+  }
 }
 function finish(s: GameState, id: number) {
   for (let i = 0; i < 60 && s.buildings[id].status === "restoring"; i++) {
@@ -57,6 +60,11 @@ describe("건물 증축", () => {
     s = finish(s, 1);
     expect(s.buildings[1].level).toBe(2);
     expect(s.buildings[1].facility).toBe("farm");
+    expect(s.buildings[1].rooms.map((r) => r.facility)).toEqual([
+      "farm",
+      "farm",
+      null,
+    ]);
     const after = economy(s).facilities[1];
     expect(after.efficiency).toBeGreaterThan(before.efficiency);
     expect(storageCapacity(s)).toBe(beforeStorage + GROWTH.storagePerLevel);
@@ -64,7 +72,7 @@ describe("건물 증축", () => {
 
   it("종류별 최대 단계를 넘지 못하고 쉘터는 증축할 수 없다", () => {
     let s = own(newGame(), [7], "workshop"); // 교역 시장: 최대 2단계
-    s.buildings[7].level = 2;
+    setLevel(s, [7], 2);
     expect(dispatch(s, { type: "expand", building: 7 }).error).toMatch(
       /최대 2단계/,
     );
@@ -74,18 +82,20 @@ describe("건물 증축", () => {
     expect(actionInfo(s, { type: "expand", building: 7 }).allowed).toBe(false);
   });
 
-  it("3단계부터 배정 인원이 늘고 주거는 수용 인원이 는다", () => {
+  it("증축으로 늘어난 칸에 시설을 지으면 배정 인원·수용 인원이 는다", () => {
     let s = own(newGame(), [3], "housing");
     const base = capacity(s);
-    s.buildings[3].level = 3;
-    expect(capacity(s)).toBe(base + 2 * GROWTH.housingPerLevel);
+    setLevel(s, [3], 3);
+    expect(s.buildings[3].rooms).toHaveLength(4);
+    expect(capacity(s)).toBe(base);
+    s = develop(s, 3, "housing");
+    expect(capacity(s)).toBe(base * 2 - ECONOMY.housing);
     s = own(s, [1]);
-    s.buildings[1].level = 3;
+    setLevel(s, [1], 3);
+    s = develop(s, 1, "farm");
     s.people.forEach((p) => (p.role = "farmer"));
     s = run(s, { type: "priority", area: "food", priority: 2 });
-    expect(economy(s).facilities[1].workers).toHaveLength(
-      ECONOMY.facilityWorkers + 1,
-    );
+    expect(economy(s).facilities[1].workers).toHaveLength(4);
   });
 });
 
@@ -110,34 +120,35 @@ describe("건물 병합", () => {
     expect(flow.facilities[1].output.food).toBeGreaterThan(separate);
   });
 
-  it("다른 시설 건물도 병합하고 완공 때 별관을 본관 시설로 전환한다", () => {
-    let s = own(newGame(), [1, 2]);
-    const same = actionInfo(s, { type: "merge", building: 1, target: 2 });
-    s.buildings[2].facility = "pump";
-    const mixed = actionInfo(s, { type: "merge", building: 1, target: 2 });
-    const price = (c: string) => Number(c.match(/자재 (\d+)/)![1]);
-    expect(price(mixed.cost)).toBeGreaterThan(price(same.cost));
+  it("다른 시설 건물을 병합하면 칸이 시설 그대로 한 단지에서 돌아간다", () => {
+    let s = own(newGame(), [1]);
+    operate(s, 2, ["pump", "pump"]);
     s = run(s, { type: "merge", building: 1, target: 2 });
-    expect(s.buildings[2].facility).toBe("pump"); // 공사 중에는 기존 시설 유지
     s = finish(s, 1);
-    expect(s.buildings[2]).toMatchObject({ annexOf: 1, facility: "farm" });
+    expect(s.buildings[2]).toMatchObject({ annexOf: 1, facility: "pump" });
+    s.people.forEach((p) => (p.role = p.role === "guard" ? "farmer" : p.role));
+    const flow = economy(s);
+    expect(flow.facilities[1].rooms.map((r) => r.facility)).toEqual([
+      "farm",
+      "farm",
+      "pump",
+      "pump",
+    ]);
+    expect(flow.facilities[1].output.food).toBeGreaterThan(0);
+    expect(flow.facilities[1].output.water).toBeGreaterThan(0);
     const loaded = deserialize(serialize(s), s.lastSavedAt, { offline: false });
-    expect(loaded.buildings[2].facility).toBe("farm");
+    expect(loaded.buildings[2].rooms.map((r) => r.facility)).toEqual([
+      "pump",
+      "pump",
+    ]);
   });
 
   it("조건이 맞지 않으면 이유와 함께 거절한다", () => {
     let s = own(newGame(), [1, 2, 9]);
-    s.buildings[1].facility = "generator"; // 집수 구조물(2)은 발전 설치 불가
-    s.buildings[2].facility = "pump";
-    expect(dispatch(s, { type: "merge", building: 1, target: 2 }).error).toMatch(
-      /둘 수 없습니다/,
-    );
-    s.buildings[1].facility = "farm";
     expect(dispatch(s, { type: "merge", building: 1, target: 9 }).error).toMatch(
       /맞닿은/,
     );
-    s.buildings[2].facility = "farm";
-    s.buildings[2].level = 2;
+    setLevel(s, [2], 2);
     expect(dispatch(s, { type: "merge", building: 1, target: 2 }).error).toMatch(
       /단계/,
     );
@@ -146,19 +157,19 @@ describe("건물 병합", () => {
     );
   });
 
-  it("단지는 본관에서 증축·전환하고 별관 명령은 본관으로 이어진다", () => {
+  it("단지는 본관에서 증축하고 별관 칸은 별관에서 개발한다", () => {
     let s = own(newGame(), [1, 2]);
     s = finish(run(s, { type: "merge", building: 1, target: 2 }), 1);
-    expect(
-      dispatch(s, { type: "facility", building: 2, facility: "workshop" })
-        .error,
-    ).toMatch(/본관/);
     s = run(s, { type: "expand", building: 2 });
     expect(s.buildings[1].project?.kind).toBe("expand");
     s = finish(s, 1);
     expect([s.buildings[1].level, s.buildings[2].level]).toEqual([2, 2]);
-    s = finish(run(s, { type: "facility", building: 1, facility: "workshop" }), 1);
-    expect(s.buildings[2].facility).toBe("workshop");
+    expect([s.buildings[1].rooms.length, s.buildings[2].rooms.length]).toEqual([
+      3, 3,
+    ]);
+    s = develop(s, 2, "workshop");
+    expect(s.buildings[2].rooms[2].facility).toBe("workshop");
+    expect(s.buildings[2].facility).toBe("farm");
   });
 
   it("최대 4동까지 병합하고 저장·불러오기 후에도 단지가 유지된다", () => {
@@ -184,9 +195,16 @@ describe("건물 병합", () => {
     const s = newGame();
     const raw = JSON.parse(serialize(s));
     const data = raw.state ?? raw;
+    data.buildings[1] = {
+      ...data.buildings[1],
+      owner: "player",
+      status: "operating",
+      facility: "farm",
+    };
     for (const b of data.buildings) {
       delete b.level;
       delete b.annexOf;
+      delete b.rooms;
     }
     const loaded = deserialize(JSON.stringify(raw), s.lastSavedAt, {
       offline: false,
@@ -194,6 +212,12 @@ describe("건물 병합", () => {
     expect(loaded.buildings.every((b) => b.level === 1 && b.annexOf === null)).toBe(
       true,
     );
+    // 칸 이전의 운영 시설은 같은 시설 2칸으로 옮긴다.
+    expect(loaded.buildings[1].rooms.map((r) => r.facility)).toEqual([
+      "farm",
+      "farm",
+    ]);
+    expect(loaded.buildings[2].rooms).toEqual([]);
   });
 
   it("조작된 별관 정보는 거부한다", () => {
@@ -207,7 +231,7 @@ describe("폐허에서 메가빌딩으로", () => {
   it("병합할수록 증축 상한이 오르고 낮은 단계 별관은 본관 단계로 재건된다", () => {
     let s = own(newGame(), [1, 2]); // 식료품점 3 · 집수 구조물 3
     expect(complexMaxLevel(s, s.buildings[1])).toBe(3);
-    s.buildings[1].level = 3;
+    setLevel(s, [1], 3);
     expect(dispatch(s, { type: "expand", building: 1 }).error).toMatch(
       /병합하면 더 높이/,
     );
@@ -225,8 +249,7 @@ describe("폐허에서 메가빌딩으로", () => {
   it("도시 첫 마천루 완공 때 모든 세력과의 관계가 오른다", () => {
     let s = own(newGame(), [1, 2]);
     s = finish(run(s, { type: "merge", building: 1, target: 2 }), 1);
-    for (const b of [s.buildings[1], s.buildings[2]])
-      b.level = GROWTH.skyscraperLevel - 1;
+    setLevel(s, [1, 2], GROWTH.skyscraperLevel - 1);
     const before = s.factions.map((f) => f.relation);
     s.resources.materials = 400;
     s = finish(run(s, { type: "expand", building: 1 }), 1);
@@ -248,7 +271,7 @@ describe("폐허에서 메가빌딩으로", () => {
     }
     expect(towerRect(s, s.buildings[1])).toEqual({ x0: 1, y0: 0, x1: 2, y1: 0 });
     expect(presentGame(s, 1).towers).toHaveLength(0);
-    for (const b of complexMembers(s, s.buildings[1])) b.level = 8;
+    setLevel(s, complexMembers(s, s.buildings[1]).map((b) => b.id), 8);
     const towers = presentGame(s, 1).towers;
     expect(towers).toHaveLength(1);
     expect(towers[0]).toMatchObject({

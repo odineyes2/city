@@ -2,16 +2,9 @@ import { describe, it, expect } from "vitest";
 import { newGame, dispatch, advance, serialize } from "../src/engine";
 import { economy } from "../src/economy";
 import { presentGame } from "../src/game/presentation/GamePresentation";
+import { operate } from "./rooms-helpers";
 function farm() {
-  const s = newGame(727, 1000);
-  Object.assign(s.buildings[1], {
-    owner: "player",
-    status: "operating",
-    facility: "farm",
-    structure: 100,
-    progress: 100,
-  });
-  return s;
+  return operate(newGame(727, 1000), 1, ["farm", "farm"]);
 }
 describe("실제 원장 기반 시각 피드백", () => {
   it("무전력 시설도 실제 잔여 생산과 작업을 유지하고 조명 공급만 0으로 표시한다", () => {
@@ -26,7 +19,11 @@ describe("실제 원장 기반 시각 피드백", () => {
     expect(room.powerSupply).toBe(0);
     expect(room.activity).toBeGreaterThan(0);
     expect(room.activity).toBeLessThan(1);
-    expect(room.output).toContain(f.output.food.toFixed(1));
+    const slot = f.rooms.find((r) => r.room === room.slot)!;
+    expect(room.output).toContain(slot.output.food.toFixed(1));
+    expect(f.output.food).toBeCloseTo(
+      f.rooms.reduce((n, r) => n + r.output.food, 0),
+    );
     expect(p.city[1].powerSupply).toBe(0);
     expect(p.city[1].warning).toContain("전력 부족");
   });
@@ -50,11 +47,10 @@ describe("실제 원장 기반 시각 피드백", () => {
     expect(p.interior.residents.every((r) => r.state !== "injured")).toBe(true);
     expect(s).toEqual(before);
   });
-  it("실제 복구 완료 후 구조와 예비 구획을 개선하고 공사 효과를 종료한다", () => {
+  it("실제 복구 완료 후 미복구 구획을 빈 칸으로 바꾸고 공사 효과를 종료한다", () => {
     let s = newGame(727, 1000);
     for (const command of [
       { type: "negotiate", building: 1 },
-      { type: "facility", building: 1, facility: "farm" },
       { type: "restore", building: 1 },
     ] as const)
       s = dispatch(s, command).state;
@@ -63,13 +59,15 @@ describe("실제 원장 기반 시각 피드백", () => {
     ).toBe(true);
     s = advance(s, 5);
     const p = presentGame(s, 1),
-      room = p.interior.rooms.find((r) => r.kind === "repair")!;
+      empty = p.interior.rooms.filter((r) => r.kind === "empty");
     expect(p.city[1].condition).toBe(100);
     expect(p.city[1].status).toBe("operating");
-    expect(room.restored).toBe(true);
-    expect(room.active).toBe(false);
-    expect(room.label).toBe("예비 구획");
-    expect(room.activity).toBe(0);
+    expect(p.interior.rooms.some((r) => r.kind === "repair")).toBe(false);
+    expect(empty).toHaveLength(2);
+    expect(empty.every((r) => r.restored && !r.active && r.activity === 0)).toBe(
+      true,
+    );
+    expect(empty[0].label).toBe("1번 칸 · 개척 가능 공간");
   });
   it("무인 시설·부상자·미점령 건물을 가동 노동으로 꾸미지 않는다", () => {
     const s = farm();

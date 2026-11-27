@@ -13,17 +13,22 @@ import { FACILITIES, STATUS_NAMES } from "../../data";
 import {
   adjacent,
   complexMain,
+  complexMaxLevel,
   complexMembers,
+  currentProject,
   growthStage,
+  roomSlots,
   towerRect,
 } from "../../buildings";
-import { GROWTH, TIME } from "../../config";
+import { GROWTH, ROOMS, TIME } from "../../config";
 import { clockHour } from "../../daytime";
 import { weatherAt, type Weather } from "../../weather";
 import {
   createBuildingLayout,
   type BuildingLayout,
+  type LayoutCell,
   type RoomKind,
+  type RoomLayout,
 } from "../building/BuildingLayout";
 
 export interface CityBuildingPresentation {
@@ -95,6 +100,8 @@ export interface RoomPresentation {
   powerSupply: number;
   activity: number;
   restored: boolean;
+  /** 건물 칸이면 칸 번호 */
+  slot: number | null;
 }
 export interface BuildingPresentation {
   campaignId: string;
@@ -106,6 +113,8 @@ export interface BuildingPresentation {
   accessible: boolean;
   representative: boolean;
   layout: BuildingLayout;
+  /** 칸 구성이 바뀌면 달라지는 값. 내부 그래픽을 다시 만든다. */
+  layoutKey: string;
   rooms: RoomPresentation[];
   residents: ResidentPresentation[];
   offsite: number;
@@ -286,9 +295,41 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     };
   });
   const b = s.buildings[selected] ?? s.buildings[0],
-    layout = createBuildingLayout(b.id, b.type),
     accessible = b.owner === "player",
-    home = b.id === 0;
+    home = b.id === 0,
+    main = complexMain(s, b),
+    work = currentProject(s);
+  // 복구를 마친 건물은 실제 칸(지은 칸·공사 칸·빈 칸) + 더 올릴 수 있으면 잠긴 칸 하나.
+  const cells: LayoutCell[] = b.rooms.length
+    ? [
+        ...b.rooms.map((r, i): LayoutCell =>
+          r.build
+            ? {
+                kind: "repair",
+                slot: i,
+                label: `${i + 1}번 칸 · ${FACILITIES[r.build.target].name} 공사`,
+              }
+            : r.facility
+              ? {
+                  kind: kindForFacility[r.facility],
+                  slot: i,
+                  label: `${i + 1}번 칸 · ${FACILITIES[r.facility].name}`,
+                }
+              : { kind: "empty", slot: i, label: `${i + 1}번 칸 · 개척 가능 공간` },
+        ),
+        ...(main.level < complexMaxLevel(s, main)
+          ? [{ kind: "locked" as RoomKind }]
+          : []),
+      ]
+    : Array.from({ length: Math.max(ROOMS.base, roomSlots(b)) }, () => ({
+        kind: "repair" as RoomKind,
+      }));
+  const layout = createBuildingLayout(b.id, b.type, cells),
+    layoutKey = `${b.id}|${home ? "home" : cells.map((c) => `${c.kind}${c.slot ?? ""}`).join(",")}`,
+    layoutRooms = layout.floors.flatMap((f) => f.rooms),
+    roomIds = new Set(layoutRooms.map((r) => r.id)),
+    entryId = layout.entryNode,
+    plotId = layoutRooms.find((r) => r.kind === "repair" && r.slot === undefined)?.id;
   const allOutput = Object.values(flow.facilities).reduce(
     (sum, f) => {
       for (const k of Object.keys(sum) as (keyof Stock)[])
@@ -316,6 +357,19 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
           : p.morale < 50
             ? "housing"
             : "entry";
+      // 쉘터 밖 건물: 자기 칸, 공사 중인 칸·구획, 아니면 출입구로 간다.
+      const outpostRoom = () => {
+        if (assignment?.building === b.id && assignment.room !== undefined) {
+          const id = `b${b.id}:slot:${assignment.room}`;
+          if (roomIds.has(id)) return id;
+        }
+        if (assignment?.area === "repair" && assignment.building === b.id) {
+          if (work?.kind === "room" && work.building.id === b.id)
+            return `b${b.id}:slot:${work.index}`;
+          if (plotId) return plotId;
+        }
+        return entryId;
+      };
       return {
         id: p.id,
         name: p.name,
@@ -332,7 +386,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
           .join(" · "),
         task: flow.jobs[p.id] ?? p.task,
         area: assignment?.area ?? null,
-        roomId: toRoom(kind).id,
+        roomId: home ? toRoom(kind).id : outpostRoom(),
         state: injured
           ? "injured"
           : assignment?.area === "repair"
@@ -347,8 +401,82 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         equipment: s.equipment,
       } as ResidentPresentation;
     });
-  const rooms = layout.floors
-    .flatMap((f) => f.rooms)
+  const flowRooms = flow.facilities[main.id]?.rooms ?? [];
+  // 쉘터 밖 건물의 칸·구획 설명
+  const outpostRoom = (
+    room: RoomLayout,
+    workers: string[],
+  ): RoomPresentation => {
+    let output = "",
+      active = false,
+      warning = "",
+      progress: number | null = null,
+      activity = 0;
+    const slot = room.slot ?? null,
+      r = slot !== null ? b.rooms[slot] : undefined;
+    if (r?.build) {
+      active = work?.kind === "room" && work.building.id === b.id && work.index === slot;
+      progress = r.build.progress;
+      output = `${FACILITIES[r.build.target].name} ${r.facility ? "재개발" : "개발"} ${Math.round(r.build.progress)}%`;
+      warning = active
+        ? workers.length
+          ? ""
+          : "복구 인력 대기"
+        : "앞선 공사 대기";
+      activity = active && workers.length ? 1 : 0;
+    } else if (r?.facility) {
+      const f = flowRooms.find((x) => x.building === b.id && x.room === slot);
+      active =
+        !!f && (r.facility === "housing" || (!!f.worker && f.efficiency > 0));
+      output =
+        r.facility === "housing"
+          ? `주거 칸 · 수용 +${ROOMS.housing + b.effects.housing / ROOMS.base}`
+          : f
+            ? Object.entries(f.output)
+                .filter(([, v]) => v > 0)
+                .map(
+                  ([k, v]) =>
+                    `${resourceNames[k as keyof Stock]} ${v.toFixed(1)}/h`,
+                )
+                .join(" · ") ||
+              (r.facility === "barracks" ? "경비 배치 · 방어 보강" : "")
+            : "";
+      warning =
+        f?.reason ??
+        (main.status === "restoring" ? "단지 공사 중 · 운영 중단" : "");
+      activity = f
+        ? Math.max(0, Math.min(1, f.efficiency / Math.max(0.01, b.suitability[r.facility])))
+        : 0;
+    } else if (r) {
+      output = "이 칸에 지을 시설을 고르세요";
+    } else if (room.kind === "locked") {
+      output = "증축하면 이 층에 칸이 열립니다";
+    } else if (room.kind === "repair") {
+      active = b.status === "restoring";
+      progress = active ? b.progress : null;
+      warning = active && !workers.length ? "복구 인력 대기" : "";
+      output = active
+        ? `복구 ${Math.round(b.progress)}% · 끝나면 빈 칸 ${roomSlots(b)}개`
+        : "미복구 공간 · 확보 후 복구하세요";
+      activity = active && workers.length ? 1 : 0;
+    } else if (room.kind === "stores") output = "공용 보관 공간 · 추가 생산 없음";
+    else if (room.kind === "entry") output = "건물 출입구";
+    return {
+      id: room.id,
+      kind: room.kind,
+      label: room.label,
+      active: accessible && active,
+      workers,
+      output,
+      warning,
+      progress,
+      powerSupply: accessible ? supply(main.id) : 0,
+      activity: accessible ? activity : 0,
+      restored: b.structure >= 99 && b.status !== "restoring",
+      slot,
+    };
+  };
+  const rooms = layoutRooms
     .map((room) => {
       const area = areaForKind[room.kind],
         workers = residents
@@ -359,6 +487,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
               (p.state === "working" || p.state === "repairing"),
           )
           .map((p) => p.id);
+      if (!home) return outpostRoom(room, workers);
       let output = "",
         active = false,
         warning = "",
@@ -443,6 +572,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
                 : 0
               : facilityActivity(b.id),
         restored: b.structure >= 99 && b.status !== "restoring",
+        slot: null,
       };
     });
   const towers: TowerPresentation[] = s.buildings
@@ -494,6 +624,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       accessible,
       representative: home,
       layout,
+      layoutKey,
       rooms,
       residents,
       offsite: home ? residents.filter((p) => !p.present).length : 0,

@@ -75,7 +75,8 @@ export const GROWTH = {
   megaLevel: 9,
   skyscraperRelation: 4,
   megaRelation: 8,
-  outputPerLevel: 0.25,
+  /** 단계가 오를 때 칸이 늘어나므로, 단계 자체의 생산 보너스는 작게 둔다 */
+  outputPerLevel: 0.05,
   slotEveryLevels: 2,
   maintenancePerLevel: 0.3,
   storagePerLevel: 15,
@@ -88,6 +89,17 @@ export const GROWTH = {
   mergeCost: 24,
   mergeOutputBonus: 0.1,
   mergeMaintenanceDiscount: 0.15,
+};
+// 건물 칸: 복구하면 빈 칸 2개, 증축 1단계마다 1칸. 칸마다 시설 하나·주민 1명.
+export const ROOMS = {
+  base: 2,
+  perLevel: 1,
+  buildCost: 10,
+  rebuildCost: 8,
+  buildWork: 55,
+  rebuildWork: 40,
+  /** 주거 칸 하나의 수용 인원(이전 주거 시설 5명 = 2칸) */
+  housing: 2.5,
 };
 export const LIFE = {
   migrationEvery: 12,

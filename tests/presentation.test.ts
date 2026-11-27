@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { newGame, dispatch, advance } from "../src/engine";
 import { presentGame } from "../src/game/presentation/GamePresentation";
 import { createBuildingLayout } from "../src/game/building/BuildingLayout";
+import { develop } from "./rooms-helpers";
 const freeze = (value: object) => {
   Object.freeze(value);
   Object.values(value).forEach((v) => {
@@ -27,17 +28,34 @@ describe("시각화 투영", () => {
     expect(JSON.stringify(s)).toBe(before);
     expect(s.version).toBe(2);
   });
-  it("실제 확보와 복구·시설 전환 상태를 반영한다", () => {
+  it("실제 확보와 복구·칸 개발·재개발 상태를 반영한다", () => {
     let s = newGame(727, 1000);
     s = dispatch(s, { type: "negotiate", building: 1 }).state;
-    s = dispatch(s, { type: "facility", building: 1, facility: "farm" }).state;
     s = dispatch(s, { type: "restore", building: 1 }).state;
     expect(presentGame(s, 1).city[1].status).toBe("restoring");
+    // 복구 중 내부: 미복구 구획만 있다.
+    expect(presentGame(s, 1).interior.rooms.map((r) => r.kind)).toEqual([
+      "repair",
+      "repair",
+      "entry",
+      "stores",
+    ]);
     s = advance(s, 5);
     expect(presentGame(s, 1).city[1].active).toBe(true);
-    s = dispatch(s, { type: "facility", building: 1, facility: "pump" }).state;
-    expect(presentGame(s, 1).city[1].statusName).toBe("시설 전환 중");
-    expect(presentGame(s, 1).city[1].active).toBe(false);
+    // 복구 직후: 개척 가능한 빈 칸 2개(+ 증축하면 열릴 칸 하나)
+    const fresh = presentGame(s, 1).interior;
+    expect(fresh.rooms.filter((r) => r.kind === "empty").map((r) => r.slot)).toEqual([
+      0, 1,
+    ]);
+    expect(fresh.rooms.some((r) => r.kind === "locked")).toBe(true);
+    s = develop(s, 1, "farm");
+    const built = presentGame(s, 1).interior;
+    expect(built.rooms.filter((r) => r.kind === "hydro")).toHaveLength(2);
+    expect(built.layoutKey).not.toBe(fresh.layoutKey);
+    s = dispatch(s, { type: "room", building: 1, room: 0, facility: "pump" }).state;
+    const rebuilding = presentGame(s, 1).interior.rooms.find((r) => r.slot === 0)!;
+    expect(rebuilding.kind).toBe("repair");
+    expect(rebuilding.output).toContain("정수 시설 재개발");
   });
   it("대표 쉘터에 안정적인 5층·방·연결 경로를 생성한다", () => {
     const a = createBuildingLayout(0, "shelter"),

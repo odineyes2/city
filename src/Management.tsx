@@ -16,11 +16,11 @@ import {
   complexMain,
   complexMaxLevel,
   complexMembers,
-  facilitySlots,
   growthOutput,
   growthStage,
   mergeNeighbors,
-  projectQuote,
+  roomQuote,
+  roomsOf,
 } from "./buildings";
 import { GROWTH, PRIORITY_NAMES, RESOURCES, WORK_NAMES } from "./config";
 type Act = (command: Command) => void;
@@ -256,9 +256,16 @@ export function BuildingReport({
       )}
       {b.project && (
         <p>
-          {b.project.kind === "convert" ? "전환" : "복구"} 대상:{" "}
-          {FACILITIES[b.project.target].name} · 자재 {b.project.paidMaterials}{" "}
-          선납
+          {
+            {
+              restore: "복구",
+              convert: "시설 전환",
+              expand: "증축",
+              merge: "연결동 공사",
+            }[b.project.kind]
+          }
+          {b.project.target ? ` 대상: ${FACILITIES[b.project.target].name}` : ""}{" "}
+          · 자재 {b.project.paidMaterials} 선납
           <br />
           작업자:{" "}
           {crew.map((p) => p.name).join(" · ") ||
@@ -272,85 +279,139 @@ export function BuildingReport({
     </section>
   );
 }
-export function FacilityControls({
+/** 칸 목록: 빈 칸은 개발, 지은 칸은 재개발. 별관을 골라도 단지 전체 칸을 보여 준다. */
+export function RoomControls({
   game,
-  building: b,
+  building,
   act,
 }: {
   game: GameState;
   building: Building;
   act: Act;
 }) {
-  const [target, setTarget] = useState<Facility>(
-    b.facility ?? b.allowedFacilities[0],
-  );
-  const quote = projectQuote(b, target),
-    operating = b.status === "operating";
-  if (
-    b.owner !== "player" ||
-    b.id === 0 ||
-    !["secured", "operating"].includes(b.status)
-  )
-    return null;
-  if (b.annexOf !== null)
+  if (building.owner !== "player" || building.id === 0) return null;
+  if (building.status === "secured")
     return (
       <p className="action-help">
-        {game.buildings[b.annexOf].name} 단지의 별관입니다. 시설 전환은
-        본관에서 단지 전체에 적용됩니다.
+        복구를 마치면 빈 칸 2개가 생기고, 칸마다 지을 시설을 고릅니다.
       </p>
     );
-  const command: Command = operating
-    ? { type: "facility", building: b.id, facility: target }
-    : b.facility === target
-      ? { type: "restore", building: b.id }
-      : { type: "facility", building: b.id, facility: target };
+  const main = complexMain(game, building),
+    rooms = roomsOf(game, main);
+  if (!rooms.length) return null;
+  const flow = economy(game),
+    flows = flow.facilities[main.id]?.rooms ?? [];
   return (
-    <div className="facility-picker">
-      <label htmlFor="facility">
-        {operating ? "시설 전환 제안" : "시설 용도 선택"}
-      </label>
-      <select
-        id="facility"
-        value={target}
-        disabled={game.ended || game.pendingSuccession}
-        onChange={(e) => setTarget(e.target.value as Facility)}
-      >
-        {Object.entries(FACILITIES).map(([key, f]) => (
-          <option
-            key={key}
-            value={key}
-            disabled={!b.allowedFacilities.includes(key as Facility)}
+    <div className="room-controls">
+      <div className="subheading">
+        <span>건물 칸</span>
+        <strong>
+          {rooms.filter((r) => r.room.facility).length}
+          <small> / {rooms.length}칸</small>
+        </strong>
+      </div>
+      {rooms.map(({ building: m, room, index }) => (
+        <RoomRow
+          key={`${m.id}:${index}:${room.facility}:${room.build?.target}`}
+          game={game}
+          act={act}
+          building={m}
+          index={index}
+          label={`${rooms.length > m.rooms.length ? `${m.name} ` : ""}${index + 1}번 칸`}
+          worker={
+            flows.find((f) => f.building === m.id && f.room === index)?.worker
+          }
+        />
+      ))}
+    </div>
+  );
+}
+export function RoomRow({
+  game,
+  act,
+  building: b,
+  index,
+  label,
+  worker,
+}: {
+  game: GameState;
+  act: Act;
+  building: Building;
+  index: number;
+  label: string;
+  worker?: string | null;
+}) {
+  const room = b.rooms[index],
+    [target, setTarget] = useState<Facility>(
+      b.allowedFacilities.find((f) => f !== room.facility) ??
+        b.allowedFacilities[0],
+    ),
+    [open, setOpen] = useState(!room.facility && !room.build);
+  const quote = roomQuote(b, index, target);
+  return (
+    <div className={`room-row ${room.facility ? "built" : "empty"}`}>
+      <div className="room-row-head">
+        <b>{label}</b>
+        <span>
+          {room.build
+            ? `${FACILITIES[room.build.target].name} 공사 ${Math.round(room.build.progress)}%`
+            : room.facility
+              ? `${FACILITIES[room.facility].name}${
+                  FACILITIES[room.facility].resource || room.facility === "barracks"
+                    ? ` · ${worker ? game.people.find((p) => p.id === worker)?.name : "인력 대기"}`
+                    : ""
+                }`
+              : "개척 가능 공간"}
+        </span>
+        {!room.build && room.facility && (
+          <button className="link-button" onClick={() => setOpen(!open)}>
+            {open ? "닫기" : "재개발"}
+          </button>
+        )}
+      </div>
+      {!room.build && open && (
+        <div className="room-picker">
+          <select
+            aria-label={`${label} 시설`}
+            value={target}
+            disabled={game.ended || game.pendingSuccession}
+            onChange={(e) => setTarget(e.target.value as Facility)}
           >
-            {f.name}{" "}
-            {b.allowedFacilities.includes(key as Facility)
-              ? `· 적합 ×${b.suitability[key as Facility].toFixed(2)}`
-              : "· 설치 불가"}
-          </option>
-        ))}
-      </select>
-      <p className="action-help">
-        {FACILITIES[target].description}
-        <br />
-        건물 효율 ×{quote.fit.toFixed(2)} ·{" "}
-        {FACILITIES[target].resource
-          ? `숙련 1·건강한 주민 1명당 ${(FACILITIES[target].amount * quote.fit).toFixed(2)}/h (전력·유지 자재 충족 시)`
-          : "비생산 시설"}
-        <br />
-        {operating ? "전환" : "복구"} 자재 {quote.materials} · 기준 약{" "}
-        {quote.idealHours}시간 (실제 배정·숙련에 따라 변동)
-      </p>
-      <ActionButton game={game} command={command} act={act} primary>
-        {operating
-          ? "비용 지불 후 전환 시작"
-          : b.facility === target
-            ? "복구 시작"
-            : "용도 지정 (즉시·무료)"}
-      </ActionButton>
-      {operating && (
-        <p className="action-help">
-          전환 중 기존 생산·수용·저장 효과가 중단됩니다. 지출 자재는 환불되지
-          않습니다.
-        </p>
+            {Object.entries(FACILITIES).map(([key, f]) => (
+              <option
+                key={key}
+                value={key}
+                disabled={
+                  !b.allowedFacilities.includes(key as Facility) ||
+                  key === room.facility
+                }
+              >
+                {f.name}{" "}
+                {b.allowedFacilities.includes(key as Facility)
+                  ? `· 적합 ×${b.suitability[key as Facility].toFixed(2)}`
+                  : "· 설치 불가"}
+              </option>
+            ))}
+          </select>
+          <p className="action-help">
+            {FACILITIES[target].description}
+            {FACILITIES[target].resource &&
+              ` · 숙련 1 주민 1명 ${(FACILITIES[target].amount * quote.fit).toFixed(2)}/h`}
+          </p>
+          <ActionButton
+            game={game}
+            act={act}
+            primary={!room.facility}
+            command={{
+              type: "room",
+              building: b.id,
+              room: index,
+              facility: target,
+            }}
+          >
+            {room.facility ? "재개발 시작" : "이 칸 개발"}
+          </ActionButton>
+        </div>
       )}
     </div>
   );
@@ -370,7 +431,8 @@ export function GrowthControls({
   const main = complexMain(game, building),
     members = complexMembers(game, main),
     max = complexMaxLevel(game, main);
-  if (!["operating", "restoring"].includes(main.status) || !main.facility)
+  if (!["operating", "restoring"].includes(main.status)) return null;
+  if (main.status === "restoring" && main.project?.kind === "restore")
     return null;
   const neighbors = mergeNeighbors(game, main);
   return (
@@ -387,12 +449,9 @@ export function GrowthControls({
           ? `${members.map((m) => m.name).join(" · ")} (${members.length}동 단지)`
           : "독립 건물"}
         <br />
-        생산 ×{growthOutput(game, main).toFixed(2)} · 배정{" "}
-        {facilitySlots(game, main)}명
-        {main.facility === "housing"
-          ? ` · 동마다 수용 +${GROWTH.housingPerLevel * (main.level - 1)}`
-          : ""}{" "}
-        · 저장 +{GROWTH.storagePerLevel * (main.level - 1) * members.length}
+        생산 ×{growthOutput(game, main).toFixed(2)} · 칸{" "}
+        {roomsOf(game, main).length}개 · 저장 +
+        {GROWTH.storagePerLevel * (main.level - 1) * members.length}
       </p>
       {main.level < max && (
         <ActionButton
@@ -404,7 +463,7 @@ export function GrowthControls({
           {growthStage(main.level + 1) !== growthStage(main.level)
             ? ` → ${growthStage(main.level + 1)}`
             : ""}{" "}
-          · 생산 +{Math.round(GROWTH.outputPerLevel * 100)}%
+          · 동마다 빈 칸 +1
         </ActionButton>
       )}
       {main.level >= max && members.length < GROWTH.maxComplex && (
@@ -423,15 +482,14 @@ export function GrowthControls({
             act={act}
             command={{ type: "merge", building: main.id, target: t.id }}
           >
-            {t.name}와(과) 병합
-            {t.facility !== main.facility &&
-              ` · ${FACILITIES[main.facility!].name}로 전환`}
+            {t.name}와(과) 병합 · 칸 +{t.rooms.length}
           </ActionButton>
         ))}
       {members.length < GROWTH.maxComplex && !neighbors.length && (
         <p className="action-help">
-          맞닿은 블록의 운영 건물을 연결동으로 병합할 수 있습니다. 다른
-          시설은 본관 시설로, 낮은 단계는 본관 단계로 함께 재건됩니다.
+          맞닿은 블록의 운영 건물을 연결동으로 병합하면 그 건물의 칸이
+          시설 그대로 단지에 합쳐집니다. 낮은 단계는 본관 단계로 함께
+          재건됩니다.
         </p>
       )}
     </div>

@@ -39,6 +39,8 @@ const colors = {
   pump: 0x334a4d,
   generator: 0x4c493c,
   repair: 0x343a33,
+  empty: 0x2a3630,
+  locked: 0x1e2622,
 };
 export class RoomRenderer {
   readonly container = new Container();
@@ -89,7 +91,28 @@ export class RoomRenderer {
     rect(g, 105, 9, 90, 7, 0x14251e);
     rect(g, 109, 11, 82, 3, 0xb6c7a0);
     const k = layout.kind;
-    if (k === "hydro") {
+    if (k === "empty") {
+      // 개척 가능 공간: 비워 둔 바닥과 점선 테두리, 가운데 +
+      for (let x = 50; x < 286; x += 14)
+        rect(g, x, 36, 7, 2, 0xa9b48f, 0.7), rect(g, x, 116, 7, 2, 0xa9b48f, 0.7);
+      for (let y = 36; y < 118; y += 14)
+        rect(g, 50, y, 2, 7, 0xa9b48f, 0.7), rect(g, 284, y, 2, 7, 0xa9b48f, 0.7);
+      rect(g, 160, 58, 16, 52, 0xc8cf9f, 0.85);
+      rect(g, 142, 76, 52, 16, 0xc8cf9f, 0.85);
+      for (let i = 0; i < 6; i++)
+        g.poly([62 + i * 36, 116, 72 + i * 36, 110, 80 + i * 36, 116]).fill(
+          0x4a5547,
+        );
+    } else if (k === "locked") {
+      // 아직 없는 층: 콘크리트 판으로 막힌 공간
+      rect(g, 48, 34, 240, 84, 0x2b332e);
+      for (let x = 56; x < 286; x += 30)
+        g.moveTo(x, 36)
+          .lineTo(x + 20, 116)
+          .stroke({ color: 0x3d4740, width: 6 });
+      rect(g, 150, 62, 36, 30, 0x4b544b);
+      g.circle(168, 62, 11).stroke({ color: 0x4b544b, width: 5 });
+    } else if (k === "hydro") {
       for (let row = 0; row < 2; row++) {
         const y = 74 + row * 34;
         rect(g, 61, y, 225, 8, 0x9dada1);

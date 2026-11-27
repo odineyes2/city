@@ -297,7 +297,7 @@ export default function CityView({
             </ActionButton>
           </div>
         )}
-        {b.status === "secured" && raw.facility && (
+        {b.status === "secured" && (
           <ActionButton
             compact
             game={game}
@@ -345,11 +345,14 @@ export default function CityView({
               </div>
             );
           })()}
-        {b.status === "secured" && !raw.facility && (
-          <p className="selection-note">
-            관리 화면에서 용도를 지정한 뒤 복구할 수 있습니다.
-          </p>
-        )}
+        {b.owned &&
+          b.id !== 0 &&
+          raw.rooms.some((r) => !r.facility && !r.build) && (
+            <p className="selection-note">
+              빈 칸 {raw.rooms.filter((r) => !r.facility && !r.build).length}
+              개 · 내부 보기에서 칸을 눌러 시설을 개발하세요.
+            </p>
+          )}
       </section>
       <div className="city-bottom-note">
         <span>좌측 드래그 이동 · 우측 드래그 회전 · 휠 줌 · F 선택 건물</span>

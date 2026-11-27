@@ -16,6 +16,7 @@ import {
   titleRequirements,
 } from "../src/engine";
 import type { Command, GameState, Role } from "../src/model";
+import { develop, operate } from "./rooms-helpers";
 import { TIME } from "../src/config";
 
 function run(s: GameState, command: Command) {
@@ -59,13 +60,17 @@ describe("정착지 시뮬레이션", () => {
       if (s.buildings[id].status === "unknown")
         s = run(s, { type: "explore", building: id });
       s = run(s, { type: "negotiate", building: id });
-      s = run(s, { type: "facility", building: id, facility });
       s = run(s, { type: "restore", building: id });
       expect(economy(s).builders.length).toBe(2);
       s = advance(s, 5);
       expect(s.buildings[id].status).toBe("operating");
+      expect(s.buildings[id].rooms.map((r) => r.facility)).toEqual([null, null]);
+      s = develop(s, id, facility);
+      expect(s.buildings[id].facility).toBe(facility);
     }
-    s = advance(s, 36 - s.hour);
+    // 복구 뒤 칸 개발까지 시간이 들어 주거 칸 완공이 이주 주기 하나만큼 늦다.
+    expect(s.hour).toBeLessThan(48);
+    s = advance(s, 48 - s.hour);
     expect(capacity(s)).toBe(15);
     expect(living(s)).toHaveLength(12);
     expect(titleRequirements(s).every((r) => r.current >= r.target)).toBe(true);
@@ -104,8 +109,6 @@ describe("정착지 시뮬레이션", () => {
     let s = newGame();
     s = run(s, { type: "negotiate", building: 1 });
     s = run(s, { type: "negotiate", building: 5 });
-    s = run(s, { type: "facility", building: 1, facility: "farm" });
-    s = run(s, { type: "facility", building: 5, facility: "pump" });
     const before = economy(s);
     s = run(s, { type: "restore", building: 1 });
     s = run(s, { type: "restore", building: 5 });
@@ -130,13 +133,7 @@ describe("정착지 시뮬레이션", () => {
     expect(next.people[0].morale).toBeLessThan(s.people[0].morale);
     expect(next.people[0].health).toBeLessThan(100);
     expect(next.people[0].hunger).toBeGreaterThan(0);
-    const powered = newGame();
-    powered.buildings[1] = {
-      ...powered.buildings[1],
-      owner: "player",
-      facility: "farm",
-      status: "operating",
-    };
+    const powered = operate(newGame(), 1, ["farm", "farm"]);
     const full = economy(powered).delta.food;
     powered.resources.power = 0;
     powered.people

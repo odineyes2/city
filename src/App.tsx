@@ -1,4 +1,5 @@
 import GameShell from "./game/GameShell";
+import { restoreQuote } from "./buildings";
 import { formatClock } from "./daytime";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -65,7 +66,7 @@ import { AUTO, MANUAL, resumeGame, saveGame } from "./storage";
 import {
   ActionButton,
   BuildingReport,
-  FacilityControls,
+  RoomControls,
   GrowthControls,
   Priorities,
   ResourceLedger,
@@ -1229,7 +1230,7 @@ export default function App() {
                       <dd>
                         {b.status === "unknown"
                           ? "미확인"
-                          : `${b.loot} / 시설 선택 후 견적`}
+                          : `${b.loot} / ${restoreQuote(b).materials}`}
                       </dd>
                     </div>
                   </dl>
@@ -1267,8 +1268,8 @@ export default function App() {
                       </p>
                     </div>
                   )}
-                  <FacilityControls
-                    key={`${b.id}-${b.facility}-${b.status}`}
+                  <RoomControls
+                    key={`${b.id}-${b.status}`}
                     game={game}
                     building={b}
                     act={act}

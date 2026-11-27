@@ -5,6 +5,7 @@ import {
   buildingTraits,
   BUILDING_TYPES,
   complexMaxLevel,
+  roomSlots,
 } from "./buildings";
 import { GROWTH } from "./config";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
@@ -169,7 +170,7 @@ export function decodeSave(raw: string): GameState {
           b.owner === "player") &&
         (b.owner !== "player" ||
           !["unknown", "discovered"].includes(b.status)) &&
-        (!["restoring", "operating"].includes(b.status) || b.facility !== null),
+        true,
     ),
   );
   valid(
@@ -237,6 +238,8 @@ export function decodeSave(raw: string): GameState {
             : null,
       };
     });
+    // 칸은 아래 칸 이관이 v1 시설에서 채운다.
+    s.buildings.forEach((b) => delete (b as { rooms?: unknown }).rooms);
     s.offlineSummary =
       "v1 저장을 v2로 이관했습니다. 기존 주민·영토·작위·복구 진행을 보존했습니다. 이전 속도 정보가 없어 안전하게 일시정지합니다.";
   }
@@ -244,6 +247,30 @@ export function decodeSave(raw: string): GameState {
   for (const b of s.buildings) {
     if (b.level === undefined) b.level = 1;
     if (b.annexOf === undefined) b.annexOf = null;
+  }
+  // 칸 이전의 저장: 운영 중이던 시설 건물은 그 시설 2칸 + 증축 단계만큼 빈 칸.
+  if (s.buildings.some((b) => b.rooms === undefined)) {
+    for (const b of s.buildings) {
+      if (b.rooms !== undefined) continue;
+      const restored =
+        b.id !== 0 &&
+        b.owner === "player" &&
+        (b.status === "operating" ||
+          (b.status === "restoring" && b.project?.kind !== "restore"));
+      b.rooms = restored
+        ? Array.from({ length: roomSlots(b) }, (_, i) => ({
+            facility: i < 2 ? b.facility : null,
+            build: null,
+          }))
+        : [];
+      if (b.project && b.project.kind !== "convert" && b.project.kind !== "restore")
+        b.project.target = null;
+    }
+    // 건물 단위 배정은 칸 단위로 다시 계산한다.
+    s.people.forEach((p) => {
+      if (p.assignment && p.assignment.building !== null && p.assignment.area !== "repair")
+        p.assignment = null;
+    });
   }
   valid(
     text(s.campaignId, 100) &&
@@ -289,9 +316,14 @@ export function decodeSave(raw: string): GameState {
         ? a.area !== "repair"
         : a.area === "repair"
           ? s.buildings[a.building].owner === "player" &&
-            s.buildings[a.building].status === "restoring"
+            (s.buildings[a.building].status === "restoring" ||
+              (Array.isArray(s.buildings[a.building].rooms) &&
+                s.buildings[a.building].rooms.some((r) => r?.build)))
           : s.buildings[a.building].owner === "player" &&
             s.buildings[a.building].status === "operating" &&
+            integer(a.room, 0, 200) &&
+            !!s.buildings[a.building].rooms?.[a.room!] &&
+            !s.buildings[a.building].rooms[a.room!].build &&
             (
               {
                 farm: "food",
@@ -300,7 +332,8 @@ export function decodeSave(raw: string): GameState {
                 workshop: "materials",
                 barracks: "guard",
               } as Record<string, string>
-            )[s.buildings[a.building].facility ?? ""] === a.area));
+            )[s.buildings[a.building].rooms[a.room!].facility ?? ""] ===
+              a.area));
   valid(
     s.people.every(
       (p) => assignmentValid(p.assignment) && (!p.assignment || p.alive),
@@ -331,6 +364,29 @@ export function decodeSave(raw: string): GameState {
         num(b.effects.healing, 0, 5),
     );
     valid(!b.facility || b.allowedFacilities.includes(b.facility));
+    // 칸: 복구를 마친 우리 건물만 단계만큼의 칸을 가진다.
+    const hasRooms =
+      b.id !== 0 &&
+      b.owner === "player" &&
+      (b.status === "operating" ||
+        (b.status === "restoring" && b.project?.kind !== "restore"));
+    valid(
+      Array.isArray(b.rooms) &&
+        b.rooms.length === (hasRooms ? roomSlots(b) : 0) &&
+        b.rooms.every(
+          (r) =>
+            r &&
+            (r.facility === null || b.allowedFacilities.includes(r.facility)) &&
+            (r.build === null ||
+              (b.status === "operating" &&
+                r.build &&
+                b.allowedFacilities.includes(r.build.target) &&
+                r.build.target !== r.facility &&
+                num(r.build.progress, 0, 100 - Number.EPSILON) &&
+                num(r.build.workRequired, 1, 1e5) &&
+                num(r.build.paidMaterials, 0, 1e6))),
+        ),
+    );
     valid(
       integer(b.level, 1, 50) &&
         (b.annexOf !== null || b.level <= complexMaxLevel(s, b)),
@@ -346,7 +402,6 @@ export function decodeSave(raw: string): GameState {
           ["operating", "restoring"].includes(main.status) &&
           b.owner === "player" &&
           b.status === "operating" &&
-          b.facility === main.facility &&
           b.level === main.level,
       );
     }
@@ -376,7 +431,6 @@ export function decodeSave(raw: string): GameState {
           t.status === "operating" &&
           t.annexOf === null &&
           t.id !== b.id &&
-          t.allowedFacilities.includes(b.facility!) &&
           t.level <= b.level &&
           [b, ...annexes].some((m) => adjacent(m, t)),
       );
@@ -386,11 +440,12 @@ export function decodeSave(raw: string): GameState {
         b.project &&
           ["restore", "convert", "expand", "merge"].includes(b.project.kind) &&
           (b.project.kind === "convert"
-            ? b.project.target !== b.facility
-            : b.project.target === b.facility) &&
+            ? b.project.target !== null
+            : true) &&
+          (b.project.target === null ||
+            b.allowedFacilities.includes(b.project.target)) &&
           (b.project.kind === "merge" || b.project.annex === undefined) &&
           (b.project.kind !== "expand" || b.level < complexMaxLevel(s, b)) &&
-          b.allowedFacilities.includes(b.project.target) &&
           num(b.project.workRequired, 1, 1e5) &&
           num(b.project.paidMaterials, 0, 1e6) &&
           b.progress < 100,

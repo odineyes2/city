@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import {
+  actionInfo,
+  advance,
+  capacity,
+  deserialize,
+  dispatch,
+  economy,
+  newGame,
+  serialize,
+} from "../src/engine";
+import { decodeSave } from "../src/save";
+import { ECONOMY, ROOMS } from "../src/config";
+import { develop, operate, run } from "./rooms-helpers";
+
+describe("건물 칸", () => {
+  it("확보한 건물은 시설 지정 없이 복구하고, 끝나면 빈 칸 2개만 생긴다", () => {
+    let s = run(newGame(), { type: "negotiate", building: 1 });
+    expect(s.buildings[1].rooms).toEqual([]);
+    expect(actionInfo(s, { type: "restore", building: 1 }).cost).toContain(
+      "빈 칸 2개",
+    );
+    s = run(s, { type: "restore", building: 1 });
+    s = advance(s, 5);
+    expect(s.buildings[1].status).toBe("operating");
+    expect(s.buildings[1].rooms).toEqual([
+      { facility: null, build: null },
+      { facility: null, build: null },
+    ]);
+    expect(s.buildings[1].facility).toBeNull();
+    expect(economy(s).facilities[1].rooms).toEqual([]);
+  });
+
+  it("칸마다 시설을 정해 짓고, 공사는 복구 인력이 한 칸씩 순서대로 한다", () => {
+    let s = operate(newGame(), 1, [null, null]);
+    s = run(s, { type: "room", building: 1, room: 0, facility: "farm" });
+    s = run(s, { type: "room", building: 1, room: 1, facility: "workshop" });
+    expect(economy(s).builders).toHaveLength(2);
+    s = advance(s);
+    expect(s.buildings[1].rooms[0].build!.progress).toBeGreaterThan(0);
+    expect(s.buildings[1].rooms[1].build!.progress).toBe(0);
+    s = develop(s, 1, "farm", []);
+    expect(s.buildings[1].rooms.map((r) => r.facility)).toEqual([
+      "farm",
+      "workshop",
+    ]);
+    const rooms = economy(s).facilities[1].rooms;
+    expect(rooms.map((r) => r.facility)).toEqual(["farm", "workshop"]);
+    expect(s.logs.some((l) => l.text.includes("2번 칸 재활용 작업장 완공"))).toBe(
+      true,
+    );
+  });
+
+  it("짓지 못하는 경우는 이유와 함께 거절하고 상태를 그대로 둔다", () => {
+    const s = operate(newGame(), 3, [null, null]); // 공동 주택: 발전 불가
+    const fail = (room: number, facility: "generator" | "farm") =>
+      dispatch(s, { type: "room", building: 3, room, facility }).error;
+    expect(fail(0, "generator")).toBe("이 건물에 둘 수 없는 시설입니다.");
+    expect(fail(5, "farm")).toBe("없는 칸입니다.");
+    s.resources.materials = 0;
+    expect(fail(0, "farm")).toMatch(/칸 개발 자재/);
+    const secured = run(newGame(), { type: "negotiate", building: 1 });
+    expect(
+      dispatch(secured, { type: "room", building: 1, room: 0, facility: "farm" })
+        .error,
+    ).toMatch(/복구를 마친/);
+    expect(
+      dispatch(newGame(), { type: "room", building: 0, room: 0, facility: "farm" })
+        .error,
+    ).toBeDefined();
+  });
+
+  it("칸 하나는 주민 1명, 주거 칸은 수용 인원을 늘린다", () => {
+    let s = operate(newGame(), 1, ["farm", null]);
+    s.people.forEach((p) => (p.role = "farmer"));
+    expect(economy(s).facilities[1].workers).toHaveLength(1);
+    s = operate(s, 3, ["housing", "housing"]); // 공동 주택은 칸마다 추가 수용
+    expect(capacity(s)).toBe(
+      ECONOMY.housing + 2 * (ROOMS.housing + s.buildings[3].effects.housing / 2),
+    );
+  });
+
+  it("증축하면 칸이 늘고 칸 공사 중에는 증축할 수 없다", () => {
+    let s = operate(newGame(), 1, ["farm", "farm"]);
+    s.resources.materials = 200;
+    s = run(s, { type: "room", building: 1, room: 0, facility: "pump" });
+    expect(dispatch(s, { type: "expand", building: 1 }).error).toBe(
+      "칸 공사를 먼저 마치세요.",
+    );
+    s = develop(s, 1, "farm", []);
+    s = run(s, { type: "expand", building: 1 });
+    for (let i = 0; i < 40 && s.buildings[1].status === "restoring"; i++)
+      s = advance(s);
+    expect(s.buildings[1].rooms).toHaveLength(3);
+    expect(s.buildings[1].rooms[2]).toEqual({ facility: null, build: null });
+  });
+});
+
+describe("칸 저장 이관과 검증", () => {
+  it("칸 이전 저장의 운영 시설은 같은 시설 2칸 + 단계만큼 빈 칸으로 옮기고 배정을 다시 계산한다", () => {
+    const s = operate(newGame(), 1, ["farm", "farm"]);
+    s.buildings[1].level = 2;
+    const raw = JSON.parse(serialize(s));
+    for (const b of raw.buildings) delete b.rooms;
+    raw.people[1].assignment = { area: "food", building: 1 };
+    const loaded = deserialize(JSON.stringify(raw), s.lastSavedAt, {
+      offline: false,
+    });
+    expect(loaded.buildings[1].rooms.map((r) => r.facility)).toEqual([
+      "farm",
+      "farm",
+      null,
+    ]);
+    expect(loaded.people[1].assignment).toBeNull();
+    expect(Object.keys(economy(loaded).facilities)).toContain("1");
+  });
+
+  it("시설을 미리 정하고 복구하던 이전 저장은 완공 때 그 시설로 첫 2칸을 채운다", () => {
+    let s = run(newGame(), { type: "negotiate", building: 1 });
+    s = run(s, { type: "restore", building: 1 });
+    const raw = JSON.parse(serialize(s));
+    for (const b of raw.buildings) delete b.rooms;
+    raw.buildings[1].facility = "farm";
+    raw.buildings[1].project.target = "farm";
+    s = advance(decodeSave(JSON.stringify(raw)), 5);
+    expect(s.buildings[1].rooms.map((r) => r.facility)).toEqual(["farm", "farm"]);
+    expect(s.buildings[1].facility).toBe("farm");
+  });
+
+  it("칸 수가 단계와 맞지 않거나 빈 칸 배정은 거부한다", () => {
+    const short = operate(newGame(), 1, ["farm", "farm"]);
+    short.buildings[1].rooms.pop();
+    expect(() => decodeSave(serialize(short, 1000))).toThrow();
+    const ghost = operate(newGame(), 1, ["farm", null]);
+    ghost.people[1].assignment = { area: "food", building: 1, room: 1 };
+    expect(() => decodeSave(serialize(ghost, 1000))).toThrow();
+    const ok = operate(newGame(), 1, ["farm", null]);
+    ok.people[1].assignment = { area: "food", building: 1, room: 0 };
+    expect(decodeSave(serialize(ok, 1000)).people[1].assignment).toEqual({
+      area: "food",
+      building: 1,
+      room: 0,
+    });
+  });
+});
