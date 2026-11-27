@@ -458,3 +458,49 @@
 .interior-inspector .inspector-close {
   z-index: 2;
 }
+
+/* 주민 정보: 위쪽 가득 초상화(방 이미지·건물 초상과 같은 구성) */
+.resident-hero {
+  position: relative;
+  margin: -19px -22px 12px;
+  height: 156px;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.resident-hero .resident-portrait.bare {
+  height: 100%;
+  width: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: -4px;
+}
+.resident-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34px;
+  background: linear-gradient(180deg, transparent, #1b3027f0);
+  pointer-events: none;
+}
+.resident-hero .room-hero-heading {
+  z-index: 1;
+}
+.interior-inspector .resident-meta {
+  margin-top: 2px;
+}
+@media (max-width: 540px) {
+  .resident-hero {
+    margin: -15px -15px 10px;
+    height: 120px;
+  }
+  .resident-hero .resident-portrait.bare {
+    width: auto;
+    height: 100%;
+  }
+}

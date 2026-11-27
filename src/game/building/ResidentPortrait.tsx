@@ -3,7 +3,7 @@
 import type { Gender, Role } from "../../model";
 import { css, residentLook, seedOf } from "./residentLook";
 
-const BACKDROP: Record<Role, [string, string]> = {
+export const BACKDROP: Record<Role, [string, string]> = {
   farmer: ["#3d5236", "#22301f"],
   engineer: ["#54492e", "#2c271a"],
   scavenger: ["#344a4a", "#1d2a2a"],
@@ -23,6 +23,7 @@ export default function ResidentPortrait({
   morale,
   injured,
   size = 96,
+  bare = false,
 }: {
   id: string;
   name: string;
@@ -31,6 +32,8 @@ export default function ResidentPortrait({
   morale: number;
   injured: boolean;
   size?: number;
+  /** 배경 사각형 없이(카드 위쪽 배경 위에 얹을 때) */
+  bare?: boolean;
 }) {
   const look = residentLook(id, gender, role),
     seed = seedOf(id),
@@ -43,7 +46,7 @@ export default function ResidentPortrait({
     gid = `pg-${id}`;
   return (
     <svg
-      className="resident-portrait"
+      className={`resident-portrait ${bare ? "bare" : ""}`}
       viewBox="0 0 120 136"
       width={size}
       height={(size * 136) / 120}
@@ -56,7 +59,7 @@ export default function ResidentPortrait({
           <stop offset="1" stopColor={bgB} />
         </linearGradient>
       </defs>
-      <rect width="120" height="136" rx="8" fill={`url(#${gid})`} />
+      {!bare && <rect width="120" height="136" rx="8" fill={`url(#${gid})`} />}
       {/* 뒷머리 */}
       {look.style === "long" && <path d="M30 52 Q28 96 40 108 L80 108 Q92 96 90 52 Z" fill={hair} />}
       {look.style === "bob" && <path d="M31 50 Q29 82 38 88 L82 88 Q91 82 89 50 Z" fill={hair} />}
