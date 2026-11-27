@@ -64,6 +64,10 @@ export interface CityBuildingPresentation {
   roomsTotal: number;
   /** 확보 전 예상 방어력(발견한 건물만) */
   danger: number | null;
+  /** 복구 인력이 지금 이 건물에서 일하는지(공사 애니메이션이 움직인다) */
+  crew: boolean;
+  /** 지금 진행 중인 칸 공사의 진행률(이 건물이 현재 공사 현장일 때만) */
+  roomBuild: number | null;
   /** 성장 단계 이름(재건 건물 → 메가빌딩) */
   stage: string;
   /** 병합 별관이면 본관 id */
@@ -141,6 +145,9 @@ export interface TowerPresentation {
   size: [number, number];
   /** 포디움 위로 올린 단계 수 */
   levels: number;
+  /** 다음 단 공사 진행률·인력 */
+  progress: number;
+  crew: boolean;
   /** 탑 아래 포디움 동의 종류(포디움 높이 계산용) */
   podiumTypes: string[];
   stage: string;
@@ -227,6 +234,9 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         )
       : 0;
   };
+  const site = currentProject(s),
+    crewOn = (id: number) =>
+      !!site && site.building.id === id && flow.builders.length > 0;
   const city = s.buildings.map((b) => {
     const info = flow.facilities[b.id],
       owned = b.owner === "player";
@@ -278,6 +288,11 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       roomsTotal: b.rooms.length,
       danger:
         b.status === "discovered" && !owned ? defense(b) : null,
+      crew: crewOn(b.id),
+      roomBuild:
+        site?.kind === "room" && site.building.id === b.id
+          ? (b.rooms[site.index].build?.progress ?? 0)
+          : null,
       stage: growthStage(b.level),
       annexOf: b.annexOf,
       complexSize: complexMembers(s, b).length,
@@ -634,6 +649,8 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         center: [cx, 0, cz],
         size: [(r.x1 - r.x0) * 20 + 10, (r.y1 - r.y0) * 20 + 10],
         levels: m.level - GROWTH.podiumLevels,
+        progress: m.progress,
+        crew: crewOn(m.id),
         podiumTypes: complexMembers(s, m)
           .filter(
             (x) => x.x >= r.x0 && x.x <= r.x1 && x.y >= r.y0 && x.y <= r.y1,

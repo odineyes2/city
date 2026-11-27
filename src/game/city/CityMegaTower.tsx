@@ -4,6 +4,7 @@ import { memo, useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import type { Group } from "three";
 import { Glow } from "./CityGlow";
+import CityConstruction from "./CityConstruction";
 import type { TowerPresentation } from "../presentation/GamePresentation";
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
 import { buildingHeight, FLOOR_H } from "./CityShapes";
@@ -191,25 +192,16 @@ function CityMegaTower({
         </>
       )}
       {t.building && (
-        <>
-          <Block
-            at={[0, top + LEVEL_HEIGHT / 2, 0]}
-            size={[crown.w, LEVEL_HEIGHT, crown.d]}
-            color="#c9b67e"
-            opacity={0.32}
-          />
-          <Cylinder
-            at={[crown.w * 0.4, top + 7, -crown.d * 0.4]}
-            radius={0.3}
-            height={14}
-            color="#b49a52"
-          />
-          <Block
-            at={[crown.w * 0.4 - 4, top + 14, -crown.d * 0.4]}
-            size={[14, 0.45, 0.45]}
-            color="#c2a457"
-          />
-        </>
+        // 탑 꼭대기 다음 단: 진행률만큼 차오르고 인력이 일할 때만 크레인·인부·불꽃이 움직인다
+        <CityConstruction
+          kind="expand"
+          w={crown.w}
+          d={crown.d}
+          h={top}
+          progress={t.progress}
+          crew={t.crew}
+          paused={paused}
+        />
       )}
     </group>
   );

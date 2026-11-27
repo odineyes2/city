@@ -102,3 +102,29 @@ describe("지도 순간 사건", () => {
     expect(diffEvents(s, advance(s))).toEqual([]);
   });
 });
+
+import { presentGame } from "../src/game/presentation/GamePresentation";
+
+describe("공사 진행 표시", () => {
+  it("복구 인력이 일하는 현장만 crew, 칸 공사는 현재 공사 칸의 진행률을 준다", () => {
+    let s = run(newGame(), { type: "negotiate", building: 1 });
+    s = run(s, { type: "restore", building: 1 });
+    let city = presentGame(s).city;
+    expect(city[1].crew).toBe(true);
+    expect(city[0].crew).toBe(false);
+    expect(city[1].roomBuild).toBeNull();
+    // 일할 사람이 없으면 공사가 멈춘 것으로 보인다
+    const idle = structuredClone(s);
+    idle.people.forEach((p) => (p.role = "guard"));
+    expect(presentGame(idle).city[1].crew).toBe(false);
+    // 칸 공사: 두 칸을 걸면 지금 하는 첫 칸의 진행률만
+    s = operate(s, 1, [null, null]);
+    s = run(s, { type: "room", building: 1, room: 0, facility: "farm" });
+    s = run(s, { type: "room", building: 1, room: 1, facility: "pump" });
+    s = advance(s);
+    city = presentGame(s).city;
+    expect(city[1].roomBuild).toBe(s.buildings[1].rooms[0].build!.progress);
+    expect(city[1].roomBuild).toBeGreaterThan(0);
+    expect(city[1].crew).toBe(true);
+  });
+});

@@ -6,6 +6,7 @@ import type { CityBuildingPresentation } from "../presentation/GamePresentation"
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
 import { FLOOR_H, shapes } from "./CityShapes";
 import { Glow } from "./CityGlow";
+import CityConstruction from "./CityConstruction";
 import { GROWTH } from "../../config";
 function CityBuilding({
   building: b,
@@ -186,41 +187,27 @@ function CityBuilding({
           />
         </>
       )}
-      {building && (
-        <>
-          {/* 타워 크레인 */}
-          <Cylinder
-            at={[w * 0.62, (h + 9) / 2, -d * 0.62]}
-            radius={0.3}
-            height={h + 9}
-            color="#b49a52"
-          />
-          <Block
-            at={[w * 0.62 - 3.5, h + 9, -d * 0.62]}
-            size={[13, 0.45, 0.45]}
-            color="#c2a457"
-          />
-          <Block
-            at={[w * 0.62 + 2.4, h + 8.4, -d * 0.62]}
-            size={[1.4, 1, 1]}
-            color="#5b5f50"
-          />
-          <Cylinder
-            at={[w * 0.62 - 8, h + 6.5, -d * 0.62]}
-            radius={0.04}
-            height={5}
-            color="#2e3530"
-          />
-        </>
-      )}
-      {building && b.projectKind === "expand" && (
-        <Block
-          at={[0, h + 1.6, 0]}
-          size={[w, FLOOR_H, d]}
-          color="#c9b67e"
-          opacity={0.32}
+      {/* 공사 진행: 진행률만큼 비계·새 층, 인력이 일할 때만 크레인·인부·불꽃이 움직인다 */}
+      {(b.status === "restoring" && (b.projectKind !== "expand" && b.projectKind !== "merge" ? true : building)) ||
+      b.roomBuild !== null ? (
+        <CityConstruction
+          kind={
+            b.status !== "restoring"
+              ? "room"
+              : b.projectKind === "expand"
+                ? "expand"
+                : b.projectKind === "merge"
+                  ? "merge"
+                  : "restore"
+          }
+          w={w}
+          d={d}
+          h={h}
+          progress={b.status === "restoring" ? b.progress : (b.roomBuild ?? 0)}
+          crew={b.crew}
+          paused={paused}
         />
-      )}
+      ) : null}
       {b.links.map((l) => {
         const alongX = l.dx !== 0,
           span = Math.abs(alongX ? l.dx : l.dz);
@@ -232,12 +219,35 @@ function CityBuilding({
               size={alongX ? [span, 0.3, 9] : [9, 0.3, span]}
               color="#7f8471"
             />
-            <Block
-              at={[0, 4, 0]}
-              size={alongX ? [span, 2.8, 4.5] : [4.5, 2.8, span]}
-              color={l.pending ? "#c9b67e" : "#9d9c84"}
-              opacity={l.pending ? 0.4 : 1}
-            />
+            {l.pending ? (
+              // 공사 중: 양쪽 건물에서 진행률만큼 다리가 뻗어 나온다(틀은 옅게 전체)
+              <>
+                <Block
+                  at={[0, 4, 0]}
+                  size={alongX ? [span, 2.8, 4.5] : [4.5, 2.8, span]}
+                  color="#c9b67e"
+                  opacity={0.18}
+                />
+                {[-1, 1].map((side) => {
+                  const len = (span * Math.max(0.04, b.progress / 100)) / 2,
+                    c = side * (span / 2 - len / 2);
+                  return (
+                    <Block
+                      key={side}
+                      at={alongX ? [c, 4, 0] : [0, 4, c]}
+                      size={alongX ? [len, 2.8, 4.5] : [4.5, 2.8, len]}
+                      color="#b6b39a"
+                    />
+                  );
+                })}
+              </>
+            ) : (
+              <Block
+                at={[0, 4, 0]}
+                size={alongX ? [span, 2.8, 4.5] : [4.5, 2.8, span]}
+                color="#9d9c84"
+              />
+            )}
             {!l.pending && (
               <Block
                 at={[0, 4.1, 0]}
@@ -566,54 +576,6 @@ function CityBuilding({
           />
         </>
       )}
-      {b.status === "restoring" && (
-        <>
-          <Block
-            at={[-w * 0.6, 0.8, d * 0.7]}
-            size={[1.6, 1.4, 1.4]}
-            color="#93805c"
-          />
-          <Block
-            at={[0, 0.8, d * 0.75]}
-            size={[w * 0.8, 0.25, 0.15]}
-            color="#374637"
-          />
-          {b.progress > 0 && (
-            <Block
-              at={[-w * 0.4 + (w * 0.4 * b.progress) / 100, 0.8, d * 0.76]}
-              size={[(w * 0.8 * b.progress) / 100, 0.18, 0.18]}
-              color="#c9b67e"
-              emissive="#847640"
-            />
-          )}
-          <BoxBatch
-            items={Array.from({ length: 5 }, (_, i) => ({
-              position: [-w * 0.55 + i * w * 0.275, h * 0.4, d * 0.6] as [
-                number,
-                number,
-                number,
-              ],
-              scale: [0.1, h * 0.8, 0.1] as [number, number, number],
-              color: "#a49c76",
-            }))}
-          />
-          {[0.2, 0.45, 0.7].map((y) => (
-            <Block
-              key={y}
-              at={[0, h * y, d * 0.6]}
-              size={[w * 1.2, 0.13, 0.7]}
-              color="#9a8d64"
-            />
-          ))}
-          <Cylinder at={[w * 0.7, 2, d * 0.55]} radius={0.1} height={3.5} />
-          <Block
-            at={[w * 0.7, 3.4, d * 0.55]}
-            size={[1, 0.4, 0.4]}
-            color="#d4b675"
-            emissive="#b4893f"
-          />
-        </>
-      )}
       {b.active && b.facility === "farm" && (
         <>
           <Block
@@ -689,5 +651,7 @@ export default memo(
     a.building.level === b.building.level &&
     a.building.complexSize === b.building.complexSize &&
     a.building.projectKind === b.building.projectKind &&
+    a.building.crew === b.building.crew &&
+    a.building.roomBuild === b.building.roomBuild &&
     JSON.stringify(a.building.links) === JSON.stringify(b.building.links),
 );
