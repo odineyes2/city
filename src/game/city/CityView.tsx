@@ -30,6 +30,7 @@ import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import CityScene from "./CityScene";
 import CityGridLegend from "./CityGridLegend";
+import BuildingPortrait from "./BuildingPortrait";
 import type { CameraAction, CameraIntent } from "./CityCamera";
 import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
@@ -157,6 +158,12 @@ export default function CityView({
   };
   // 그리드 보기: 같은 3D 도시에서 효과를 끄고 블록 격자·소유·개발 정도를 바닥에 덧그린다.
   const [grid, setGrid] = useState(() => session?.cityGrid ?? false);
+  // 지구 소개 문구는 접속 후 5초만 보인다.
+  const [captionFaded, setCaptionFaded] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setCaptionFaded(true), 5000);
+    return () => window.clearTimeout(t);
+  }, []);
   // 화면 조작 막대: 접어 두면 펼치기 버튼만 남는다(세션 동안 기억).
   const [folded, setFolded] = useState(() => session?.cityToolbarFolded ?? false);
   const fold = (next: boolean) => {
@@ -329,7 +336,7 @@ export default function CityView({
           </button>
         </div>
       )}
-      <div className="district-caption">
+      <div className={`district-caption ${captionFaded ? "faded" : ""}`}>
         <span>THE CITY AFTER THE FALL</span>
         <h1>폐허 위에, 다시.</h1>
         <p>
@@ -426,12 +433,20 @@ export default function CityView({
         </div>
       </details>
       <section className="city-selection" aria-label="선택한 건물">
-        <div className="selection-heading">
-          <span>
-            BLOCK {String(b.id + 1).padStart(2, "0")}
-            {b.level > 1 ? ` · ${b.stage} LV ${b.level}` : ""}
-          </span>
-          <small>{b.statusName}</small>
+        <div className="selection-hero">
+          {/* WebGL이 없으면 초상 없이 하늘색 배경만 둔다. */}
+          {supported ? (
+            <BuildingPortrait
+              building={b}
+              dayTime={Math.round(presentation.dayTime * 2) / 2}
+            />
+          ) : (
+            <div className="building-portrait" aria-hidden />
+          )}
+          <div className="selection-heading">
+            <span>BLOCK {String(b.id + 1).padStart(2, "0")}</span>
+            <small>{b.statusName}</small>
+          </div>
         </div>
         <h2>{b.name}</h2>
         <p>
@@ -439,6 +454,35 @@ export default function CityView({
             ? `${b.owner} · ${b.workerCount}명 배정`
             : "내부와 소유권을 아직 확인하지 못했습니다."}
         </p>
+        {b.owned && b.id !== 0 && b.roomsTotal > 0 && (
+          <div className="selection-stats">
+            <b>{b.level}층</b>
+            <span>{b.stage}</span>
+            <span className="selection-rooms" aria-label={`칸 ${b.roomsBuilt}/${b.roomsTotal}`}>
+              {Array.from({ length: b.roomsTotal }, (_, i) => (
+                <i
+                  key={i}
+                  className={
+                    i < b.roomsBuilt
+                      ? "built"
+                      : i < b.roomsBuilt + b.roomsBuilding
+                        ? "building"
+                        : ""
+                  }
+                />
+              ))}
+              <em>
+                칸 {b.roomsBuilt}/{b.roomsTotal}
+              </em>
+            </span>
+          </div>
+        )}
+        {!b.owned && b.danger !== null && (
+          <div className="selection-stats">
+            <span>예상 방어</span>
+            <b>{b.danger}</b>
+          </div>
+        )}
         {b.status === "restoring" && (
           <div className="world-progress">
             <span style={{ width: `${b.progress}%` }} />

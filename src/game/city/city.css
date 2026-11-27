@@ -27,12 +27,20 @@
   font-size: 10px;
   margin-top: 4px;
 }
+/* 접속 직후 몇 초만 보이고 사라지는 지구 소개 문구(상단 막대 바로 아래) */
 .district-caption {
   position: absolute;
   left: 28px;
-  top: 172px;
+  top: 96px;
   pointer-events: none;
   text-shadow: 0 2px 14px #26382b70;
+  transition:
+    opacity 1.2s ease,
+    transform 1.2s ease;
+}
+.district-caption.faded {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 .district-caption > span {
   font-family: "Barlow Condensed", sans-serif;
@@ -255,7 +263,7 @@
 }
 @media (max-width: 900px) {
   .district-caption {
-    top: 190px;
+    top: 104px;
     left: 17px;
   }
   .district-caption h1 {
@@ -513,4 +521,99 @@
   gap: 6px;
   padding: 0 10px;
   font-size: 12px;
+}
+
+/* 선택 카드 건물 초상(카드 위쪽 가득) */
+.selection-hero {
+  position: relative;
+  margin: -18px -20px 12px;
+  height: 150px;
+  border-radius: 5px 5px 0 0;
+  overflow: hidden;
+}
+.selection-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46px;
+  background: linear-gradient(180deg, transparent, #1e3227f0);
+  pointer-events: none;
+}
+.building-portrait {
+  position: absolute;
+  inset: 0;
+}
+.building-portrait canvas {
+  display: block;
+}
+.building-portrait.unknown canvas {
+  filter: grayscale(0.7) brightness(0.55) blur(1.5px);
+}
+.portrait-unknown {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  padding: 4px 12px;
+  border: 1px dashed #c9cfb780;
+  border-radius: 3px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #dfe3cc;
+  background: #0f1813a0;
+}
+.selection-hero .selection-heading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 1;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #0f1813b0, transparent);
+}
+.selection-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #aebda0;
+}
+.selection-stats b {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  color: #ecdc9c;
+}
+.selection-rooms {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
+.selection-rooms i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid #a9b48f;
+}
+.selection-rooms i.built {
+  background: #a9cf8f;
+  border-color: #a9cf8f;
+}
+.selection-rooms i.building {
+  background: #d6b765;
+  border-color: #d6b765;
+}
+.selection-rooms em {
+  font-style: normal;
+  margin-left: 4px;
+}
+@media (max-width: 900px) {
+  .selection-hero {
+    margin: -15px -15px 10px;
+    height: 118px;
+  }
 }
