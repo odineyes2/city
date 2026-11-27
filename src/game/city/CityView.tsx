@@ -84,6 +84,15 @@ export default function CityView({
       serial: 0,
     });
   const gesture = useRef(new PointerGesture());
+  // 우클릭으로 건물 보기: 오른쪽 끌기(카메라 회전)가 아니었을 때만. 확보한 건물만 내부로 들어간다.
+  const openBuilding = useCallback(
+    (id: number) => {
+      if (gesture.current.dragged) return;
+      onSelect(id);
+      if (presentation.city[id]?.owned) onView("building");
+    },
+    [onSelect, onView, presentation.city],
+  );
   // 그리드 보기: 같은 3D 도시에서 효과를 끄고 블록 격자·소유·개발 정도를 바닥에 덧그린다.
   const [grid, setGrid] = useState(() => session?.cityGrid ?? false);
   const toggleGrid = useCallback(() => {
@@ -194,6 +203,7 @@ export default function CityView({
                 presentation={presentation}
                 selected={selected}
                 onSelect={onSelect}
+                onOpen={openBuilding}
                 intent={intent}
                 onMetrics={report}
                 session={session}
@@ -401,7 +411,10 @@ export default function CityView({
           )}
       </section>
       <div className="city-bottom-note">
-        <span>좌측 드래그 이동 · 우측 드래그 회전 · 휠 줌 · F 선택 건물</span>
+        <span>
+          좌측 드래그 이동 · 우측 드래그 회전 · 휠 줌 · 우클릭 건물 보기 · F
+          선택 건물 · G 그리드
+        </span>
         <b>
           {presentation.paused
             ? "일시정지 · 카메라 조작 가능"

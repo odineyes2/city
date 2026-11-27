@@ -12,11 +12,13 @@ function CityBuilding({
   selected,
   paused,
   onSelect,
+  onOpen,
 }: {
   building: CityBuildingPresentation;
   selected: boolean;
   paused: boolean;
   onSelect: (id: number) => void;
+  onOpen: (id: number) => void;
 }) {
   // 높이 = 층수. 포디움 단계까지만 동별로 오르고, 그 위는 단지 탑(CityMegaTower)이 맡는다.
   const [w, , d] = shapes[b.type] ?? [9, 8, 9],
@@ -106,6 +108,13 @@ function CityBuilding({
     e.stopPropagation();
     if (e.delta < 6) onSelect(b.id);
   };
+  // 우클릭(오른쪽 버튼을 끌지 않고 뗌)으로 건물 보기. 끌기 여부는 도시 화면이 판단한다.
+  const openInterior = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button !== 2) return;
+    e.stopPropagation();
+    onOpen(b.id);
+  };
+
   // 전력 부족: 공급률이 낮을수록 자주 꺼진다. 공급 0이면 창이 이미 모두 꺼져 있다.
   useFrame((_, delta) => {
     const g = lights.current;
@@ -141,6 +150,7 @@ function CityBuilding({
     <group
       position={b.position}
       onClick={select}
+      onPointerUp={openInterior}
       onPointerOver={(e) => {
         e.stopPropagation();
         document.body.style.cursor = "pointer";
@@ -661,6 +671,7 @@ export default memo(
     a.selected === b.selected &&
     a.paused === b.paused &&
     a.onSelect === b.onSelect &&
+    a.onOpen === b.onOpen &&
     a.building.status === b.building.status &&
     a.building.owner === b.building.owner &&
     a.building.facility === b.building.facility &&

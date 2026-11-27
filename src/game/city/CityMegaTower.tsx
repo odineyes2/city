@@ -15,10 +15,12 @@ const LEVEL_HEIGHT = FLOOR_H,
 function CityMegaTower({
   tower: t,
   onSelect,
+  onOpen,
   paused,
 }: {
   tower: TowerPresentation;
   onSelect: (id: number) => void;
+  onOpen: (id: number) => void;
   paused: boolean;
 }) {
   const lights = useRef<Group>(null),
@@ -94,8 +96,15 @@ function CityMegaTower({
     e.stopPropagation();
     if (e.delta < 6) onSelect(t.mainId);
   };
+  // 우클릭(오른쪽 버튼을 끌지 않고 뗌)으로 건물 보기. 끌기 여부는 도시 화면이 판단한다.
+  const open = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button !== 2) return;
+    e.stopPropagation();
+    onOpen(t.mainId);
+  };
+
   return (
-    <group position={t.center} onClick={select}>
+    <group position={t.center} onClick={select} onPointerUp={open}>
       {/* 포디움 위 공용 데크: 도로 위까지 건너가 단지를 하나로 묶는다 */}
       <Block
         at={[0, base - 0.5, 0]}
@@ -206,6 +215,7 @@ export default memo(
   CityMegaTower,
   (a, b) =>
     a.onSelect === b.onSelect &&
+    a.onOpen === b.onOpen &&
     a.paused === b.paused &&
     JSON.stringify(a.tower) === JSON.stringify(b.tower),
 );

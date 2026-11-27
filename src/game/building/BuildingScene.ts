@@ -27,6 +27,8 @@ export class BuildingScene {
   private dragging = false;
   private last = { x: 0, y: 0 };
   private start = { x: 0, y: 0 };
+  /** 세로 스크롤 높이를 만드는 빈 상자. 캔버스는 화면 크기로 고정(sticky)하고 이 상자로 스크롤한다. */
+  private spacer = document.createElement("div");
   private disposed = false;
   private motionTicks = 0;
   private reportElapsed = 0;
@@ -62,17 +64,20 @@ export class BuildingScene {
       this.bound();
     });
     this.resize.observe(host);
-    host.addEventListener("wheel", this.wheel, { passive: false });
+    // 휠·터치·스크롤 막대 모두 브라우저 기본 세로 스크롤을 쓴다. 가로 이동·확대는 없다.
+    app.renderer.events.autoPreventDefault = false;
+    app.canvas.style.touchAction = "pan-y";
+    host.appendChild(this.spacer);
+    host.addEventListener("scroll", this.scroll, { passive: true });
     host.addEventListener("pointerdown", this.down);
     host.addEventListener("pointermove", this.move);
     window.addEventListener("pointerup", this.up);
     app.ticker.add(this.tick);
-    const saved = viewState?.camera;
     this.fit();
+    const saved = viewState?.camera;
     if (saved) {
-      this.world.position.set(saved.x, saved.y);
-      this.world.scale.set(saved.scale);
-      this.bound();
+      host.scrollTop = saved.y;
+      this.scroll();
     }
   }
   update(model: BuildingPresentation, room = "", resident = "") {
@@ -128,6 +133,11 @@ export class BuildingScene {
     });
     if (m) this.callbacks.metrics(m);
   };
+  /** 위 여백(건물 위 머리글과 겹치지 않게)과 아래 여백(도구 막대) */
+  private get padTop() {
+    return this.host.clientWidth < 620 ? 70 : 64;
+  }
+  private padBottom = 96;
   private resizeViewport = () => {
     if (this.disposed) return;
     const w = this.host.clientWidth,
@@ -139,102 +149,65 @@ export class BuildingScene {
         .moveTo(0, 160 + i * 90)
         .lineTo(w, 130 + i * 90)
         .stroke({ color: 0x667554, width: 22, alpha: 0.045 });
+    // 건물 너비 = 창 너비(좌우 여백 없음). 높이는 그만큼 늘고 세로로 스크롤한다.
+    const scale = w / this.model.layout.width,
+      content = this.padTop + this.model.layout.height * scale + this.padBottom;
+    this.world.scale.set(scale);
+    this.world.x = 0;
+    this.spacer.style.height = `${Math.max(0, content - h)}px`;
   };
-  fit = () => {
-    this.resizeViewport();
-    const w = this.host.clientWidth,
-      h = this.host.clientHeight,
-      top = w < 620 ? 70 : 45,
-      scale = Math.min(
-        (w - 36) / this.model.layout.width,
-        (h - top - 65) / this.model.layout.height,
-      );
-    this.world.scale.set(Math.max(0.18, scale));
-    this.world.position.set(
-      (w - this.model.layout.width * this.world.scale.x) / 2,
-      top,
-    );
+  private scroll = () => {
+    if (this.disposed) return;
+    this.world.y = this.padTop - this.host.scrollTop;
     this.rememberCamera();
   };
-  zoom = (
-    factor: number,
-    x = this.host.clientWidth / 2,
-    y = this.host.clientHeight / 2,
-  ) => {
-    const old = this.world.scale.x,
-      next = Math.max(0.18, Math.min(2.6, old * factor));
-    this.world.position.set(
-      x - ((x - this.world.x) * next) / old,
-      y - ((y - this.world.y) * next) / old,
-    );
-    this.world.scale.set(next);
-    this.bound();
+  /** 맨 위로 */
+  fit = () => {
+    this.resizeViewport();
+    this.host.scrollTop = 0;
+    this.scroll();
   };
-  pan = (x: number, y: number) => {
-    this.world.x += x;
-    this.world.y += y;
-    this.bound();
+  /** 화면 높이의 일부만큼 위·아래로 스크롤 */
+  scrollBy = (direction: 1 | -1) => {
+    this.host.scrollBy({
+      top: direction * this.host.clientHeight * 0.6,
+      behavior: "smooth",
+    });
   };
   residentState = (id: string) => this.actors.get(id)?.state;
   focusFloor = (index: number) => {
     const f = this.model.layout.floors[index];
     if (!f) return;
-    const s = Math.min(
-      1.35,
-      (this.host.clientWidth - 40) / this.model.layout.width,
-    );
-    this.world.scale.set(s);
-    this.world.position.set(
-      (this.host.clientWidth - this.model.layout.width * s) / 2,
-      this.host.clientHeight / 2 - (f.y + 68) * s,
-    );
-    this.bound();
+    const s = this.world.scale.x;
+    this.host.scrollTo({
+      top: this.padTop + (f.y + 68) * s - this.host.clientHeight / 2,
+      behavior: "smooth",
+    });
   };
   private bound() {
-    const s = this.world.scale.x,
-      w = this.host.clientWidth,
-      h = this.host.clientHeight;
-    this.world.x = Math.max(
-      70 - this.model.layout.width * s,
-      Math.min(w - 70, this.world.x),
-    );
-    this.world.y = Math.max(
-      170 - this.model.layout.height * s,
-      Math.min(h - 80, this.world.y),
-    );
-    this.rememberCamera();
+    this.resizeViewport();
+    this.scroll();
   }
   private rememberCamera() {
+    // 세로 스크롤 위치만 기억한다(가로는 항상 0, 크기는 창 너비가 정한다).
     const camera = {
-      x: this.world.x,
-      y: this.world.y,
+      x: 0,
+      y: this.host.scrollTop,
       scale: this.world.scale.x,
     };
     if (this.viewState) this.viewState.camera = camera;
     this.host.dataset.camera = JSON.stringify(camera);
   }
-  private wheel = (e: WheelEvent) => {
-    e.preventDefault();
-    const r = this.host.getBoundingClientRect();
-    this.zoom(
-      Math.exp(-e.deltaY * 0.001),
-      e.clientX - r.left,
-      e.clientY - r.top,
-    );
-  };
   private down = (e: PointerEvent) => {
     if (e.button !== 0) return;
     this.dragging = true;
     this.last = { x: e.clientX, y: e.clientY };
     this.start = { ...this.last };
   };
+  // 끌기는 화면을 옮기지 않는다. 방 선택이 스크롤 끌기와 섞이지 않도록 이동 거리만 잰다.
   private move = (e: PointerEvent) => {
     if (!this.dragging) return;
-    const x = e.clientX - this.last.x,
-      y = e.clientY - this.last.y;
     this.last = { x: e.clientX, y: e.clientY };
-    if (Math.hypot(this.last.x - this.start.x, this.last.y - this.start.y) > 5)
-      this.pan(x, y);
   };
   private up = () => {
     this.dragging = false;
@@ -244,7 +217,8 @@ export class BuildingScene {
     this.disposed = true;
     for (const actor of this.actors.values()) actor.remember();
     this.resize.disconnect();
-    this.host.removeEventListener("wheel", this.wheel);
+    this.host.removeEventListener("scroll", this.scroll);
+    this.spacer.remove();
     this.host.removeEventListener("pointerdown", this.down);
     this.host.removeEventListener("pointermove", this.move);
     window.removeEventListener("pointerup", this.up);

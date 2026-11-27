@@ -3,12 +3,9 @@ import { Application } from "pixi.js";
 import {
   ArrowLeft,
   Settings2,
-  Plus,
-  Minus,
-  Expand,
+  ChevronsUp,
   ArrowUp,
   ArrowDown,
-  ArrowRight,
 } from "lucide-react";
 import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
@@ -131,20 +128,9 @@ export default function BuildingView({
         className="building-canvas"
         ref={host}
         tabIndex={0}
-        aria-label="건물 단면 · 드래그 이동, 휠 확대"
+        aria-label="건물 단면 · 위아래로 스크롤"
         onKeyDown={(e) => {
-          const d: Record<string, [number, number]> = {
-            ArrowLeft: [50, 0],
-            ArrowRight: [-50, 0],
-            ArrowUp: [0, 50],
-            ArrowDown: [0, -50],
-          };
-          if (d[e.key]) {
-            e.preventDefault();
-            scene.current?.pan(...d[e.key]);
-          }
-          if (e.key === "+" || e.key === "=") scene.current?.zoom(1.2);
-          if (e.key === "-") scene.current?.zoom(1 / 1.2);
+          // 화살표·PageUp/Down은 브라우저 기본 스크롤. F는 맨 위로.
           if (e.key.toLowerCase() === "f") scene.current?.fit();
         }}
       />
@@ -174,42 +160,20 @@ export default function BuildingView({
           <ArrowLeft size={16} />
           도시
         </button>
-        <button
-          aria-label="건물 전체 보기"
-          onClick={() => scene.current?.fit()}
-        >
-          <Expand size={16} />
-        </button>
-        <button aria-label="내부 확대" onClick={() => scene.current?.zoom(1.2)}>
-          <Plus size={16} />
+        <button aria-label="맨 위로" title="맨 위로" onClick={() => scene.current?.fit()}>
+          <ChevronsUp size={16} />
         </button>
         <button
-          aria-label="내부 축소"
-          onClick={() => scene.current?.zoom(1 / 1.2)}
-        >
-          <Minus size={16} />
-        </button>
-        <button
-          aria-label="내부 왼쪽 이동"
-          onClick={() => scene.current?.pan(60, 0)}
-        >
-          <ArrowLeft size={16} />
-        </button>
-        <button
-          aria-label="내부 오른쪽 이동"
-          onClick={() => scene.current?.pan(-60, 0)}
-        >
-          <ArrowRight size={16} />
-        </button>
-        <button
-          aria-label="내부 위로 이동"
-          onClick={() => scene.current?.pan(0, 60)}
+          aria-label="내부 위로 스크롤"
+          title="위로"
+          onClick={() => scene.current?.scrollBy(-1)}
         >
           <ArrowUp size={16} />
         </button>
         <button
-          aria-label="내부 아래로 이동"
-          onClick={() => scene.current?.pan(0, -60)}
+          aria-label="내부 아래로 스크롤"
+          title="아래로"
+          onClick={() => scene.current?.scrollBy(1)}
         >
           <ArrowDown size={16} />
         </button>
@@ -357,8 +321,8 @@ export default function BuildingView({
         </aside>
       )}
       <div className="interior-caption">
-        {b.paused ? "시간·주민 활동 일시정지" : "공동체 운영 중"} · 드래그 이동
-        / 휠 줌 / F 전체
+        {b.paused ? "시간·주민 활동 일시정지" : "공동체 운영 중"} · 스크롤로
+        위아래 보기 / F 맨 위
         {!b.representative && " · 칸을 눌러 시설 개발"}
         {b.warning && <b>{b.warning}</b>}
       </div>

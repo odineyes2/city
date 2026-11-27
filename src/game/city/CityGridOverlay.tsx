@@ -74,11 +74,13 @@ const Tile = memo(function Tile({
   selected,
   annexName,
   onSelect,
+  onOpen,
 }: {
   b: CityBuildingPresentation;
   selected: boolean;
   annexName?: string;
   onSelect: (id: number) => void;
+  onOpen: (id: number) => void;
 }) {
   const style = tileStyle(b, selected),
     h = TILE / 2,
@@ -96,9 +98,16 @@ const Tile = memo(function Tile({
     e.stopPropagation();
     if (e.delta < 6) onSelect(b.id);
   };
+  // 우클릭(오른쪽 버튼을 끌지 않고 뗌)으로 건물 보기. 끌기 여부는 도시 화면이 판단한다.
+  const open = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button !== 2) return;
+    e.stopPropagation();
+    onOpen(b.id);
+  };
+
   return (
     <group position={[b.position[0], 0, b.position[2]]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, Y, 0]} onClick={select} renderOrder={5}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, Y, 0]} onClick={select} onPointerUp={open} renderOrder={5}>
         <planeGeometry args={[TILE, TILE]} />
         <meshBasicMaterial
           color={style.fill}
@@ -134,10 +143,12 @@ function CityGridOverlay({
   buildings,
   selected,
   onSelect,
+  onOpen,
 }: {
   buildings: CityBuildingPresentation[];
   selected: number;
   onSelect: (id: number) => void;
+  onOpen: (id: number) => void;
 }) {
   const names = new Map(buildings.map((b) => [b.id, b.name]));
   return (
@@ -172,6 +183,7 @@ function CityGridOverlay({
           selected={b.id === selected}
           annexName={b.annexOf !== null ? names.get(b.annexOf) : undefined}
           onSelect={onSelect}
+          onOpen={onOpen}
         />
       ))}
     </group>
