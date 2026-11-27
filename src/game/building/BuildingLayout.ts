@@ -87,17 +87,11 @@ export function createBuildingLayout(
     },
   ],
 ): BuildingLayout {
-  const plan: LayoutCell[][] =
-    id === 0
-      ? [
-          ["entry", "security", "stores"],
-          ["housing", "infirmary"],
-          ["hydro", "workshop"],
-          ["pump", "generator"],
-          ["repair"],
-        ].map((row) => row.map((kind) => ({ kind: kind as RoomKind })))
-      : [...rows].reverse().map((r) => r.cells);
-  const rowLabels = [...rows].reverse().map((r) => r.label);
+  // 쉘터는 지상 출입층이 맨 위이고 지하층이 아래로 늘어난다(rows를 위에서부터 받는다).
+  // 다른 건물은 1층부터 받은 rows를 뒤집어 위층을 화면 위에 둔다.
+  const ordered = id === 0 ? rows : [...rows].reverse();
+  const plan: LayoutCell[][] = ordered.map((r) => r.cells);
+  const rowLabels = ordered.map((r) => r.label);
   const kinds = plan.map((row) => row.map((c) => c.kind));
   // 축소 내부도는 다양한 시설의 위치 후보를 두되 비가동 공간을 명시한다.
   const width = 1140,
@@ -122,9 +116,7 @@ export function createBuildingLayout(
     const rooms = kinds[i].map((kind, j) => {
       const cell = plan[i][j],
         roomId =
-          id === 0
-            ? `b${id}:floor:${i}:room:${j}:${kind}`
-            : cell.slot !== undefined
+          cell.slot !== undefined
               ? `b${id}:slot:${cell.slot}`
               : kind === "entry" || kind === "stores"
                 ? `b${id}:${kind}`
@@ -161,12 +153,7 @@ export function createBuildingLayout(
     floors.push({
       id: `b${id}:floor:${i}`,
       index: i,
-      label:
-        id === 0
-          ? i === 0
-            ? "지상 출입층"
-            : `B${i} · 지하 ${i}층`
-          : rowLabels[i],
+      label: rowLabels[i],
       y,
       rooms,
     });

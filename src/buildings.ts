@@ -1,6 +1,7 @@
 // 도시 구조물의 적합성과 복구/용도 전환 견적. 의료·연구는 향후 확장용 특성만 둔다.
 import type { Building, Facility, GameState, Room } from "./model";
 import { ECONOMY, GROWTH, ROOMS, WORK } from "./config";
+export const emptyRoom = (): Room => ({ facility: null, build: null });
 const all: Facility[] = [
   "farm",
   "pump",
@@ -24,8 +25,9 @@ export const BUILDING_TYPES: Record<string, Profile> = {
   shelter: {
     label: "지하 환승역",
     fit: { housing: 1 },
-    maxLevel: 1,
-    note: "기초 생산과 공동체 본부",
+    /** 지상 출입층 + 지하 4층. 증축하면 아래로 한 층씩 판다. */
+    maxLevel: 5,
+    note: "공동체 본부 · 빈 칸에서 시작해 지하로 넓힌다",
   },
   store: {
     label: "식료품점",
@@ -181,7 +183,8 @@ export function buildingTraits(
     project: null,
     level: 1,
     annexOf: null,
-    rooms: [],
+    // 쉘터는 처음부터 우리 거점이라 1층(지상 출입층)의 빈 칸 2개로 시작한다.
+    rooms: id === 0 ? Array.from({ length: ROOMS.base }, emptyRoom) : [],
   };
 }
 export const isOperating = (b: Building) =>
@@ -268,10 +271,8 @@ export const maintenanceFactor = (s: GameState, b: Building) =>
   complexMembers(s, b).length > 1 ? 1 - GROWTH.mergeMaintenanceDiscount : 1;
 
 // ── 칸 ──────────────────────────────────────────────────
-/** 이 건물(동)이 가질 칸 수 = 층마다 2칸 × 층수(증축 단계). 쉘터는 고정 내부라 칸이 없다. */
-export const roomSlots = (b: Building) =>
-  b.id === 0 ? 0 : ROOMS.base * b.level;
-export const emptyRoom = (): Room => ({ facility: null, build: null });
+/** 이 건물(동)이 가질 칸 수 = 층마다 2칸 × 층수(증축 단계). 쉘터도 같다(지상 1층 + 지하층). */
+export const roomSlots = (b: Building) => ROOMS.base * b.level;
 /** 칸 수를 단계에 맞춰 늘린다(줄이지는 않는다). */
 export function fillRooms(b: Building) {
   while (b.rooms.length < roomSlots(b)) b.rooms.push(emptyRoom());
@@ -286,6 +287,8 @@ export function dominantFacility(rooms: Room[]): Facility | null {
   return best;
 }
 export const syncFacility = (b: Building) => {
+  // 쉘터는 칸 시설과 상관없이 공동체 본부(주거)로 남는다.
+  if (b.id === 0) return;
   b.facility = dominantFacility(b.rooms);
 };
 export const roomsOf = (s: GameState, b: Building) =>
@@ -394,6 +397,8 @@ export function mergeQuote(s: GameState, main: Building, annex?: Building) {
 /** 단지에 붙어 있는 플레이어 소유 이웃(병합 후보, 조건 판정은 엔진) */
 export const mergeNeighbors = (s: GameState, b: Building) => {
   const members = complexMembers(s, b);
+  // 쉘터(지하)는 병합하지 않는다.
+  if (members[0].id === 0) return [];
   return s.buildings.filter(
     (x) =>
       x.id !== 0 &&

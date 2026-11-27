@@ -72,7 +72,6 @@ export const capacity = (s: GameState) =>
   Math.floor(
   ECONOMY.housing +
   operating(s)
-    .filter((b) => b.id !== 0)
     .reduce(
       (n, b) =>
         n +
@@ -833,7 +832,7 @@ function execute(source: GameState, command: Command): Result {
         room = b.rooms[index];
       if (!(command.facility in FACILITIES))
         return fail("알 수 없는 시설입니다.");
-      if (b.owner !== "player" || b.id === 0 || b.status !== "operating")
+      if (b.owner !== "player" || b.status !== "operating")
         return fail("복구를 마친 건물의 칸만 개발할 수 있습니다.");
       if (!Number.isInteger(index) || !room)
         return fail("없는 칸입니다.");
@@ -860,7 +859,7 @@ function execute(source: GameState, command: Command): Result {
     }
     if (command.type === "expand") {
       const main = complexMain(s, b);
-      if (main.owner !== "player" || main.id === 0)
+      if (main.owner !== "player")
         return fail("확보한 건물만 증축할 수 있습니다.");
       if (main.status !== "operating")
         return fail("운영 중인 건물만 증축할 수 있습니다.");
@@ -886,7 +885,9 @@ function execute(source: GameState, command: Command): Result {
       };
       log(
         s,
-        `${main.name} ${main.level + 1}단계 증축 착수. 자재 -${quote.materials}. 공사 중 단지 생산이 멈춥니다.`,
+        main.id === 0
+          ? `${main.name} 지하 ${main.level}층 굴착 착수. 자재 -${quote.materials}. 공사 중 쉘터 칸 시설이 멈춥니다(기초 작업은 계속).`
+          : `${main.name} ${main.level + 1}단계 증축 착수. 자재 -${quote.materials}. 공사 중 단지 생산이 멈춥니다.`,
         "work",
         true,
       );

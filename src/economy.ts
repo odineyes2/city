@@ -113,7 +113,7 @@ export function economy(s: GameState): EconomyFlow {
   // 칸이 생산 단위다. 단지(본관+별관)의 칸은 본관 id 아래 하나의 흐름으로 합친다.
   // 본관이 증축·병합 공사 중이면 단지 칸은 멈춘다.
   const mains = s.buildings.filter(
-      (b) => b.id !== 0 && isOperating(b) && b.annexOf === null,
+      (b) => isOperating(b) && b.annexOf === null,
     ),
     roomFlows: RoomFlow[] = [],
     roomKey = (building: number, room: number) => `${building}:${room}`,

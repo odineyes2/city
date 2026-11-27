@@ -1078,3 +1078,17 @@
     display: none;
   }
 }
+
+/* 건물 아래 조작 막대: 옛 규칙이 좁은 화면에서 5~8번째 버튼(조작·관리)을 숨겨, 쉘터 칸 개발을 열 수 없었다. */
+@media (max-width: 900px) {
+  .world-shell.ui-a .interior-controls button:nth-child(n) {
+    display: flex;
+  }
+  /* 관리는 위 머리글에도 있으니 막대에선 뺀다(조작은 남긴다). */
+  .world-shell.ui-a .interior-controls button:last-child:not(.panel-toggle) {
+    display: none;
+  }
+  .world-shell.ui-a .building-panel {
+    border-radius: 22px 0 0 22px;
+  }
+}

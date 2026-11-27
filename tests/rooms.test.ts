@@ -64,10 +64,19 @@ describe("건물 칸", () => {
       dispatch(secured, { type: "room", building: 1, room: 0, facility: "farm" })
         .error,
     ).toMatch(/복구를 마친/);
-    expect(
-      dispatch(newGame(), { type: "room", building: 0, room: 0, facility: "farm" })
-        .error,
-    ).toBeDefined();
+  });
+
+  it("쉘터도 지상 출입층의 빈 칸 2개에서 시작해 칸을 개발한다", () => {
+    const s = newGame();
+    expect(s.buildings[0].rooms).toEqual([
+      { facility: null, build: null },
+      { facility: null, build: null },
+    ]);
+    const r = dispatch(s, { type: "room", building: 0, room: 0, facility: "farm" });
+    expect(r.error).toBeUndefined();
+    expect(r.state.buildings[0].rooms[0].build?.target).toBe("farm");
+    // 쉘터는 칸 시설과 상관없이 공동체 본부(주거)로 남는다.
+    expect(r.state.buildings[0].facility).toBe("housing");
   });
 
   it("칸 하나는 주민 1명, 주거 칸은 수용 인원을 늘린다", () => {

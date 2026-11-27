@@ -39,7 +39,7 @@ export default function BuildingView({
     // 고른 방의 단면 이미지(주민 포함). 열려 있는 동안 몇 초마다 다시 찍어 움직임을 반영한다.
     [roomImage, setRoomImage] = useState<string | null>(null);
   const raw = game.buildings[b.id],
-    controls = b.accessible && b.id !== 0 && !!raw;
+    controls = b.accessible && !!raw;
   latest.current = b;
   const selection = useRef({ room, person });
   selection.current = { room, person };
@@ -160,7 +160,7 @@ export default function BuildingView({
       <header className="building-title">
         <span>
           {b.representative
-            ? "REFUGE / FIVE LEVELS"
+            ? "REFUGE / UNDERGROUND"
             : "OUTPOST / FACILITY SECTION"}
         </span>
         <h1>{b.name}</h1>
@@ -357,7 +357,7 @@ export default function BuildingView({
       <div className="interior-caption">
         {b.paused ? "시간·주민 활동 일시정지" : "공동체 운영 중"} · 스크롤로
         위아래 보기 / F 맨 위
-        {!b.representative && " · 칸을 눌러 시설 개발"}
+        {" · 칸을 눌러 시설 개발"}
         {b.warning && <b>{b.warning}</b>}
       </div>
       <RendererStats metrics={metrics} />

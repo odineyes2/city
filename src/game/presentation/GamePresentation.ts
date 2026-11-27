@@ -299,7 +299,11 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
             ? 1
             : facilityActivity(b.id),
       workerCount: Object.values(flow.assignments).filter(
-        (a) => a && a.building === (b.id === 0 ? null : b.id),
+        (a) =>
+          a &&
+          (b.id === 0
+            ? a.building === null || a.building === 0
+            : a.building === b.id),
       ).length,
       warning:
         b.status === "restoring" && !flow.builders.length
@@ -383,10 +387,17 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
             label: `${i + 1}번 칸 · ${FACILITIES[r.facility].name}`,
           }
         : { kind: "empty", slot: i, label: `${i + 1}번 칸 · 개척 가능 공간` };
+  // 쉘터는 지상 출입층 아래로 지하층이 늘어난다(위에서부터 넘긴다).
+  const floorLabel = (f: number) =>
+    home
+      ? f === 0
+        ? "지상 출입층"
+        : `B${f} · 지하 ${f}층`
+      : `${f + 1}F${f === 0 ? " · 출입층" : ""}`;
   const rows: LayoutRow[] = b.rooms.length
     ? [
         ...Array.from({ length: Math.ceil(b.rooms.length / ROOMS.base) }, (_, f) => ({
-          label: `${f + 1}F${f === 0 ? " · 출입층" : ""}`,
+          label: floorLabel(f),
           cells: [
             ...(f === 0 ? [{ kind: "entry" as RoomKind }] : []),
             ...b.rooms
@@ -397,7 +408,9 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         ...(main.level < complexMaxLevel(s, main)
           ? [
               {
-                label: `${b.level + 1}F · 증축 예정`,
+                label: home
+                  ? `B${b.level} · 굴착 예정`
+                  : `${b.level + 1}F · 증축 예정`,
                 cells: Array.from({ length: ROOMS.base }, () => ({
                   kind: "locked" as RoomKind,
                 })),
@@ -418,7 +431,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       ];
   const cells = rows.flatMap((r) => r.cells);
   const layout = createBuildingLayout(b.id, b.type, rows),
-    layoutKey = `${b.id}|${home ? "home" : cells.map((c) => `${c.kind}${c.slot ?? ""}`).join(",")}`,
+    layoutKey = `${b.id}|${cells.map((c) => `${c.kind}${c.slot ?? ""}`).join(",")}`,
     layoutRooms = layout.floors.flatMap((f) => f.rooms),
     roomIds = new Set(layoutRooms.map((r) => r.id)),
     entryId = layout.entryNode,
@@ -491,7 +504,13 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
           .join(" · "),
         task: flow.jobs[p.id] ?? p.task,
         area: assignment?.area ?? null,
-        roomId: home ? toRoom(kind).id : outpostRoom(),
+        // 쉘터: 칸에 배정됐거나 자기 생활실이 쉘터 칸이면 그 칸, 기초 작업·대기 중이면 해당 시설 칸(없으면 출입구).
+        roomId:
+          home &&
+          !(assignment?.building === b.id) &&
+          !(!assignment && ownRoom?.building === b.id)
+            ? toRoom(kind).id
+            : outpostRoom(),
         state: residentState(p, assignment),
         present: accessible && here,
         speed: p.injury > 0 ? 0.6 : 1,
@@ -575,8 +594,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
   };
   const rooms = layoutRooms
     .map((room) => {
-      const area = areaForKind[room.kind],
-        workers = residents
+      const workers = residents
           .filter(
             (p) =>
               p.present &&
@@ -584,92 +602,18 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
               (p.state === "working" || p.state === "repairing"),
           )
           .map((p) => p.id);
-      if (!home) return outpostRoom(room, workers);
-      let output = "",
-        active = false,
-        warning = "",
-        progress: number | null = null;
-      if (home && area && area !== "repair" && area !== "guard") {
-        const value = flow.production[area] - allOutput[area];
-        active = workers.length > 0;
-        output = `기초 ${resourceNames[area]} ${Math.max(0, value).toFixed(1)}/h`;
-      } else if (home && area === "guard") {
-        active = workers.length > 0;
-        output = "실제 쉘터 경계";
-      } else if (room.kind === "repair") {
-        active = b.status === "restoring";
-        progress = active ? b.progress : null;
-        warning = active && !workers.length ? "복구 인력 대기" : "";
-        output = active
-          ? `${b.project?.kind === "convert" ? "전환" : "복구"} ${Math.round(b.progress)}%`
-          : b.structure >= 99
-            ? "예비 구획 · 독립 시설/생산 없음"
-            : "미복구 공간 · 실제 작업 미진행";
-      } else if (
-        !home &&
-        b.facility &&
-        room.id === toRoom(kindForFacility[b.facility]).id
-      ) {
-        active =
-          b.status === "operating" &&
-          (b.facility === "housing" ||
-            (!!flow.facilities[b.id]?.workers.length &&
-              flow.facilities[b.id].efficiency > 0));
-        const info = flow.facilities[b.id];
-        output = info
-          ? Object.entries(info.output)
-              .filter(([, v]) => v > 0)
-              .map(
-                ([k, v]) =>
-                  `${resourceNames[k as keyof Stock]} ${v.toFixed(1)}/h`,
-              )
-              .join(" · ")
-          : "";
-        warning = info?.reason ?? "";
-      }
-      if (room.kind === "housing") {
-        active = home || (b.facility === "housing" && b.status === "operating");
-        output = home
-          ? "공동 생활 공간"
-          : active
-            ? "실제 주거 시설 · 공동체 수용력 반영"
-            : "미가동 생활 공간";
-      }
-      if (room.kind === "infirmary") {
-        active = residents.some((p) => p.present && p.state === "injured");
-        output = "회복 공간 · 의료 생산 없음";
-      }
-      if (room.kind === "stores") output = "공용 보관 공간 · 추가 생산 없음";
+      if (!home || room.kind !== "entry") return outpostRoom(room, workers);
+      // 쉘터 출입구: 칸 밖에서 하는 기초 작업(채집·정수·발전·경계) 현황
+      const base = (["food", "water", "power", "materials"] as const)
+        .map((k) => [k, Math.max(0, flow.production[k] - allOutput[k])] as const)
+        .filter(([, v]) => v > 0.005)
+        .map(([k, v]) => `${resourceNames[k]} ${v.toFixed(1)}/h`)
+        .join(" · ");
       return {
-        id: room.id,
-        kind: room.kind,
-        label:
-          room.kind === "repair" &&
-          b.structure >= 99 &&
-          b.status !== "restoring"
-            ? "예비 구획"
-            : room.label,
-        active: accessible && active,
-        workers,
-        output,
-        warning,
-        progress,
-        powerSupply: accessible ? supply(b.id) : 0,
-        activity: !active
-          ? 0
-          : home
-            ? workers.reduce(
-                (n, id) =>
-                  n + workerEfficiency(s.people.find((p) => p.id === id)!),
-                0,
-              ) / Math.max(1, workers.length)
-            : room.kind === "repair"
-              ? workers.length
-                ? 1
-                : 0
-              : facilityActivity(b.id),
-        restored: b.structure >= 99 && b.status !== "restoring",
-        slot: null,
+        ...outpostRoom(room, workers),
+        label: room.label,
+        active: accessible && workers.length > 0,
+        output: base ? `기초 작업 · ${base}` : "쉘터 출입구 · 기초 작업 대기",
       };
     });
   const towers: TowerPresentation[] = s.buildings

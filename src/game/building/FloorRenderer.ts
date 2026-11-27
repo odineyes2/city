@@ -27,7 +27,7 @@ export function drawFloors(layout: BuildingLayout) {
       0xb9c4a1,
     ),
   );
-  c.addChild(label("구조 단면 · 층별 독립 생산 없음", 780, 25, 12, 0x8fa18b));
+  c.addChild(label("구조 단면 · 칸마다 시설 개발", 780, 25, 12, 0x8fa18b));
   for (const floor of layout.floors) {
     rect(g, 170, floor.y - 6, 925, 6, 0x858b70);
     rect(g, 170, floor.y + 136, 925, 14, 0x737d63);

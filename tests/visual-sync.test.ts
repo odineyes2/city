@@ -20,10 +20,13 @@ describe("엔진과 공간 화면 동기화", () => {
       expect(person.area).toBe(flow.assignments[person.id]?.area ?? null);
     const ids = p.interior.rooms.flatMap((r) => r.workers);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(p.interior.rooms.find((r) => r.kind === "hydro")?.workers).toEqual(
-      p.interior.residents
-        .filter((r) => r.area === "food" && r.present)
-        .map((r) => r.id),
+    // 빈 쉘터: 칸 밖 기초 작업(식량 등)을 하는 주민은 출입구에서 일한다.
+    expect(p.interior.rooms.find((r) => r.kind === "entry")?.workers).toEqual(
+      expect.arrayContaining(
+        p.interior.residents
+          .filter((r) => r.area === "food" && r.present)
+          .map((r) => r.id),
+      ),
     );
   });
   it("복구자는 실제 현장에만 존재하고 완료·전환 상태와 출력은 엔진을 따른다", () => {

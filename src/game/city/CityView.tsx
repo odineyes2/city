@@ -493,7 +493,7 @@ export default function CityView({
             ? `${b.owner} · ${b.workerCount}명 배정`
             : "내부와 소유권을 아직 확인하지 못했습니다."}
         </p>
-        {b.owned && b.id !== 0 && b.roomsTotal > 0 && (
+        {b.owned && b.roomsTotal > 0 && (
           <div className="selection-stats">
             <b>{b.level}층</b>
             <span>{b.stage}</span>
@@ -592,7 +592,6 @@ export default function CityView({
           </ActionButton>
         )}
         {b.owned &&
-          b.id !== 0 &&
           complexMain(game, raw).status === "operating" &&
           (() => {
             const main = complexMain(game, raw),
@@ -607,7 +606,9 @@ export default function CityView({
                     act={act}
                     command={{ type: "expand", building: main.id }}
                   >
-                    {main.level + 1}단계 증축
+                    {main.id === 0
+                      ? `지하 ${main.level}층 굴착`
+                      : `${main.level + 1}단계 증축`}
                   </ActionButton>
                 )}
                 {room &&
@@ -630,7 +631,6 @@ export default function CityView({
             );
           })()}
         {b.owned &&
-          b.id !== 0 &&
           raw.rooms.some((r) => !r.facility && !r.build) && (
             <p className="selection-note">
               빈 칸 {raw.rooms.filter((r) => !r.facility && !r.build).length}

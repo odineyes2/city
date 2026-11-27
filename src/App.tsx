@@ -1179,7 +1179,7 @@ export default function App({
                   <h2>{b.status === "unknown" ? "미확인 구조물" : b.name}</h2>
                   <p className="building-description">
                     {b.id === 0
-                      ? "옛 지하 환승역을 고쳐 만든 우리의 첫 거점. 작은 재배실과 수동 정수·발전 설비가 가동 중입니다."
+                      ? "옛 지하 환승역을 고쳐 만든 우리의 첫 거점. 지상 출입층의 빈 칸부터 시설을 짓고, 증축해 지하로 넓혀 갑니다."
                       : b.status === "unknown"
                         ? "폐허 너머에 남은 구조물. 탐색으로 위험과 소유권을 확인할 수 있습니다."
                         : b.owner === "player"

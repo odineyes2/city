@@ -27,7 +27,13 @@ function CityBuilding({
   // 높이 = 층수. 포디움 단계까지만 동별로 오르고, 그 위는 단지 탑(CityMegaTower)이 맡는다.
   const [w, , d] = shapes[b.type] ?? [9, 8, 9],
     podium = b.complexSize > 1,
-    storeys = podium ? Math.min(b.level, GROWTH.podiumLevels) : b.level,
+    // 쉘터는 지하로 넓히므로 지상 높이는 그대로다.
+    storeys =
+      b.type === "shelter"
+        ? 1
+        : podium
+          ? Math.min(b.level, GROWTH.podiumLevels)
+          : b.level,
     baseH = FLOOR_H,
     extra = FLOOR_H * (storeys - 1),
     h = baseH + extra,

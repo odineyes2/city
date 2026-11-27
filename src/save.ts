@@ -237,7 +237,9 @@ export function decodeSave(raw: string): GameState {
   );
   valid(
     s.buildings[0].owner === "player" &&
-      s.buildings[0].status === "operating" &&
+      (s.buildings[0].status === "operating" ||
+        (s.buildings[0].status === "restoring" &&
+          s.buildings[0].project?.kind === "expand")) &&
       s.buildings[0].facility === "housing",
   );
   valid(
@@ -343,6 +345,11 @@ export function decodeSave(raw: string): GameState {
         p.assignment = null;
     });
   }
+  // 쉘터가 고정 내부(칸 없음)이던 저장: 지금 단계만큼 빈 칸을 준다. 기존 기초 작업은 그대로다.
+  const shelter = s.buildings[0];
+  if (shelter && Array.isArray(shelter.rooms) && integer(shelter.level, 1, 50))
+    while (shelter.rooms.length < roomSlots(shelter))
+      shelter.rooms.push({ facility: null, build: null });
   valid(
     text(s.campaignId, 100) &&
       s.campaignId.length > 0 &&
@@ -437,7 +444,6 @@ export function decodeSave(raw: string): GameState {
     valid(!b.facility || b.allowedFacilities.includes(b.facility));
     // 칸: 복구를 마친 우리 건물만 단계만큼의 칸을 가진다.
     const hasRooms =
-      b.id !== 0 &&
       b.owner === "player" &&
       (b.status === "operating" ||
         (b.status === "restoring" && b.project?.kind !== "restore"));

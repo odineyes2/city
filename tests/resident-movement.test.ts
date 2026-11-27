@@ -7,7 +7,19 @@ import {
   type Motion,
 } from "../src/game/building/ResidentMovement";
 import { residentPose } from "../src/game/building/ResidentAnimator";
-const layout = createBuildingLayout(0, "shelter"),
+// 5층짜리 건물(1층 출입구 + 층마다 2칸)
+const layout = createBuildingLayout(
+    0,
+    "shelter",
+    Array.from({ length: 5 }, (_, f) => ({
+      label: `${f}`,
+      cells: [
+        ...(f === 0 ? [{ kind: "entry" as const }] : []),
+        { kind: "empty" as const, slot: f * 2 },
+        { kind: "empty" as const, slot: f * 2 + 1 },
+      ],
+    })),
+  ),
   start = layout.nodes.find((n) => n.id === layout.entryNode)!,
   target = layout.floors[3].rooms[1].id;
 const initial = (): Motion => ({

@@ -22,7 +22,7 @@ import {
   roomQuote,
   roomsOf,
 } from "./buildings";
-import { GROWTH, PRIORITY_NAMES, RESOURCES, WORK_NAMES } from "./config";
+import { ECONOMY, GROWTH, PRIORITY_NAMES, RESOURCES, ROOMS, WORK_NAMES } from "./config";
 type Act = (command: Command) => void;
 const signed = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}`;
 export function ActionButton({
@@ -289,7 +289,7 @@ export function RoomControls({
   building: Building;
   act: Act;
 }) {
-  if (building.owner !== "player" || building.id === 0) return null;
+  if (building.owner !== "player") return null;
   if (building.status === "secured")
     return (
       <p className="action-help">
@@ -427,7 +427,7 @@ export function GrowthControls({
   building: Building;
   act: Act;
 }) {
-  if (building.owner !== "player" || building.id === 0) return null;
+  if (building.owner !== "player") return null;
   const main = complexMain(game, building),
     members = complexMembers(game, main),
     max = complexMaxLevel(game, main);
@@ -435,6 +435,36 @@ export function GrowthControls({
   if (main.status === "restoring" && main.project?.kind === "restore")
     return null;
   const neighbors = mergeNeighbors(game, main);
+  // 쉘터: 지하로 한 층씩 판다(병합 없음).
+  if (main.id === 0)
+    return (
+      <div className="growth-controls">
+        <div className="subheading">
+          <span>쉘터 굴착 · 지하 {main.level - 1}층까지</span>
+          <strong>
+            {main.level}
+            <small> / {max}단계</small>
+          </strong>
+        </div>
+        <p className="action-help">
+          지상 출입층 + 지하 {main.level - 1}층 · 칸 {main.rooms.length}개
+          <br />
+          칸 밖 기초 작업과 기본 수용 {ECONOMY.housing}명은 굴착과 상관없이
+          유지됩니다.
+        </p>
+        {main.level < max ? (
+          <ActionButton
+            game={game}
+            act={act}
+            command={{ type: "expand", building: 0 }}
+          >
+            지하 {main.level}층 굴착 · 빈 칸 +{ROOMS.base}
+          </ActionButton>
+        ) : (
+          <p className="action-help">가장 깊은 지하 {max - 1}층까지 팠습니다.</p>
+        )}
+      </div>
+    );
   return (
     <div className="growth-controls">
       <div className="subheading">

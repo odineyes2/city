@@ -71,13 +71,18 @@ describe("건물 증축", () => {
     expect(storageCapacity(s)).toBe(beforeStorage + GROWTH.storagePerLevel);
   });
 
-  it("종류별 최대 단계를 넘지 못하고 쉘터는 증축할 수 없다", () => {
+  it("종류별 최대 단계를 넘지 못하고 쉘터는 지하 4층(5단계)까지 판다", () => {
     let s = own(newGame(), [7], "workshop"); // 교역 시장: 최대 2단계
     setLevel(s, [7], 2);
     expect(dispatch(s, { type: "expand", building: 7 }).error).toMatch(
       /최대 2단계/,
     );
-    expect(dispatch(s, { type: "expand", building: 0 }).error).toBeTruthy();
+    expect(dispatch(s, { type: "expand", building: 0 }).error).toBeUndefined();
+    setLevel(s, [0], 5);
+    expect(s.buildings[0].rooms).toHaveLength(10);
+    expect(dispatch(s, { type: "expand", building: 0 }).error).toMatch(
+      /최대 5단계/,
+    );
     s.resources.materials = 0;
     s.buildings[7].level = 1;
     expect(actionInfo(s, { type: "expand", building: 7 }).allowed).toBe(false);

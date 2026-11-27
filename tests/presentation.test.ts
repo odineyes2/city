@@ -56,17 +56,23 @@ describe("시각화 투영", () => {
     expect(rebuilding.kind).toBe("repair");
     expect(rebuilding.output).toContain("정수 시설 재개발");
   });
-  it("대표 쉘터에 안정적인 5층·방·연결 경로를 생성한다", () => {
-    const a = createBuildingLayout(0, "shelter"),
-      b = createBuildingLayout(0, "shelter");
+  it("새 쉘터는 지상 출입층(출입구 + 빈 칸 2개)과 굴착 예정 지하층으로 시작한다", () => {
+    const a = presentGame(newGame()).interior.layout,
+      b = presentGame(newGame()).interior.layout;
     expect(a).toEqual(b);
-    expect(a.floors).toHaveLength(5);
+    expect(a.floors.map((f) => f.label)).toEqual([
+      "지상 출입층",
+      "B1 · 굴착 예정",
+    ]);
+    expect(a.floors[0].rooms.map((r) => r.kind)).toEqual([
+      "entry",
+      "empty",
+      "empty",
+    ]);
+    expect(a.floors[1].rooms.every((r) => r.kind === "locked")).toBe(true);
     const ids = new Set(a.nodes.map((n) => n.id));
     for (const n of a.nodes)
       for (const id of n.neighbors) expect(ids.has(id)).toBe(true);
-    expect(
-      new Set(a.floors.flatMap((f) => f.rooms.map((r) => r.kind))),
-    ).toContain("hydro");
   });
   it("주민 ID·작업·부상·사망·일시정지는 실제 상태에서 파생한다", () => {
     let s = dispatch(newGame(727, 1000), { type: "speed", speed: 1 }).state;
