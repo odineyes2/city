@@ -347,3 +347,149 @@
     font-size: 19px;
   }
 }
+
+/* ── 그리드(전략 지도) 보기 ── */
+.city-view.grid-mode .city-canvas {
+  visibility: hidden;
+}
+.city-view.grid-mode .district-caption {
+  display: none;
+}
+.city-grid {
+  position: absolute;
+  inset: 0;
+  background: #101612;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 96px 32px 96px;
+  gap: 12px;
+}
+.city-grid svg {
+  width: 100%;
+  max-width: 1180px;
+  flex: 1;
+  min-height: 0;
+}
+.grid-tile {
+  cursor: pointer;
+  outline: none;
+}
+.grid-tile:hover > rect:first-child,
+.grid-tile:focus-visible > rect:first-child {
+  stroke: #ecdc9c;
+  stroke-width: 3;
+}
+.grid-tile text {
+  font-family: "Noto Sans KR", sans-serif;
+  fill: #e5e5d8;
+  pointer-events: none;
+}
+.grid-num,
+.grid-floors {
+  font-family: "Barlow Condensed", sans-serif !important;
+  font-size: 15px;
+  fill: #c9cfb7 !important;
+  letter-spacing: 1px;
+}
+.grid-floors {
+  fill: #ecdc9c !important;
+  font-size: 17px;
+}
+.grid-name {
+  font-size: 17px;
+  font-weight: 500;
+}
+.grid-sub {
+  font-size: 12px;
+  fill: #b8c2a8 !important;
+}
+.grid-step {
+  font-size: 13px;
+  fill: #ecdc9c !important;
+  font-weight: 500;
+}
+.grid-room.built {
+  fill: #a9cf8f;
+}
+.grid-room.building {
+  fill: #c9b067;
+}
+.grid-room.empty {
+  fill: none;
+  stroke: #a9b48f;
+  stroke-width: 1.2;
+}
+.city-grid-legend {
+  list-style: none;
+  margin: 0;
+  padding: 7px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  font-size: 12px;
+  color: #b8c2a8;
+  background: #17271dcc;
+  border: 1px solid #58674b80;
+  border-radius: 5px;
+}
+.city-grid-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.city-grid-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+.city-grid-legend i.unknown {
+  background: repeating-linear-gradient(45deg, #1d2420 0 4px, #2c3830 4px 7px);
+  border: 1px solid #59654f;
+}
+.city-grid-legend i.next {
+  border: 2px dashed #c9b067;
+}
+.city-grid-legend i.room {
+  width: 10px;
+  height: 10px;
+  margin-left: 4px;
+}
+.city-grid-legend i.room.built {
+  background: #a9cf8f;
+}
+.city-grid-legend i.room.building {
+  background: #c9b067;
+}
+.city-grid-legend i.room.empty {
+  border: 1px solid #a9b48f;
+}
+.city-toolbar .grid-toggle {
+  width: auto;
+  display: flex;
+  gap: 5px;
+  padding: 0 9px;
+  font-size: 12px;
+  border-right: 1px solid #6c785760;
+  margin-right: 4px;
+}
+.city-toolbar .grid-toggle[aria-pressed="true"] {
+  color: #ecdc9c;
+}
+.city-toolbar button:disabled {
+  opacity: 0.3;
+}
+@media (max-width: 760px) {
+  .city-grid {
+    padding: 140px 8px 150px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1500px) {
+  /* 왼쪽 아래 선택 카드와 겹치지 않게 */
+  .city-grid {
+    padding-left: 340px;
+  }
+}

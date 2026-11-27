@@ -6,10 +6,10 @@ import type { Group } from "three";
 import { Glow } from "./CityGlow";
 import type { TowerPresentation } from "../presentation/GamePresentation";
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
-import { buildingHeight } from "./CityShapes";
+import { buildingHeight, FLOOR_H } from "./CityShapes";
 import { GROWTH } from "../../config";
 
-const LEVEL_HEIGHT = 6.4,
+const LEVEL_HEIGHT = FLOOR_H,
   TIER = 3;
 
 function CityMegaTower({

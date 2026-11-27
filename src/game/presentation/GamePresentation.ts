@@ -9,6 +9,7 @@ import type {
 } from "../../model";
 import { ECONOMY } from "../../config";
 import { economy, workerEfficiency } from "../../economy";
+import { defense } from "../../engine";
 import { FACILITIES, STATUS_NAMES } from "../../data";
 import {
   adjacent,
@@ -27,6 +28,7 @@ import {
   createBuildingLayout,
   type BuildingLayout,
   type LayoutCell,
+  type LayoutRow,
   type RoomKind,
   type RoomLayout,
 } from "../building/BuildingLayout";
@@ -52,8 +54,16 @@ export interface CityBuildingPresentation {
   workerCount: number;
   warning: string;
   accent: string;
-  /** 증축 단계(1부터) */
+  /** 증축 단계(1부터) = 층수 */
   level: number;
+  /** 블록 격자 좌표(열, 행) */
+  grid: [number, number];
+  /** 칸: 지은 칸 / 공사 중 칸 / 전체 칸 */
+  roomsBuilt: number;
+  roomsBuilding: number;
+  roomsTotal: number;
+  /** 확보 전 예상 방어력(발견한 건물만) */
+  danger: number | null;
   /** 성장 단계 이름(재건 건물 → 메가빌딩) */
   stage: string;
   /** 병합 별관이면 본관 id */
@@ -262,6 +272,12 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         ? "#98c1a1"
         : (s.factions.find((f) => f.id === b.owner)?.color ?? "#a2a08d"),
       level: b.level,
+      grid: [b.x, b.y] as [number, number],
+      roomsBuilt: b.rooms.filter((r) => r.facility && !r.build).length,
+      roomsBuilding: b.rooms.filter((r) => r.build).length,
+      roomsTotal: b.rooms.length,
+      danger:
+        b.status === "discovered" && !owned ? defense(b) : null,
       stage: growthStage(b.level),
       annexOf: b.annexOf,
       complexSize: complexMembers(s, b).length,
@@ -299,32 +315,56 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     home = b.id === 0,
     main = complexMain(s, b),
     work = currentProject(s);
-  // 복구를 마친 건물은 실제 칸(지은 칸·공사 칸·빈 칸) + 더 올릴 수 있으면 잠긴 칸 하나.
-  const cells: LayoutCell[] = b.rooms.length
+  // 층마다 2칸. 1층에는 출입구가 함께 있고, 더 올릴 수 있으면 맨 위에 잠긴 다음 층을 보여 준다.
+  const slotCell = (r: (typeof b.rooms)[number], i: number): LayoutCell =>
+    r.build
+      ? {
+          kind: "repair",
+          slot: i,
+          label: `${i + 1}번 칸 · ${FACILITIES[r.build.target].name} 공사`,
+        }
+      : r.facility
+        ? {
+            kind: kindForFacility[r.facility],
+            slot: i,
+            label: `${i + 1}번 칸 · ${FACILITIES[r.facility].name}`,
+          }
+        : { kind: "empty", slot: i, label: `${i + 1}번 칸 · 개척 가능 공간` };
+  const rows: LayoutRow[] = b.rooms.length
     ? [
-        ...b.rooms.map((r, i): LayoutCell =>
-          r.build
-            ? {
-                kind: "repair",
-                slot: i,
-                label: `${i + 1}번 칸 · ${FACILITIES[r.build.target].name} 공사`,
-              }
-            : r.facility
-              ? {
-                  kind: kindForFacility[r.facility],
-                  slot: i,
-                  label: `${i + 1}번 칸 · ${FACILITIES[r.facility].name}`,
-                }
-              : { kind: "empty", slot: i, label: `${i + 1}번 칸 · 개척 가능 공간` },
-        ),
+        ...Array.from({ length: Math.ceil(b.rooms.length / ROOMS.base) }, (_, f) => ({
+          label: `${f + 1}F${f === 0 ? " · 출입층" : ""}`,
+          cells: [
+            ...(f === 0 ? [{ kind: "entry" as RoomKind }] : []),
+            ...b.rooms
+              .slice(f * ROOMS.base, (f + 1) * ROOMS.base)
+              .map((r, k) => slotCell(r, f * ROOMS.base + k)),
+          ],
+        })),
         ...(main.level < complexMaxLevel(s, main)
-          ? [{ kind: "locked" as RoomKind }]
+          ? [
+              {
+                label: `${b.level + 1}F · 증축 예정`,
+                cells: Array.from({ length: ROOMS.base }, () => ({
+                  kind: "locked" as RoomKind,
+                })),
+              },
+            ]
           : []),
       ]
-    : Array.from({ length: Math.max(ROOMS.base, roomSlots(b)) }, () => ({
-        kind: "repair" as RoomKind,
-      }));
-  const layout = createBuildingLayout(b.id, b.type, cells),
+    : [
+        {
+          label: "1F · 미복구",
+          cells: [
+            { kind: "entry" as RoomKind },
+            ...Array.from({ length: Math.max(ROOMS.base, roomSlots(b)) }, () => ({
+              kind: "repair" as RoomKind,
+            })),
+          ],
+        },
+      ];
+  const cells = rows.flatMap((r) => r.cells);
+  const layout = createBuildingLayout(b.id, b.type, rows),
     layoutKey = `${b.id}|${home ? "home" : cells.map((c) => `${c.kind}${c.slot ?? ""}`).join(",")}`,
     layoutRooms = layout.floors.flatMap((f) => f.rooms),
     roomIds = new Set(layoutRooms.map((r) => r.id)),
@@ -450,7 +490,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     } else if (r) {
       output = "이 칸에 지을 시설을 고르세요";
     } else if (room.kind === "locked") {
-      output = "증축하면 이 층에 칸이 열립니다";
+      output = `증축하면 이 층에 칸 ${ROOMS.base}개가 열립니다`;
     } else if (room.kind === "repair") {
       active = b.status === "restoring";
       progress = active ? b.progress : null;

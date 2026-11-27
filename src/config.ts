@@ -90,10 +90,10 @@ export const GROWTH = {
   mergeOutputBonus: 0.1,
   mergeMaintenanceDiscount: 0.15,
 };
-// 건물 칸: 복구하면 빈 칸 2개, 증축 1단계마다 1칸. 칸마다 시설 하나·주민 1명.
+// 건물 칸: 층마다 2칸(1층 단독 건물 = 2칸, n층 = 2n칸). 칸마다 시설 하나·주민 1명.
 export const ROOMS = {
+  /** 한 층의 칸 수 */
   base: 2,
-  perLevel: 1,
   buildCost: 10,
   rebuildCost: 8,
   buildWork: 55,

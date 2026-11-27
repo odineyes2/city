@@ -16,6 +16,8 @@ export interface InteriorSession {
 }
 export interface ViewSession {
   cityCamera?: CityCameraState;
+  /** 도시 화면의 그리드(전략 지도) 보기 */
+  cityGrid?: boolean;
   interiors: Record<number, InteriorSession>;
 }
 export const createViewSession = (): ViewSession => ({ interiors: {} });

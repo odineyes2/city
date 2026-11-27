@@ -4,7 +4,7 @@ import CityLabel from "./CityLabel";
 import { Group } from "three";
 import type { CityBuildingPresentation } from "../presentation/GamePresentation";
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
-import { extraHeight, shapes } from "./CityShapes";
+import { FLOOR_H, shapes } from "./CityShapes";
 import { Glow } from "./CityGlow";
 import { GROWTH } from "../../config";
 function CityBuilding({
@@ -18,10 +18,12 @@ function CityBuilding({
   paused: boolean;
   onSelect: (id: number) => void;
 }) {
-  const [w, baseH, d] = shapes[b.type] ?? [9, 8, 9],
-    // 포디움 단계까지만 동별로 오르고, 그 위는 단지 탑(CityMegaTower)이 맡는다.
+  // 높이 = 층수. 포디움 단계까지만 동별로 오르고, 그 위는 단지 탑(CityMegaTower)이 맡는다.
+  const [w, , d] = shapes[b.type] ?? [9, 8, 9],
     podium = b.complexSize > 1,
-    extra = extraHeight(baseH, podium ? Math.min(b.level, GROWTH.podiumLevels) : b.level),
+    storeys = podium ? Math.min(b.level, GROWTH.podiumLevels) : b.level,
+    baseH = FLOOR_H,
+    extra = FLOOR_H * (storeys - 1),
     h = baseH + extra,
     building =
       b.projectKind === "merge" ||
@@ -45,7 +47,7 @@ function CityBuilding({
           : "#7c806d";
   const windows = useMemo(() => {
     const result: BoxItem[] = [];
-    const floors = Math.max(1, Math.floor(h / 3.2));
+    const floors = storeys;
     for (let floor = 0; floor < floors; floor++)
       for (let col = 0; col < Math.floor(w / 1.7); col++) {
         if (
@@ -64,7 +66,7 @@ function CityBuilding({
         result.push({
           position: [
             -w / 2 + 1.1 + col * 1.7,
-            1.35 + floor * 3.2,
+            1.35 + floor * FLOOR_H,
             d / 2 + 0.035,
           ],
           scale: [0.85, 1.3, 0.09],
@@ -74,7 +76,7 @@ function CityBuilding({
           result.push({
             position: [
               w / 2 + 0.035,
-              1.35 + floor * 3.2,
+              1.35 + floor * FLOOR_H,
               -d / 2 + 1.1 + col * 1.7,
             ],
             scale: [0.09, 1.3, 0.85],
@@ -93,8 +95,8 @@ function CityBuilding({
   );
   const floors = useMemo(
     () =>
-      Array.from({ length: Math.max(1, Math.floor(h / 3.2)) }, (_, i) => ({
-        position: [0, 0.7 + i * 3.2, 0] as [number, number, number],
+      Array.from({ length: storeys }, (_, i) => ({
+        position: [0, 0.7 + i * FLOOR_H, 0] as [number, number, number],
         scale: [w + 0.18, 0.16, d + 0.18] as [number, number, number],
         color: "#646b5a",
       })),
@@ -200,7 +202,7 @@ function CityBuilding({
       {building && b.projectKind === "expand" && (
         <Block
           at={[0, h + 1.6, 0]}
-          size={[w, 3.2, d]}
+          size={[w, FLOOR_H, d]}
           color="#c9b67e"
           opacity={0.32}
         />
@@ -343,10 +345,10 @@ function CityBuilding({
             size={[w * 0.34, h * 0.2, 1]}
             color="#454f43"
           />
-          {[1, 3, 5].map((i) => (
+          {[1, 3, 5].filter((i) => i < storeys).map((i) => (
             <Block
               key={i}
-              at={[w * 0.32, i * 3.2, d * 0.54]}
+              at={[w * 0.32, i * FLOOR_H, d * 0.54]}
               size={[w * 0.25, 0.3, 1.4]}
               color="#7b8069"
             />
@@ -644,7 +646,7 @@ function CityBuilding({
             height={
               h +
               (podium && b.annexOf === null
-                ? Math.max(0, b.level - GROWTH.podiumLevels) * 6.4
+                ? Math.max(0, b.level - GROWTH.podiumLevels) * FLOOR_H
                 : 0)
             }
           />

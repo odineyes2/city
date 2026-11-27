@@ -35,10 +35,9 @@ describe("시각화 투영", () => {
     expect(presentGame(s, 1).city[1].status).toBe("restoring");
     // 복구 중 내부: 미복구 구획만 있다.
     expect(presentGame(s, 1).interior.rooms.map((r) => r.kind)).toEqual([
-      "repair",
-      "repair",
       "entry",
-      "stores",
+      "repair",
+      "repair",
     ]);
     s = advance(s, 5);
     expect(presentGame(s, 1).city[1].active).toBe(true);

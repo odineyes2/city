@@ -91,8 +91,12 @@ describe("건물 칸", () => {
     s = run(s, { type: "expand", building: 1 });
     for (let i = 0; i < 40 && s.buildings[1].status === "restoring"; i++)
       s = advance(s);
-    expect(s.buildings[1].rooms).toHaveLength(3);
-    expect(s.buildings[1].rooms[2]).toEqual({ facility: null, build: null });
+    // 2층 = 4칸: 새 층의 두 칸은 비어 있다.
+    expect(s.buildings[1].rooms).toHaveLength(4);
+    expect(s.buildings[1].rooms.slice(2)).toEqual([
+      { facility: null, build: null },
+      { facility: null, build: null },
+    ]);
   });
 });
 
@@ -109,6 +113,7 @@ describe("칸 저장 이관과 검증", () => {
     expect(loaded.buildings[1].rooms.map((r) => r.facility)).toEqual([
       "farm",
       "farm",
+      null,
       null,
     ]);
     expect(loaded.people[1].assignment).toBeNull();
@@ -141,5 +146,40 @@ describe("칸 저장 이관과 검증", () => {
       building: 1,
       room: 0,
     });
+  });
+});
+
+describe("층", () => {
+  it("1층 단독 건물은 2칸, n층은 2n칸이고 내부도 실제 층으로 그린다", async () => {
+    const { presentGame } = await import("../src/game/presentation/GamePresentation");
+    const { roomSlots } = await import("../src/buildings");
+    const s = operate(newGame(), 3, ["housing", null]);
+    expect(roomSlots(s.buildings[3])).toBe(2);
+    s.buildings[3].level = 3;
+    expect(roomSlots(s.buildings[3])).toBe(6);
+    s.buildings[3].level = 1;
+    const floors = presentGame(s, 3).interior.layout.floors;
+    // 위층부터: 증축 예정 2층(잠긴 칸 2) → 1층(출입구 + 칸 2)
+    expect(floors.map((f) => f.label)).toEqual(["2F · 증축 예정", "1F · 출입층"]);
+    expect(floors[1].rooms.map((r) => r.kind)).toEqual(["entry", "housing", "empty"]);
+    expect(floors[0].rooms.map((r) => r.kind)).toEqual(["locked", "locked"]);
+  });
+
+  it("단계당 1칸 규칙으로 저장된 건물은 층당 2칸에 맞게 빈 칸을 채운다", () => {
+    const s = operate(newGame(), 1, ["farm", "farm"]);
+    s.buildings[1].level = 2;
+    // 이전 규칙: 2칸 + 단계당 1칸 = 3칸
+    s.buildings[1].rooms = [
+      { facility: "farm", build: null },
+      { facility: "farm", build: null },
+      { facility: "pump", build: null },
+    ];
+    const loaded = decodeSave(serialize(s, 1000));
+    expect(loaded.buildings[1].rooms.map((r) => r.facility)).toEqual([
+      "farm",
+      "farm",
+      "pump",
+      null,
+    ]);
   });
 });

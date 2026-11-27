@@ -248,6 +248,15 @@ export function decodeSave(raw: string): GameState {
     if (b.level === undefined) b.level = 1;
     if (b.annexOf === undefined) b.annexOf = null;
   }
+  // 층마다 2칸으로 바뀌기 전의 저장(2 + 단계당 1칸)은 모자란 칸을 빈 칸으로 채운다.
+  for (const b of s.buildings)
+    if (
+      Array.isArray(b.rooms) &&
+      integer(b.level, 2, 50) &&
+      b.rooms.length === 2 + (b.level - 1)
+    )
+      while (b.rooms.length < roomSlots(b))
+        b.rooms.push({ facility: null, build: null });
   // 칸 이전의 저장: 운영 중이던 시설 건물은 그 시설 2칸 + 증축 단계만큼 빈 칸.
   if (s.buildings.some((b) => b.rooms === undefined)) {
     for (const b of s.buildings) {

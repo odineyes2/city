@@ -268,9 +268,9 @@ export const maintenanceFactor = (s: GameState, b: Building) =>
   complexMembers(s, b).length > 1 ? 1 - GROWTH.mergeMaintenanceDiscount : 1;
 
 // ── 칸 ──────────────────────────────────────────────────
-/** 이 건물(동)이 가질 칸 수. 쉘터는 고정 내부라 칸이 없다. */
+/** 이 건물(동)이 가질 칸 수 = 층마다 2칸 × 층수(증축 단계). 쉘터는 고정 내부라 칸이 없다. */
 export const roomSlots = (b: Building) =>
-  b.id === 0 ? 0 : ROOMS.base + ROOMS.perLevel * (b.level - 1);
+  b.id === 0 ? 0 : ROOMS.base * b.level;
 export const emptyRoom = (): Room => ({ facility: null, build: null });
 /** 칸 수를 단계에 맞춰 늘린다(줄이지는 않는다). */
 export function fillRooms(b: Building) {

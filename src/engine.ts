@@ -330,7 +330,7 @@ export function advance(
         }
         const text =
           kind === "expand"
-            ? `${project.name} 증축 완료. ${project.level}단계 ${growthStage(project.level)} · 동마다 빈 칸 +${ROOMS.perLevel}.`
+            ? `${project.name} 증축 완료. ${project.level}단계 ${growthStage(project.level)} · ${project.level}층 · 동마다 빈 칸 +${ROOMS.base}.`
             : kind === "merge"
               ? `${project.name} 단지 병합 완료. ${s.buildings[done!.annex!].name}이(가) 연결동으로 이어져 ${complexMembers(s, project).length}동 단지가 되었습니다.`
               : kind === "convert"

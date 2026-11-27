@@ -1,6 +1,7 @@
 import {
   Component,
   useCallback,
+  useEffect,
   useState,
   useRef,
   type ReactNode,
@@ -19,10 +20,13 @@ import {
   ArrowRight,
   Building2,
   Settings2,
+  Grid3x3,
+  Box,
 } from "lucide-react";
 import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import CityScene from "./CityScene";
+import CityGridMap from "./CityGridMap";
 import type { CameraAction, CameraIntent } from "./CityCamera";
 import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
@@ -80,6 +84,32 @@ export default function CityView({
       serial: 0,
     });
   const gesture = useRef(new PointerGesture());
+  // 그리드 보기: 3D 장면은 멈추고 숨긴 채(카메라·자원 유지) 격자 지도를 위에 그린다.
+  const [grid, setGrid] = useState(() => session?.cityGrid ?? false);
+  const toggleGrid = useCallback(
+    () =>
+      setGrid((g) => {
+        if (session) session.cityGrid = !g;
+        return !g;
+      }),
+    [session],
+  );
+  useEffect(() => {
+    if (!active) return;
+    const key = (e: KeyboardEvent) => {
+      if (
+        (e.key === "g" || e.key === "G") &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !(e.target as HTMLElement)?.closest?.(
+          'input,textarea,select,[contenteditable="true"]',
+        )
+      )
+        toggleGrid();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [active, toggleGrid]);
   const report = useCallback((m: RenderMetrics) => setMetrics(m), []),
     b = presentation.city[selected] ?? presentation.city[0],
     raw = game.buildings[b.id];
@@ -97,7 +127,11 @@ export default function CityView({
     </div>
   );
   return (
-    <div className="city-view" data-testid="city-view" data-rendering={active}>
+    <div
+      className={`city-view ${grid ? "grid-mode" : ""}`}
+      data-testid="city-view"
+      data-rendering={active && !grid}
+    >
       {supported ? (
         <SceneBoundary fallback={fallback}>
           <div
@@ -149,7 +183,7 @@ export default function CityView({
             }}
           >
             <Canvas
-              frameloop={active ? "always" : "never"}
+              frameloop={active && !grid ? "always" : "never"}
               shadows="percentage"
               orthographic
               camera={cameraOptions}
@@ -171,6 +205,13 @@ export default function CityView({
       ) : (
         fallback
       )}
+      {grid && (
+        <CityGridMap
+          buildings={presentation.city}
+          selected={selected}
+          onSelect={onSelect}
+        />
+      )}
       <div className="district-caption">
         <span>THE CITY AFTER THE FALL</span>
         <h1>폐허 위에, 다시.</h1>
@@ -180,6 +221,16 @@ export default function CityView({
         </p>
       </div>
       <div className="city-toolbar" aria-label="도시 카메라 조작">
+        <button
+          className="grid-toggle"
+          aria-pressed={grid}
+          aria-label={grid ? "3D 도시 보기 (G)" : "그리드 보기 (G)"}
+          title={grid ? "3D 도시 보기 (G)" : "그리드 보기 (G)"}
+          onClick={toggleGrid}
+        >
+          {grid ? <Box size={17} /> : <Grid3x3 size={17} />}
+          <span>{grid ? "3D" : "그리드"}</span>
+        </button>
         {(
           [
             { id: "overview", label: "도시 전체 보기", icon: Expand },
@@ -198,6 +249,7 @@ export default function CityView({
             key={item.id}
             aria-label={item.label}
             title={item.label}
+            disabled={grid}
             onClick={() => camera(item.id)}
           >
             <item.icon size={17} />

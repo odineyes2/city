@@ -463,7 +463,7 @@ export function GrowthControls({
           {growthStage(main.level + 1) !== growthStage(main.level)
             ? ` → ${growthStage(main.level + 1)}`
             : ""}{" "}
-          · 동마다 빈 칸 +1
+          · 한 층(동마다 빈 칸 +2)
         </ActionButton>
       )}
       {main.level >= max && members.length < GROWTH.maxComplex && (

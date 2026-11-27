@@ -20,10 +20,8 @@ export const shapes: Record<string, [number, number, number]> = {
 
 export const shapeOf = (type: string): [number, number, number] =>
   shapes[type] ?? [9, 8, 9];
-/** 증축 1단계마다 높은 건물은 2개 층(6.4), 낮은 건물은 1개 층(3.2) */
-export const extraHeight = (baseH: number, level: number) =>
-  (level - 1) * (baseH >= 12 ? 6.4 : 3.2);
-export const buildingHeight = (type: string, level: number) => {
-  const h = shapeOf(type)[1];
-  return h + extraHeight(h, level);
-};
+/** 한 층의 높이. 모든 블록 건물은 1층에서 시작해 증축 단계만큼 층이 오른다. */
+export const FLOOR_H = 3.6;
+/** 바닥 면적은 건물 종류(shapes의 가로·깊이)를 따르고, 높이는 층수만 따른다. */
+export const buildingHeight = (_type: string, floors: number) =>
+  FLOOR_H * Math.max(1, floors);

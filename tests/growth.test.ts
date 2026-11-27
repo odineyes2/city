@@ -64,6 +64,7 @@ describe("건물 증축", () => {
       "farm",
       "farm",
       null,
+      null,
     ]);
     const after = economy(s).facilities[1];
     expect(after.efficiency).toBeGreaterThan(before.efficiency);
@@ -86,16 +87,17 @@ describe("건물 증축", () => {
     let s = own(newGame(), [3], "housing");
     const base = capacity(s);
     setLevel(s, [3], 3);
-    expect(s.buildings[3].rooms).toHaveLength(4);
+    expect(s.buildings[3].rooms).toHaveLength(6); // 3층 × 2칸
     expect(capacity(s)).toBe(base);
     s = develop(s, 3, "housing");
-    expect(capacity(s)).toBe(base * 2 - ECONOMY.housing);
+    // 2칸 → 6칸 주거: 늘어난 4칸만큼 수용 인원이 늘어난다.
+    expect(capacity(s)).toBe(base + 2 * (base - ECONOMY.housing));
     s = own(s, [1]);
     setLevel(s, [1], 3);
     s = develop(s, 1, "farm");
     s.people.forEach((p) => (p.role = "farmer"));
     s = run(s, { type: "priority", area: "food", priority: 2 });
-    expect(economy(s).facilities[1].workers).toHaveLength(4);
+    expect(economy(s).facilities[1].workers).toHaveLength(6);
   });
 });
 
@@ -165,10 +167,15 @@ describe("건물 병합", () => {
     s = finish(s, 1);
     expect([s.buildings[1].level, s.buildings[2].level]).toEqual([2, 2]);
     expect([s.buildings[1].rooms.length, s.buildings[2].rooms.length]).toEqual([
-      3, 3,
+      4, 4,
     ]);
     s = develop(s, 2, "workshop");
-    expect(s.buildings[2].rooms[2].facility).toBe("workshop");
+    expect(s.buildings[2].rooms.map((r) => r.facility)).toEqual([
+      "farm",
+      "farm",
+      "workshop",
+      "workshop",
+    ]);
     expect(s.buildings[2].facility).toBe("farm");
   });
 
