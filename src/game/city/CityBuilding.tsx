@@ -14,9 +14,12 @@ function CityBuilding({
   paused,
   onSelect,
   onContext,
+  showLabel = true,
 }: {
   building: CityBuildingPresentation;
   selected: boolean;
+  /** 그리드 보기에서는 칸 이름표가 있으니 3D 이름표를 숨긴다 */
+  showLabel?: boolean;
   paused: boolean;
   onSelect: (id: number) => void;
   onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
@@ -616,7 +619,7 @@ function CityBuilding({
               fog={false}
             />
           </mesh>
-          <CityLabel
+          {showLabel && <CityLabel
             name={b.name}
             detail={`${b.owner}${b.level > 1 ? ` · ${b.stage} ${b.level}단계` : ""}${b.complexSize > 1 ? ` · ${b.complexSize}동 단지` : ""} · ${b.statusName}${b.status === "restoring" ? ` ${Math.round(b.progress)}%` : b.warning ? " · !" : ""}`}
             height={
@@ -625,7 +628,7 @@ function CityBuilding({
                 ? Math.max(0, b.level - GROWTH.podiumLevels) * FLOOR_H
                 : 0)
             }
-          />
+          />}
         </>
       )}
     </group>
@@ -638,6 +641,7 @@ export default memo(
     a.paused === b.paused &&
     a.onSelect === b.onSelect &&
     a.onContext === b.onContext &&
+    a.showLabel === b.showLabel &&
     a.building.status === b.building.status &&
     a.building.owner === b.building.owner &&
     a.building.facility === b.building.facility &&

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { newGame } from "../src/engine";
+import { dispatch, newGame } from "../src/engine";
 import { presentGame } from "../src/game/presentation/GamePresentation";
 import CityGridLegend from "../src/game/city/CityGridLegend";
 import { GRID_COLORS, nextStep, tileLines, tileStyle } from "../src/game/city/gridInfo";
@@ -48,5 +48,36 @@ describe("그리드 보기", () => {
     expect(screen.getByText("교각 연맹")).toBeTruthy();
     expect(screen.queryByText("흰탑 자치령")).toBeNull();
     expect(screen.getByText("다음 개척지")).toBeTruthy();
+  });
+});
+
+import { problemKind } from "../src/game/city/gridInfo";
+
+describe("지도 문제 표시", () => {
+  it("경고 종류를 전력·인력·자재·대기로 나누고 우리 건물에만 붙인다", () => {
+    const s = operate(newGame(), 1, ["farm", "farm"]);
+    s.people.forEach((p) => (p.role = "guard")); // 농부가 없다 → 인력 부족
+    let city = presentGame(s).city;
+    expect(problemKind(city[1])).toBe("staff");
+    expect(problemKind(city[0])).toBeNull();
+    const dark = operate(newGame(), 1, ["farm", "farm"]);
+    dark.resources.power = 0;
+    dark.people.forEach((p) => (p.role = p.role === "engineer" ? "farmer" : p.role));
+    expect(problemKind(presentGame(dark).city[1])).toBe("power");
+    const broke = operate(newGame(), 1, ["farm", "farm"]);
+    broke.resources.materials = 0;
+    broke.people.forEach((p) => (p.role = "farmer"));
+    expect(problemKind(presentGame(broke).city[1])).toBe("material");
+    const waiting = operate(newGame(), 1, [null, null]);
+    waiting.buildings[1].rooms[0].build = { target: "farm", progress: 0, workRequired: 50, paidMaterials: 8 };
+    waiting.people.forEach((p) => (p.role = "guard"));
+    // 칸 공사 대기는 건물 경고가 아니다(복구 인력 대기는 건물 복구일 때만)
+    expect(problemKind(presentGame(waiting).city[1])).toBeNull();
+    // 건물 복구에 일할 사람이 없으면 "대기"
+    const stalled = dispatch(dispatch(newGame(), { type: "negotiate", building: 1 }).state, { type: "restore", building: 1 }).state;
+    stalled.people.forEach((p) => (p.role = "guard"));
+    expect(problemKind(presentGame(stalled).city[1])).toBe("crew");
+    city = presentGame(newGame()).city;
+    expect(city.filter((b) => problemKind(b))).toEqual([]);
   });
 });

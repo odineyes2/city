@@ -6,6 +6,7 @@ import CitySky from "./CitySky";
 import CityWeather from "./CityWeather";
 import CityAtmosphere, { cloudCover } from "./CityAtmosphere";
 import CityGridOverlay from "./CityGridOverlay";
+import CityMarkers from "./CityMarkers";
 import CityEventEffects, { type PlayingEvent } from "./CityEventEffects";
 import type { Weather } from "../../weather";
 const CLEAR: Weather = { kind: "clear", intensity: 0 };
@@ -101,6 +102,7 @@ export default function CityScene({
           key={b.id}
           building={b}
           selected={selected === b.id}
+          showLabel={!grid}
           paused={presentation.paused || !active}
           onSelect={onSelect}
           onContext={onContext}
@@ -116,6 +118,7 @@ export default function CityScene({
         />
       ))}
       <CityEventEffects events={events} buildings={presentation.city} />
+      <CityMarkers buildings={presentation.city} grid={grid} selected={selected} />
       {!grid && (
         <CityEffects
           buildings={presentation.city}

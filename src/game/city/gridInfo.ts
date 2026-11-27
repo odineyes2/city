@@ -71,3 +71,21 @@ export function tileLines(
       .join(" · "),
   ];
 }
+
+/** 건물 위 문제 표시의 종류(경고 문장에서 판정). 없으면 null */
+export type ProblemKind = "power" | "staff" | "material" | "crew";
+export function problemKind(b: CityBuildingPresentation): ProblemKind | null {
+  if (!b.owned || !b.warning) return null;
+  const w = b.warning;
+  if (w.startsWith("전력")) return "power";
+  if (w.startsWith("유지")) return "material";
+  if (w.startsWith("복구 인력")) return "crew";
+  if (w.startsWith("인력")) return "staff";
+  return null;
+}
+export const PROBLEM_STYLE: Record<ProblemKind, { label: string; color: string }> = {
+  power: { label: "전력", color: "#f2c14e" },
+  staff: { label: "인력", color: "#f08a4b" },
+  material: { label: "자재", color: "#e0644f" },
+  crew: { label: "대기", color: "#8fc1e0" },
+};
