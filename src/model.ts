@@ -20,6 +20,14 @@ export interface Project {
 }
 export type Role = "farmer" | "engineer" | "scavenger" | "guard";
 export type Gender = "female" | "male";
+export type TraitId = "diligent" | "handy" | "tough" | "cheerful" | "sharpshooter" | "glutton" | "timid";
+export type BackgroundId = "guard" | "engineer" | "farmer" | "merchant";
+/** 직접 고른(또는 뽑은) 외모: 피부·머리색은 목록 번호, 머리 모양은 이름 */
+export interface ResidentLookChoice {
+  skin: number;
+  hair: number;
+  style: "long" | "ponytail" | "bob" | "short" | "crop" | "swept";
+}
 export type Facility =
   | "farm"
   | "pump"
@@ -44,6 +52,7 @@ export interface Visitor {
   name: string;
   gender: Gender;
   role: Role;
+  trait: TraitId | null;
   skill: number;
   story: string;
   arrived: number;
@@ -54,6 +63,10 @@ export interface Person {
   name: string;
   gender: Gender;
   role: Role;
+  /** 특성(작은 장단점). 지도자·옛 주민은 null */
+  trait: TraitId | null;
+  /** 직접 고른 외모(없으면 아이디로 정해진 외모) */
+  look: ResidentLookChoice | null;
   skill: number;
   morale: number;
   health: number;
@@ -169,6 +182,10 @@ export interface GameState {
   logs: LogEntry[];
   nextLog: number;
   battles: Battle[];
+  /** 시작할 때 고른 맵 */
+  mapId: string;
+  /** 지도자 출신 배경 */
+  background: BackgroundId | null;
   /** 찾아와 합류 답을 기다리는 방문자 대기열(먼저 온 순서, 최대 VISIT.maxQueue) */
   visitors: Visitor[];
   lastSavedAt: number;

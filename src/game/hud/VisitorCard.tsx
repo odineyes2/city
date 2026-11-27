@@ -3,6 +3,7 @@
 // 답하지 않은 채 머무를 시간이 지나면 자연히 돌려보낸 것으로 처리된다.
 import type { Command, GameState } from "../../model";
 import { ROLE_NAMES } from "../../data";
+import { TRAITS } from "../../origins";
 import { LIFE } from "../../config";
 import { capacity, living } from "../../engine";
 import ResidentPortrait from "../building/ResidentPortrait";
@@ -42,6 +43,11 @@ export default function VisitorCard({
           </small>
         </h3>
         <p>{v.story}</p>
+        {v.trait && (
+          <p className={`resident-trait ${TRAITS[v.trait].good ? "good" : "bad"}`}>
+            특성 <b>{TRAITS[v.trait].name}</b> · {TRAITS[v.trait].description}
+          </p>
+        )}
         <div className="visitor-actions">
           <ActionButton game={game} act={act} command={{ type: "visitor", visitor: v.id, accept: true }} compact>
             합류시키기

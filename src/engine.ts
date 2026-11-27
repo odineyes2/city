@@ -5,6 +5,13 @@ import {
   VISITOR_NAMES,
   VISITOR_STORIES,
 } from "./data";
+import {
+  combatFactor,
+  giftBonus,
+  injuryFactor,
+  moraleBonus,
+  TRAIT_IDS,
+} from "./origins";
 import type {
   Building,
   Command,
@@ -109,6 +116,7 @@ function makeVisitor(s: GameState): Visitor {
     role,
     skill: Math.round((0.9 + random(s) * 0.5) * 10) / 10,
     story: stories[Math.floor(random(s) * stories.length)],
+    trait: TRAIT_IDS[Math.floor(random(s) * TRAIT_IDS.length)],
     arrived: s.hour,
     leaves: s.hour + VISIT.stay,
   };
@@ -154,6 +162,7 @@ export function combatPower(s: GameState) {
         n +
         (p.role === "guard" ? 15 : 9) *
           p.skill *
+          combatFactor(p, s.background) *
           (0.5 + p.morale / 200) *
           (p.health / 100),
       0,
@@ -167,7 +176,7 @@ export const defense = (b: Building) =>
 export function titleRequirements(s: GameState) {
   return [
     { label: "운영 건물 4곳", current: operating(s).length, target: 4 },
-    { label: "생존 주민 12명", current: living(s).length, target: 12 },
+    { label: "생존 주민 8명", current: living(s).length, target: 8 },
     { label: "안정도 60", current: stability(s), target: 60 },
   ];
 }
@@ -256,7 +265,8 @@ export function advance(
                   ? -LIFE.salvageMorale
                   : LIFE.moraleRecovery) +
             // 자기 생활실이 있으면 조금 더 회복한다
-            (roomIs(s, p.home, "home") ? LIFE.homeMorale : 0),
+            (roomIs(s, p.home, "home") ? LIFE.homeMorale : 0) +
+            (shortage ? 0 : moraleBonus(p)),
         ),
       );
       p.injury = Math.max(
@@ -264,8 +274,9 @@ export function advance(
         p.injury -
           (shortage
             ? LIFE.injuryRecoveryShortage
-            : LIFE.injuryRecovery +
-              operating(s).reduce((n, b) => n + b.effects.healing, 0)),
+            : (LIFE.injuryRecovery +
+                operating(s).reduce((n, b) => n + b.effects.healing, 0)) *
+              injuryFactor(p)),
       );
       p.health = Math.min(
         100,
@@ -534,6 +545,8 @@ function execute(source: GameState, command: Command): Result {
         name: v.name,
         gender: v.gender,
         role: v.role,
+        trait: v.trait,
+        look: null,
         skill: v.skill,
         morale: 70,
         health: 100,
@@ -659,8 +672,9 @@ function execute(source: GameState, command: Command): Result {
       if (s.resources[f.resource] < ACTIONS.gift)
         return fail("선호 자원 15가 필요합니다.");
       s.resources[f.resource] -= ACTIONS.gift;
-      f.relation = Math.min(100, f.relation + ACTIONS.giftRelation);
-      log(s, `${f.name}에 보급품 전달. 관계 +12.`, "diplomacy");
+      const gain = ACTIONS.giftRelation + giftBonus(s.background);
+      f.relation = Math.min(100, f.relation + gain);
+      log(s, `${f.name}에 보급품 전달. 관계 +${gain}.`, "diplomacy");
     }
     if (command.type === "trade") {
       if (f.relation < 0) return fail("관계 0 이상에서 교역할 수 있습니다.");
@@ -700,7 +714,7 @@ function execute(source: GameState, command: Command): Result {
     if (command.type === "claim") {
       if (s.title === "baron") return fail("이미 남작으로 인정받았습니다.");
       if (titleRequirements(s).some((r) => r.current < r.target))
-        return fail("운영 건물 4곳·주민 12명·안정도 60이 필요합니다.");
+        return fail("운영 건물 4곳·주민 8명·안정도 60이 필요합니다.");
       const required = requiredRelation(
         command.allegiance,
         command.tax,

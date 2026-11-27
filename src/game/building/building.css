@@ -504,3 +504,19 @@
     height: 100%;
   }
 }
+
+/* 특성·출신 한 줄(초록=장점, 주황=단점) */
+.resident-trait {
+  margin: 4px 0;
+  font-size: 12px;
+  color: #b9c6b4;
+}
+.resident-trait b {
+  font-weight: 700;
+}
+.resident-trait.good b {
+  color: #9fd38a;
+}
+.resident-trait.bad b {
+  color: #e7a46b;
+}

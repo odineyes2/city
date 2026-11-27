@@ -38,6 +38,7 @@ export default function ResidentRoster({
                   name={p.name}
                   gender={p.gender}
                   role={p.role}
+                  look={p.look}
                   morale={p.morale}
                   injured={state === "injured" || p.injury > 0}
                   size={34}

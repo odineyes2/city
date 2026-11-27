@@ -9,9 +9,10 @@ import {
 } from "./buildings";
 import { GROWTH } from "./config";
 import { genderFor } from "./data";
+import { BACKGROUNDS, MAPS, TRAITS } from "./origins";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
 import { offlineElapsed } from "./time";
-import type { Assignment, GameState, Resource, Stock } from "./model";
+import type { Assignment, GameState, ResidentLookChoice, Resource, Stock } from "./model";
 const roles = ["farmer", "engineer", "scavenger", "guard"],
   facilities = ["farm", "pump", "generator", "workshop", "housing", "barracks"],
   statuses = ["unknown", "discovered", "secured", "restoring", "operating"],
@@ -96,12 +97,31 @@ export function decodeSave(raw: string): GameState {
     if (p.gender === undefined) p.gender = genderFor(String(p.id), i);
     if (p.workplace === undefined) p.workplace = null;
     if (p.home === undefined) p.home = null;
+    if (p.trait === undefined) p.trait = null;
+    if (p.look === undefined) p.look = null;
   });
+  // 시작 화면 이전의 저장: 기본맵 1, 출신 배경 없음. 방문자 특성은 없음으로 둔다.
+  if (s.mapId === undefined) s.mapId = "basic-1";
+  if (s.background === undefined) s.background = null;
+  valid(s.mapId in MAPS && (s.background === null || s.background in BACKGROUNDS));
   // 방문자 한 명(visitor)만 받던 저장은 대기열(visitors)로 옮긴다.
   const legacy = s as GameState & { visitor?: GameState["visitors"][number] | null };
   if (s.visitors === undefined)
     s.visitors = legacy.visitor ? [legacy.visitor] : [];
   delete legacy.visitor;
+  if (Array.isArray(s.visitors))
+    s.visitors.forEach((v) => {
+      if (v && typeof v === "object" && v.trait === undefined) v.trait = null;
+    });
+  const traitOk = (t: unknown) => t === null || (typeof t === "string" && t in TRAITS);
+  const lookOk = (l: unknown) =>
+    l === null ||
+    (!!l &&
+      typeof l === "object" &&
+      integer((l as ResidentLookChoice).skin, 0, 3) &&
+      integer((l as ResidentLookChoice).hair, 0, 4) &&
+      ["long", "ponytail", "bob", "short", "crop", "swept"].includes((l as ResidentLookChoice).style));
+  valid(s.people.every((p) => traitOk(p.trait) && lookOk(p.look)));
   const roomRef = (r: unknown) =>
     r === null ||
     (!!r &&
@@ -124,6 +144,7 @@ export function decodeSave(raw: string): GameState {
           (v.gender === "female" || v.gender === "male") &&
           roles.includes(v.role) &&
           num(v.skill, 0.1, 10) &&
+          traitOk(v.trait) &&
           text(v.story, 500) &&
           num(v.arrived, 0, 1e9) &&
           num(v.leaves, 0, 1e9),

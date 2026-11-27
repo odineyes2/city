@@ -45,6 +45,7 @@ export default function GameShell({
   onManageBuilding,
   onOpenGuide,
   onDismissDialog,
+  onExit,
   notice,
   saveError,
   children,
@@ -57,6 +58,7 @@ export default function GameShell({
   onManageBuilding?: () => void;
   onOpenGuide?: () => void;
   onDismissDialog?: () => boolean;
+  onExit?: () => void;
   notice: string;
   saveError: boolean;
   children: ReactNode;
@@ -159,6 +161,7 @@ export default function GameShell({
           step={step}
           feedback={presentation.feedback}
           onOpenResident={setProfile}
+          onExit={onExit}
         />
         {profile && game.people.some((p) => p.id === profile && p.alive) && (
           // 현황판 명단에서 고른 주민의 프로필 카드(건물 내부 정보 칸과 같은 카드)

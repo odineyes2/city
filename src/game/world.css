@@ -760,3 +760,24 @@
   align-items: flex-end;
   text-align: right;
 }
+/* 시작 화면으로 나가기 */
+.world-exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 3px 9px;
+  font: 600 11px "Noto Sans KR", sans-serif;
+  letter-spacing: 0;
+  color: #c9d1c1;
+  background: #0f1712c4;
+  border: 1px solid #ffffff2a;
+  border-radius: 999px;
+  cursor: pointer;
+  pointer-events: auto;
+  text-shadow: none;
+}
+.world-exit:hover {
+  color: #f0dc98;
+  border-color: #e0c47188;
+}

@@ -1,6 +1,6 @@
 // 주민 초상화(SVG): 건물 안 인물과 같은 외모 규칙(피부·머리색·머리 모양)에
 // 역할 복장(경비 철모·기술자 모자·농부 두건·수색 고글)과 상태 표정(사기·부상)을 더한다.
-import type { Gender, Role } from "../../model";
+import type { Gender, ResidentLookChoice, Role } from "../../model";
 import { css, residentLook, seedOf } from "./residentLook";
 
 export const BACKDROP: Record<Role, [string, string]> = {
@@ -24,6 +24,7 @@ export default function ResidentPortrait({
   injured,
   size = 96,
   bare = false,
+  look: choice = null,
 }: {
   id: string;
   name: string;
@@ -34,8 +35,10 @@ export default function ResidentPortrait({
   size?: number;
   /** 배경 사각형 없이(카드 위쪽 배경 위에 얹을 때) */
   bare?: boolean;
+  /** 직접 고른 외모 */
+  look?: ResidentLookChoice | null;
 }) {
-  const look = residentLook(id, gender, role),
+  const look = residentLook(id, gender, role, choice),
     seed = seedOf(id),
     skin = css(look.skin),
     hair = css(look.hair),

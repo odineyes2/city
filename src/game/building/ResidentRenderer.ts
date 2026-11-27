@@ -52,7 +52,7 @@ export class ResidentRenderer {
     };
     this.container.addChild(this.selection, this.body);
     // 외모(피부·머리·옷)는 초상화와 같은 규칙으로 아이디·성별에서 정한다.
-    const look = residentLook(person.id, person.gender, person.role),
+    const look = residentLook(person.id, person.gender, person.role, person.look),
       skin = look.skin,
       shirt = look.shirt,
       female = person.gender === "female",

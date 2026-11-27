@@ -1,4 +1,5 @@
-import type { Facility, GameState, Gender, Resource, Role } from "./model";
+import type { BackgroundId, Facility, GameState, Gender, Resource, ResidentLookChoice, Role } from "./model";
+import { DEFAULT_MAP, type FollowerDraft, type MapId } from "./origins";
 /** 처음 주민 10명의 성별(p0–p9 순서). 바꾸려면 이 목록만 고친다. */
 export const STARTING_GENDERS: Gender[] = [
   "female", // 윤서
@@ -118,6 +119,64 @@ export const STATUS_NAMES = {
   restoring: "복구 중",
   operating: "운영 중",
 };
+export interface LeaderProfile {
+  name: string;
+  gender: Gender;
+  role: Role;
+  look: ResidentLookChoice;
+  background: BackgroundId;
+}
+/** 시작 화면에서 고른 내용으로 새 게임: 지도자 1명 + 부하 2명 */
+export function createCampaign(options: {
+  leader: LeaderProfile;
+  followers: FollowerDraft[];
+  mapId?: MapId;
+  seed?: number;
+  now?: number;
+  campaignId?: string;
+}): GameState {
+  const now = options.now ?? Date.now(),
+    seed = options.seed ?? Math.floor(Math.random() * 2 ** 31),
+    g = newGame(seed, now, options.campaignId ?? `city-${seed}-${now}`),
+    base = g.people[0],
+    l = options.leader;
+  g.people = [
+    {
+      ...base,
+      id: "p0",
+      name: l.name.trim().slice(0, 12) || "지도자",
+      gender: l.gender,
+      role: l.role,
+      skill: 1.2,
+      trait: null,
+      look: { ...l.look },
+    },
+    ...options.followers.slice(0, 2).map((f, i) => ({
+      ...base,
+      id: `p${i + 1}`,
+      name: f.name,
+      gender: f.gender,
+      role: f.role,
+      skill: f.skill,
+      trait: f.trait,
+      look: { ...f.look },
+    })),
+  ];
+  g.mapId = options.mapId ?? DEFAULT_MAP;
+  g.background = l.background;
+  g.successor = g.people[1]?.id ?? null;
+  g.partySize = 2;
+  g.logs = [
+    {
+      id: 0,
+      hour: 0,
+      category: "system",
+      text: `${g.people[0].name}와(과) 부하 ${g.people.length - 1}명이 하부 환승역에 자리를 잡았습니다. 사람을 모으고, 이곳을 우리의 도시로 만드세요.`,
+      important: false,
+    },
+  ];
+  return g;
+}
 export function newGame(
   seed = 727,
   now = Date.now(),
@@ -185,6 +244,8 @@ export function newGame(
       name,
       gender: STARTING_GENDERS[i],
       role: roles[i],
+      trait: null,
+      look: null,
       skill: 1 + (i % 3) * 0.2,
       morale: 78,
       health: 100,
@@ -277,6 +338,8 @@ export function newGame(
     ],
     nextLog: 1,
     battles: [],
+    mapId: "basic-1",
+    background: null,
     visitors: [],
     lastSavedAt: now,
     offlineSummary: null,

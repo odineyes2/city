@@ -62,7 +62,8 @@ import type {
 } from "./model";
 import { TIME } from "./config";
 import { onlineElapsed } from "./time";
-import { AUTO, MANUAL, resumeGame, saveGame } from "./storage";
+import { fetchSave, openSave, putSave } from "./account";
+import { deserialize } from "./save";
 import {
   ActionButton,
   BuildingReport,
@@ -88,38 +89,6 @@ const facilityIcons: Record<Facility, LucideIcon> = {
   barracks: Shield,
 };
 const time = formatClock;
-const freshGame = () => newGame(727, Date.now(), `city-${crypto.randomUUID()}`);
-function initial(): { game: GameState; notice: string; recovery: boolean } {
-  let failed = false;
-  try {
-    for (const slot of [AUTO, MANUAL]) {
-      const raw = localStorage.getItem(slot);
-      if (!raw) continue;
-      try {
-        return {
-          game: resumeGame(raw, localStorage),
-          notice: failed
-            ? "자동 저장을 읽지 못해 수동 저장으로 복구했습니다. 원본은 복구 슬롯에 보관했습니다."
-            : "",
-          recovery: false,
-        };
-      } catch {
-        failed = true;
-        const backup = slot + "-recovery";
-        if (!localStorage.getItem(backup)) localStorage.setItem(backup, raw);
-      }
-    }
-  } catch {
-    failed = true;
-  }
-  return {
-    game: freshGame(),
-    notice: failed
-      ? "저장을 읽거나 보존하지 못했습니다. 원본을 덮어쓰지 않도록 자동 저장을 중단했습니다. 파일 가져오기 또는 새 게임을 선택하세요."
-      : "",
-    recovery: failed,
-  };
-}
 function Meter({
   value,
   max = 100,
@@ -358,17 +327,23 @@ function CityMap({
   );
 }
 
-export default function App() {
-  const [boot] = useState(initial);
-  const [game, setGame] = useState(boot.game);
-  const [notice, setNotice] = useState(boot.notice);
+export default function App({
+  start,
+  onExit,
+}: {
+  /** 시작 화면에서 고르거나 불러온 게임 */
+  start: GameState;
+  /** 멈추고 저장한 뒤 시작 화면으로 */
+  onExit: (game: GameState) => void;
+}) {
+  const [game, setGame] = useState(start);
+  const [notice, setNotice] = useState("");
   const [selectedId, setSelected] = useState(0);
   const selected=game.buildings.some(b=>b.id===selectedId)?selectedId:game.buildings[0].id;
   const [tab, setTab] = useState<"map" | "shelter" | "people" | "diplomacy">(
     "map",
   );
   const speed = game.clock.speed;
-  const [suspendAuto, setSuspendAuto] = useState(boot.recovery);
   const [help, setHelp] = useState(false);
   const [reset, setReset] = useState(false);
   const [terms, setTerms] = useState({
@@ -377,7 +352,7 @@ export default function App() {
     military: false,
   });
   const [logFilter, setLogFilter] = useState("all");
-  const [saveError, setSaveError] = useState(boot.recovery);
+  const [saveError, setSaveError] = useState(false);
   const [lastSave, setLastSave] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const gameRef = useRef(game);
@@ -399,29 +374,51 @@ export default function App() {
     }, TIME.pollMs);
     return () => clearInterval(timer);
   }, []);
+  // 계정 저장: 주기적으로·행동 뒤 잠깐 모아서·창을 닫을 때 서버에 쓴다.
+  const persist = (state: GameState, keepalive = false) =>
+    putSave(state, keepalive).then(
+      () => setSaveError(false),
+      () => setSaveError(true),
+    );
+  const pending = useRef(0);
+  const persistSoon = () => {
+    window.clearTimeout(pending.current);
+    pending.current = window.setTimeout(() => void persist(gameRef.current), 1200);
+  };
   useEffect(() => {
-    const saveAuto = () => {
-      if (suspendAuto) return;
-      try {
-        saveGame(AUTO, gameRef.current, localStorage);
-        setSaveError(false);
-      } catch {
-        setSaveError(true);
-      }
-    };
-    saveAuto();
-    const timer = window.setInterval(saveAuto, TIME.autoSaveMs);
+    void persist(gameRef.current);
+    const timer = window.setInterval(() => void persist(gameRef.current), TIME.autoSaveMs);
+    const leave = () => void persist(gameRef.current, true);
     const visibility = () => {
-      if (document.visibilityState === "hidden") saveAuto();
+      if (document.visibilityState === "hidden") leave();
     };
-    window.addEventListener("pagehide", saveAuto);
+    window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", visibility);
     return () => {
       clearInterval(timer);
-      window.removeEventListener("pagehide", saveAuto);
+      window.clearTimeout(pending.current);
+      window.removeEventListener("pagehide", leave);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [suspendAuto]);
+  }, []);
+  const [exiting, setExiting] = useState(false);
+  const exitToTitle = async () => {
+    if (exiting) return;
+    setExiting(true);
+    window.clearTimeout(pending.current);
+    // 게임을 멈춘 상태로 저장한다
+    const paused = dispatch(gameRef.current, { type: "speed", speed: 0, id: crypto.randomUUID() });
+    const state = paused.error ? gameRef.current : paused.state;
+    publish(state);
+    try {
+      await putSave(state);
+      onExit(state);
+    } catch {
+      setExiting(false);
+      setSaveError(true);
+      setNotice("저장하지 못해 시작 화면으로 나가지 않았습니다. 잠시 뒤 다시 시도하거나 파일로 내보내세요.");
+    }
+  };
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(""), 6500);
@@ -442,13 +439,7 @@ export default function App() {
     if (result.error) setNotice(result.error);
     else {
       publish(result.state);
-      if (!suspendAuto)
-        try {
-          saveGame(AUTO, result.state, localStorage);
-          setSaveError(false);
-        } catch {
-          setSaveError(true);
-        }
+      persistSoon();
     }
   };
   const people = living(game),
@@ -461,32 +452,27 @@ export default function App() {
     ? "교섭할 준비가 되었습니다"
     : "첫 작위까지, 한 걸음씩";
   const save = () => {
-    try {
-      saveGame(MANUAL, gameRef.current, localStorage);
-      setSuspendAuto(false);
-      setSaveError(false);
-      setLastSave(time(game.hour));
-      setNotice("수동 저장을 완료했습니다.");
-    } catch {
-      setSaveError(true);
-      setNotice("브라우저 저장 공간에 접근할 수 없습니다. 파일로 내보내세요.");
-    }
+    void putSave(gameRef.current).then(
+      () => {
+        setSaveError(false);
+        setLastSave(time(gameRef.current.hour));
+        setNotice("계정에 저장했습니다.");
+      },
+      () => {
+        setSaveError(true);
+        setNotice("서버에 저장하지 못했습니다. 파일로 내보내세요.");
+      },
+    );
   };
   const load = () => {
-    try {
-      const raw = localStorage.getItem(MANUAL) || localStorage.getItem(AUTO);
-      if (!raw) {
-        setNotice("저장된 게임이 없습니다.");
-        return;
-      }
-      publish(resumeGame(raw, localStorage));
-      setSuspendAuto(false);
-      setNotice("저장한 공동체를 불러왔습니다.");
-    } catch {
-      setNotice(
-        "저장을 불러오지 못했습니다. 지원되는 v1/v2 저장 파일을 확인하세요.",
-      );
-    }
+    void fetchSave().then(
+      (raw) => {
+        if (!raw) return setNotice("저장된 게임이 없습니다.");
+        publish(openSave(raw));
+        setNotice("계정에 저장한 공동체를 불러왔습니다.");
+      },
+      () => setNotice("저장을 불러오지 못했습니다."),
+    );
   };
   const exportSave = () => {
     const url = URL.createObjectURL(
@@ -507,6 +493,7 @@ export default function App() {
       onSelect={setSelected}
       onManageBuilding={() => setTab("map")}
       onOpenGuide={() => setHelp(true)}
+      onExit={() => void exitToTitle()}
       onDismissDialog={() => {if(help){setHelp(false);return true;}if(reset){setReset(false);return true;}return false;}}
       notice={notice}
       saveError={saveError}
@@ -627,8 +614,8 @@ export default function App() {
             {saveError
               ? "저장 불가 · 파일 내보내기 권장"
               : lastSave
-                ? `수동 저장 ${lastSave}`
-                : "변경 사항 자동 저장"}
+                ? `계정 저장 ${lastSave}`
+                : "계정에 자동 저장"}
           </span>
         </div>
       </aside>
@@ -1468,8 +1455,8 @@ export default function App() {
           if (!file) return;
           try {
             if (file.size > 2_000_000) throw new Error();
-            publish(resumeGame(await file.text(), localStorage));
-            setSuspendAuto(false);
+            publish(deserialize(await file.text()));
+            persistSoon();
             setNotice("저장 파일을 가져왔습니다.");
           } catch {
             setNotice(
@@ -1531,12 +1518,12 @@ export default function App() {
                   </li>
                   <li>
                     <b>귀족에게 인정을 요청하세요.</b> 운영 건물 4곳·주민
-                    12명·안정도 60을 갖추고, 보급 전달과 영토 인정으로 관계를
+                    8명·안정도 60을 갖추고, 보급 전달과 영토 인정으로 관계를
                     높입니다. 의무 없는 독립 남작도 가능합니다.
                   </li>
                 </ol>
                 <p className="muted">
-                  자동 저장과 수동 저장은 별도입니다. 일시정지 종료 시에는 부재
+                  진행은 계정(서버)에 자동 저장됩니다. 일시정지 종료 시에는 부재
                   진행이 없습니다. 진행 중 종료 시 현실 5분당 게임 1시간, 최대
                   12시간 진행하며 사망과 계약 정산을 유예합니다. 자동 전투에는
                   부상과 사망 위험이 있습니다.
@@ -1552,8 +1539,8 @@ export default function App() {
               <>
                 <h2>새로운 공동체를 시작할까요?</h2>
                 <p>
-                  자동 저장을 새 게임으로 대체합니다. 수동 저장은 유지됩니다.
-                  현재 진행은 먼저 파일로 내보낼 수 있습니다.
+                  지금 진행을 저장하고 시작 화면으로 돌아갑니다. 거기서 새 게임을
+                  시작하면 이 기록을 덮어씁니다. 먼저 파일로 내보낼 수 있습니다.
                 </p>
                 <div className="modal-actions">
                   <button onClick={exportSave}>파일 내보내기</button>
@@ -1561,20 +1548,11 @@ export default function App() {
                   <button
                     className="primary-button"
                     onClick={() => {
-                      publish(freshGame());
-                      setSuspendAuto(false);
-                      setSelected(0);
-
-                      setTab("map");
-                      setTerms({
-                        allegiance: false,
-                        tax: false,
-                        military: false,
-                      });
                       setReset(false);
+                      void exitToTitle();
                     }}
                   >
-                    새 게임 시작
+                    시작 화면으로
                   </button>
                 </div>
               </>
@@ -1592,10 +1570,7 @@ export default function App() {
                   <button
                     className="primary-button"
                     onClick={() => {
-                      publish(freshGame());
-                      setSuspendAuto(false);
-                      setSelected(0);
-                      setTab("map");
+                      void exitToTitle();
                     }}
                   >
                     새로운 여정

@@ -1,5 +1,6 @@
 // 저장/경제를 쓰지 않는 읽기 전용 투영. 렌더러에는 게임 명령이나 가변 GameState를 주지 않는다.
 import type {
+  ResidentLookChoice,
   BuildingStatus,
   Facility,
   GameState,
@@ -94,6 +95,7 @@ export interface ResidentPresentation {
   name: string;
   gender: Gender;
   role: Role;
+  look: ResidentLookChoice | null;
   morale: number;
   skill: number;
   health: number;
@@ -474,6 +476,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         name: p.name,
         gender: p.gender,
         role: p.role,
+        look: p.look,
         morale: p.morale,
         skill: p.skill,
         health: p.health,

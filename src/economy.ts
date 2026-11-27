@@ -1,5 +1,6 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { FACILITIES } from "./data";
+import { foodFactor, outputFactor, repairFactor } from "./origins";
 import { clockHour, lightingFactor } from "./daytime";
 import {
   ECONOMY,
@@ -271,7 +272,7 @@ export function economy(s: GameState): EconomyFlow {
     jobs[p.id] = workerEfficiency(p) > 0 ? "수요 없음 · 대기" : "의무실 회복";
   }
   demand.food =
-    alive.length *
+    alive.reduce((n, p) => n + foodFactor(p), 0) *
     ECONOMY.consumption.food *
     (s.policy === "ration" ? ECONOMY.rationMultiplier : 1);
   demand.water = alive.length * ECONOMY.consumption.water;
@@ -330,6 +331,7 @@ export function economy(s: GameState): EconomyFlow {
       const output =
         f.amount *
         worker.skill *
+        outputFactor(worker, f.resource === "food", s.background) *
         health *
         fit *
         growth *
@@ -433,7 +435,8 @@ export function economy(s: GameState): EconomyFlow {
     powerDemand: demand.power,
     powerUsed: consumption.power,
     repairWork: builders.reduce(
-      (n, p) => n + p.skill * workerEfficiency(p) * WORK.repairPerSkill,
+      (n, p) =>
+        n + p.skill * workerEfficiency(p) * repairFactor(p, s.background) * WORK.repairPerSkill,
       0,
     ),
     shortageHours,

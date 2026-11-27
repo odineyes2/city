@@ -6,7 +6,7 @@ import { RESOURCES } from "../../config";
 import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
 import ResidentRoster from "./ResidentRoster";
-import { Pause, Play, SkipForward } from "lucide-react";
+import { LogOut, Pause, Play, SkipForward } from "lucide-react";
 import type { GamePresentation } from "../presentation/GamePresentation";
 export default function GameHUD({
   game,
@@ -14,6 +14,7 @@ export default function GameHUD({
   step,
   feedback,
   onOpenResident,
+  onExit,
 }: {
   game: GameState;
   act: (c: Command) => void;
@@ -21,6 +22,8 @@ export default function GameHUD({
   feedback?: GamePresentation["feedback"];
   /** 명단에서 주민을 고르면 프로필 카드를 연다 */
   onOpenResident?: (id: string) => void;
+  /** 게임을 멈추고 저장한 뒤 시작 화면으로 */
+  onExit?: () => void;
 }) {
   const [roster, setRoster] = useState(false);
   return (
@@ -28,6 +31,11 @@ export default function GameHUD({
       <div className="world-brand">
         ASHEN <b>CITY</b>
         <small>DAWN DISTRICT / SECTOR 07</small>
+        {onExit && (
+          <button className="world-exit" onClick={onExit} title="멈추고 저장한 뒤 시작 화면으로">
+            <LogOut size={12} /> 시작 화면으로
+          </button>
+        )}
       </div>
       <div className="world-stock">
         {RESOURCES.map((key) => (
