@@ -6,6 +6,7 @@ import {
   InstancedMesh,
   Mesh,
   Object3D,
+  SRGBColorSpace,
   Vector3,
 } from "three";
 import { noise, type BoxItem } from "./CityGeometry";
@@ -26,6 +27,12 @@ const fadeUniforms = {
   uFadeNear: { value: FADE_NEAR },
   uFadeFar: { value: FADE_FAR },
 };
+// 시간대에 따라 바뀌는 연무 색(sRGB 0–1). CitySky가 매 프레임 갱신한다.
+const smogTint = new Color(HAZE);
+export function setHaze(r: number, g: number, b: number) {
+  fadeUniforms.uFadeColor.value.set(r, g, b);
+  smogTint.setRGB(r, g, b, SRGBColorSpace);
+}
 
 type CompilingShader = {
   uniforms: Record<string, { value: unknown }>;
@@ -290,6 +297,10 @@ function Smog({ paused }: { paused: boolean }) {
   const meshes = useRef<(Mesh | null)[]>([]);
   useEffect(() => () => textures.forEach((t) => t.dispose()), [textures]);
   useFrame((_, delta) => {
+    meshes.current.forEach((m) => {
+      const material = m?.material as { color?: Color } | undefined;
+      material?.color?.copy(smogTint);
+    });
     if (paused) return;
     const step = Math.min(delta, 0.1);
     SMOG_LAYERS.forEach((layer, i) => {

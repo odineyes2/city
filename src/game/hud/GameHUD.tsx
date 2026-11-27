@@ -1,4 +1,5 @@
 import type { Command, GameState, Speed } from "../../model";
+import { formatClock, gamePhase } from "../../daytime";
 import { RESOURCE_NAMES } from "../../data";
 import { RESOURCES } from "../../config";
 import { Pause, Play, SkipForward } from "lucide-react";
@@ -41,8 +42,8 @@ export default function GameHUD({
       </div>
       <div className="world-clock">
         <time>
-          D{String(Math.floor(game.hour / 24) + 1).padStart(2, "0")} ·{" "}
-          {String(game.hour % 24).padStart(2, "0")}:00
+          {formatClock(game.hour)}
+          <span className="world-phase"> · {gamePhase(game)}</span>
         </time>
         <div className="world-speeds">
           {([0, 1, 2, 4] as Speed[]).map((speed) => (

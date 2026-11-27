@@ -1,4 +1,5 @@
 import GameShell from "./game/GameShell";
+import { formatClock } from "./daytime";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -85,8 +86,7 @@ const facilityIcons: Record<Facility, LucideIcon> = {
   housing: Building2,
   barracks: Shield,
 };
-const time = (hour: number) =>
-  `D${String(Math.floor(hour / 24) + 1).padStart(2, "0")} · ${String(hour % 24).padStart(2, "0")}:00`;
+const time = formatClock;
 const freshGame = () => newGame(727, Date.now(), `city-${crypto.randomUUID()}`);
 function initial(): { game: GameState; notice: string; recovery: boolean } {
   let failed = false;

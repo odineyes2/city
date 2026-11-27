@@ -60,17 +60,18 @@ class MemoryStorage {
 describe("시간과 재개", () => {
   it("온라인 실경과와 속도를 누적하고 일시정지·종료·계승은 중단한다", () => {
     let s = apply(fixture(), { type: "speed", speed: 1 });
-    s = onlineElapsed(s, 1500);
+    const half = TIME.onlineHourMs / 2;
+    s = onlineElapsed(s, half);
     expect(s.hour).toBe(0);
-    expect(s.clock.onlineRemainderMs).toBe(1500);
-    s = onlineElapsed(s, 1500);
+    expect(s.clock.onlineRemainderMs).toBe(half);
+    s = onlineElapsed(s, half);
     expect(s.hour).toBe(1);
     expect(s.clock.onlineRemainderMs).toBe(0);
     s = apply(s, { type: "speed", speed: 2 });
-    s = onlineElapsed(s, 1500);
+    s = onlineElapsed(s, half);
     expect(s.hour).toBe(2);
     s = apply(s, { type: "speed", speed: 4 });
-    s = onlineElapsed(s, 750);
+    s = onlineElapsed(s, half / 2);
     expect(s.hour).toBe(3);
     const paused = apply(s, { type: "speed", speed: 0 });
     expect(onlineElapsed(paused, 999999)).toBe(paused);

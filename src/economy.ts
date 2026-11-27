@@ -1,5 +1,6 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { FACILITIES } from "./data";
+import { clockHour, lightingFactor } from "./daytime";
 import { ECONOMY, RESOURCES, WORK, WORK_NAMES, WORK_ROLES } from "./config";
 import {
   facilitySlots,
@@ -191,7 +192,13 @@ export function economy(s: GameState): EconomyFlow {
     ECONOMY.consumption.food *
     (s.policy === "ration" ? ECONOMY.rationMultiplier : 1);
   demand.water = alive.length * ECONOMY.consumption.water;
-  demand.power = ECONOMY.consumption.power;
+  // 기본 생활 전력 + 밤 조명. 조명은 운영 중인 우리 건물 수에 비례한다.
+  const lighting =
+    ECONOMY.nightLightingPerBuilding *
+    lightingFactor(clockHour(s.hour)) *
+    s.buildings.filter(isOperating).length;
+  const livingPower = ECONOMY.consumption.power + lighting;
+  demand.power = livingPower;
   const ordered = operating
     .filter((b) => b.id !== 0 && b.facility)
     .sort(
@@ -256,7 +263,7 @@ export function economy(s: GameState): EconomyFlow {
   for (const b of ordered.filter((b) => b.facility === "generator"))
     produce(b, 1);
   let powerBudget = s.resources.power + production.power;
-  livingConsumption.power = Math.min(powerBudget, ECONOMY.consumption.power);
+  livingConsumption.power = Math.min(powerBudget, livingPower);
   powerBudget -= livingConsumption.power;
   for (const b of ordered.filter((b) => b.facility !== "generator")) {
     const info = facilities[b.id];

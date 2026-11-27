@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import CityTerrain from "./CityTerrain";
-import CityOutskirts, { HAZE } from "./CityOutskirts";
+import CityOutskirts from "./CityOutskirts";
+import CitySky from "./CitySky";
 import CityBuilding from "./CityBuilding";
 import CityMegaTower from "./CityMegaTower";
 import CityCamera, { type CameraIntent } from "./CityCamera";
@@ -52,24 +53,7 @@ export default function CityScene({
   const selectedBuilding = presentation.city[selected] ?? presentation.city[0];
   return (
     <>
-      <color attach="background" args={[HAZE]} />
-      <fog attach="fog" args={[HAZE, 85, 230]} />
-      <hemisphereLight args={["#d7ddc4", "#404b3e", 1.3]} />
-      <ambientLight intensity={0.3} />
-      <directionalLight
-        castShadow
-        position={[-50, 85, 30]}
-        intensity={2.4}
-        color="#ecd5ab"
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-90}
-        shadow-camera-right={90}
-        shadow-camera-top={80}
-        shadow-camera-bottom={-80}
-        shadow-camera-far={230}
-        shadow-bias={-0.0005}
-        shadow-normalBias={0.08}
-      />
+      <CitySky dayTime={presentation.dayTime} />
       <CityOutskirts paused={presentation.paused || !active} />
       <CityTerrain />
       {presentation.city.map((b) => (

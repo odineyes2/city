@@ -1,7 +1,8 @@
 // 시간·경제·작업·행동의 조정 가능한 초기 수치. 단위는 게임 1시간 기준이다.
 import type { Priority, Resource, Role, WorkArea } from "./model";
 export const TIME = {
-  onlineHourMs: 3000,
+  // 게임 1시간 = 실제 6초(1배속). 하루는 1배속 2분 24초.
+  onlineHourMs: 6000,
   offlineHourMs: 5 * 60_000,
   offlineLimit: 12,
   onlineCatchupLimit: 24,
@@ -43,6 +44,8 @@ export const ECONOMY = {
   unfundedEfficiency: 0.5,
   storage: 150,
   storagePerBuilding: 25,
+  /** 밤(석양·새벽은 절반)에 운영 중인 우리 건물마다 드는 조명 전력 */
+  nightLightingPerBuilding: 0.06,
   housing: 10,
   rationMultiplier: 0.65,
   salvageMultiplier: 1.5,

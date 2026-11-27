@@ -1,0 +1,190 @@
+// 하루의 빛. 하늘은 보이지 않으므로 배경·안개 색, 해/달의 방향과 색, 창빛 세기로 시간대를 보여 준다.
+import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import {
+  AmbientLight,
+  Color,
+  DirectionalLight,
+  Fog,
+  HemisphereLight,
+  Material,
+  Mesh,
+  SRGBColorSpace,
+  Vector3,
+} from "three";
+import { HAZE, setHaze } from "./CityOutskirts";
+
+type Key = {
+  at: number;
+  haze: string;
+  sun: string;
+  sunI: number;
+  sky: string;
+  ground: string;
+  hemiI: number;
+  ambient: number;
+  /** 창빛·간판의 밤 강조(0 낮 – 1 밤) */
+  glow: number;
+};
+const NIGHT = {
+  haze: "#1b2230",
+  sun: "#8fa3c7",
+  sunI: 0.35,
+  sky: "#5d6b86",
+  ground: "#141a20",
+  hemiI: 0.35,
+  ambient: 0.1,
+  glow: 1,
+};
+// 16시 값이 기존 도시의 고정 조명과 같다.
+export const SKY_KEYS: Key[] = [
+  { at: 0, ...NIGHT },
+  { at: 4.2, ...NIGHT },
+  { at: 5.3, haze: "#5b6574", sun: "#d6b9b4", sunI: 0.9, sky: "#a9b2c2", ground: "#323a3a", hemiI: 0.75, ambient: 0.18, glow: 0.6 },
+  { at: 7, haze: "#8a9286", sun: "#f0dcb4", sunI: 2.0, sky: "#d7ddc4", ground: "#404b3e", hemiI: 1.15, ambient: 0.27, glow: 0.1 },
+  { at: 12.5, haze: "#97a191", sun: "#fff3dc", sunI: 2.7, sky: "#e2e7d0", ground: "#47523f", hemiI: 1.4, ambient: 0.32, glow: 0 },
+  { at: 16, haze: HAZE, sun: "#ecd5ab", sunI: 2.4, sky: "#d7ddc4", ground: "#404b3e", hemiI: 1.3, ambient: 0.3, glow: 0 },
+  { at: 18.6, haze: "#b08060", sun: "#f08a4b", sunI: 1.7, sky: "#d9b79a", ground: "#4a3e35", hemiI: 0.85, ambient: 0.22, glow: 0.35 },
+  { at: 19.9, haze: "#3d3749", sun: "#9a7aa0", sunI: 0.6, sky: "#7a6f8e", ground: "#1d1a22", hemiI: 0.45, ambient: 0.14, glow: 0.8 },
+  { at: 21.2, ...NIGHT },
+  { at: 24, ...NIGHT },
+];
+const rgb = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const mixHex = (a: string, b: string, t: number) => {
+  const x = rgb(a),
+    y = rgb(b);
+  return x.map((v, i) => mix(v, y[i], t)) as [number, number, number];
+};
+/** 시계 시각의 하늘 값(sRGB 0–1 색과 세기) */
+export function skyAt(clock: number) {
+  const c = ((clock % 24) + 24) % 24;
+  let i = SKY_KEYS.findIndex((k) => k.at > c) - 1;
+  if (i < 0) i = SKY_KEYS.length - 2;
+  const a = SKY_KEYS[i],
+    b = SKY_KEYS[i + 1],
+    t = (c - a.at) / Math.max(1e-6, b.at - a.at),
+    s = t * t * (3 - 2 * t);
+  return {
+    haze: mixHex(a.haze, b.haze, s),
+    sun: mixHex(a.sun, b.sun, s),
+    sky: mixHex(a.sky, b.sky, s),
+    ground: mixHex(a.ground, b.ground, s),
+    sunI: mix(a.sunI, b.sunI, s),
+    hemiI: mix(a.hemiI, b.hemiI, s),
+    ambient: mix(a.ambient, b.ambient, s),
+    glow: mix(a.glow, b.glow, s),
+  };
+}
+// 해는 4.6–19.6시에 동(+x)→서, 그 밖에는 달이 서→동으로 돈다. 바꿔 드는 순간 같은 지평선에 있어 빛이 튀지 않는다.
+const SUN_UP = 4.6,
+  SUN_DOWN = 19.6;
+export function lightDirection(clock: number, out = new Vector3()) {
+  const c = ((clock % 24) + 24) % 24,
+    day = c >= SUN_UP && c < SUN_DOWN,
+    span = day ? SUN_DOWN - SUN_UP : 24 - (SUN_DOWN - SUN_UP),
+    since = day ? c - SUN_UP : (c - SUN_DOWN + 24) % 24,
+    angle = (since / span) * Math.PI;
+  return out
+    .set(
+      day ? Math.cos(angle) : -Math.cos(angle),
+      Math.max(Math.sin(angle), 0.22) * 1.3,
+      0.45,
+    )
+    .normalize();
+}
+const wrap = (d: number) => ((((d + 12) % 24) + 24) % 24) - 12;
+
+export default function CitySky({ dayTime }: { dayTime: number }) {
+  const { scene } = useThree(),
+    sun = useRef<DirectionalLight>(null),
+    hemi = useRef<HemisphereLight>(null),
+    ambient = useRef<AmbientLight>(null),
+    shown = useRef<number | null>(null),
+    glowTimer = useRef(0),
+    direction = useRef(new Vector3());
+  useEffect(
+    () => () => {
+      // 다른 장면이 쓸 수 있게 기본 연무로 돌려 둔다.
+      const [r, g, b] = rgb(HAZE);
+      setHaze(r, g, b);
+    },
+    [],
+  );
+  useFrame((_, delta) => {
+    // 저장 시각은 큰 걸음으로 갱신되므로 화면 시각은 부드럽게 따라간다.
+    const target = dayTime;
+    if (shown.current === null || Math.abs(wrap(target - shown.current)) > 3)
+      shown.current = target;
+    else
+      shown.current =
+        (shown.current +
+          wrap(target - shown.current) *
+            (1 - Math.exp(-Math.min(delta, 0.1) * 4)) +
+          24) %
+        24;
+    const sky = skyAt(shown.current);
+    if (scene.background instanceof Color)
+      scene.background.setRGB(...sky.haze, SRGBColorSpace);
+    if (scene.fog instanceof Fog) scene.fog.color.setRGB(...sky.haze, SRGBColorSpace);
+    setHaze(...sky.haze);
+    if (sun.current) {
+      lightDirection(shown.current, direction.current);
+      sun.current.position.copy(direction.current).multiplyScalar(110);
+      sun.current.color.setRGB(...sky.sun, SRGBColorSpace);
+      sun.current.intensity = sky.sunI;
+    }
+    if (hemi.current) {
+      hemi.current.color.setRGB(...sky.sky, SRGBColorSpace);
+      hemi.current.groundColor.setRGB(...sky.ground, SRGBColorSpace);
+      hemi.current.intensity = sky.hemiI;
+    }
+    if (ambient.current) ambient.current.intensity = sky.ambient;
+    // 창빛·간판처럼 발광하는 재질만 밤에 더 밝힌다(0.3초마다).
+    glowTimer.current -= delta;
+    if (glowTimer.current <= 0) {
+      glowTimer.current = 0.3;
+      scene.traverse((o) => {
+        const material = (o as Mesh).material as
+          | (Material & { emissive?: Color; emissiveIntensity?: number })
+          | undefined;
+        if (
+          !material ||
+          Array.isArray(material) ||
+          !material.emissive ||
+          material.emissiveIntensity === undefined ||
+          material.emissive.r + material.emissive.g + material.emissive.b === 0
+        )
+          return;
+        const base = (material.userData.glowBase ??= material.emissiveIntensity);
+        material.emissiveIntensity = base * (1 + sky.glow * 2.6);
+      });
+    }
+  });
+  return (
+    <>
+      <color attach="background" args={[HAZE]} />
+      <fog attach="fog" args={[HAZE, 85, 230]} />
+      <hemisphereLight ref={hemi} args={["#d7ddc4", "#404b3e", 1.3]} />
+      <ambientLight ref={ambient} intensity={0.3} />
+      <directionalLight
+        ref={sun}
+        castShadow
+        position={[-50, 85, 30]}
+        intensity={2.4}
+        color="#ecd5ab"
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-90}
+        shadow-camera-right={90}
+        shadow-camera-top={80}
+        shadow-camera-bottom={-80}
+        shadow-camera-far={230}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.08}
+      />
+    </>
+  );
+}

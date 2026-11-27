@@ -17,7 +17,8 @@ import {
   growthStage,
   towerRect,
 } from "../../buildings";
-import { GROWTH } from "../../config";
+import { GROWTH, TIME } from "../../config";
+import { clockHour } from "../../daytime";
 import {
   createBuildingLayout,
   type BuildingLayout,
@@ -131,6 +132,8 @@ export interface GamePresentation {
   paused: boolean;
   city: CityBuildingPresentation[];
   towers: TowerPresentation[];
+  /** 시계 시각(0–24, 소수). 하늘·조명이 이 값을 따라간다. */
+  dayTime: number;
   interior: BuildingPresentation;
   warnings: string[];
   feedback: Record<
@@ -474,6 +477,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     paused,
     city,
     towers,
+    dayTime: clockHour(s.hour + s.clock.onlineRemainderMs / TIME.onlineHourMs),
     interior: {
       campaignId: s.campaignId,
       id: b.id,
