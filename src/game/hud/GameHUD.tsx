@@ -4,6 +4,8 @@ import { WEATHER_NAMES, weatherAt } from "../../weather";
 import { RESOURCE_NAMES } from "../../data";
 import { RESOURCES } from "../../config";
 import { capacity, living, stability } from "../../engine";
+import { useState } from "react";
+import ResidentRoster from "./ResidentRoster";
 import { Pause, Play, SkipForward } from "lucide-react";
 import type { GamePresentation } from "../presentation/GamePresentation";
 export default function GameHUD({
@@ -11,12 +13,16 @@ export default function GameHUD({
   act,
   step,
   feedback,
+  onOpenResident,
 }: {
   game: GameState;
   act: (c: Command) => void;
   step: () => void;
   feedback?: GamePresentation["feedback"];
+  /** 명단에서 주민을 고르면 프로필 카드를 연다 */
+  onOpenResident?: (id: string) => void;
 }) {
+  const [roster, setRoster] = useState(false);
   return (
     <div className="world-hud">
       <div className="world-brand">
@@ -48,17 +54,20 @@ export default function GameHUD({
             morale = stability(game);
           return (
             <>
-              <span
+              <button
                 className="world-people"
                 data-full={people >= room}
-                title={people >= room ? "수용 인원이 찼습니다 · 주거 칸을 지으면 방문자를 더 받을 수 있습니다" : `빈 자리 ${room - people}`}
+                aria-expanded={roster}
+                aria-label={`인원 ${people}/${room} · 무리 명단 보기`}
+                title={people >= room ? "수용 인원이 찼습니다 · 눌러서 무리 명단 보기" : `빈 자리 ${room - people} · 눌러서 무리 명단 보기`}
+                onClick={() => setRoster((v) => !v)}
               >
                 <small>인원</small>
                 <b>
                   {people}
                   <em>/{room}</em>
                 </b>
-              </span>
+              </button>
               <span
                 className="world-morale"
                 data-low={morale < 45}
@@ -70,6 +79,16 @@ export default function GameHUD({
             </>
           );
         })()}
+        {roster && (
+          <ResidentRoster
+            game={game}
+            onPick={(id) => {
+              setRoster(false);
+              onOpenResident?.(id);
+            }}
+            onClose={() => setRoster(false)}
+          />
+        )}
       </div>
       <div className="world-clock">
         <time>

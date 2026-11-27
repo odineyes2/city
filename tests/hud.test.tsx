@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { newGame } from "../src/engine";
 import GameHUD from "../src/game/hud/GameHUD";
 
@@ -24,5 +24,22 @@ describe("현황판", () => {
     expect(container.querySelector(".world-people")!.textContent).toBe("인원9/10");
     expect(container.querySelector(".world-people")!.getAttribute("data-full")).toBe("false");
     expect(container.querySelector(".world-morale")!.getAttribute("data-low")).toBe("true");
+  });
+});
+
+describe("무리 명단", () => {
+  it("인원을 누르면 살아 있는 주민 명단이 펼쳐지고, 고르면 그 주민 프로필을 연다", () => {
+    const s = newGame();
+    s.people[3].alive = false;
+    s.people[3].health = 0;
+    const open = vi.fn();
+    render(<GameHUD game={s} act={() => {}} step={() => {}} onOpenResident={open} />);
+    fireEvent.click(screen.getByRole("button", { name: /무리 명단 보기/ }));
+    const roster = screen.getByRole("dialog", { name: "무리 명단" });
+    expect(roster.querySelectorAll("li")).toHaveLength(9);
+    expect(roster.textContent).toContain("지도자"); // 윤서(p0)
+    fireEvent.click(screen.getByRole("button", { name: "하린 프로필 보기" }));
+    expect(open).toHaveBeenCalledWith("p2");
+    expect(screen.queryByRole("dialog", { name: "무리 명단" })).toBeNull();
   });
 });

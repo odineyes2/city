@@ -13,8 +13,7 @@ import type { GamePresentation } from "../presentation/GamePresentation";
 import { BuildingScene } from "./BuildingScene";
 import RendererStats from "../hud/RendererStats";
 import { GrowthControls, RoomControls, RoomRow } from "../../Management";
-import ResidentPortrait, { BACKDROP } from "./ResidentPortrait";
-import AssignmentControls from "./AssignmentControls";
+import ResidentProfile from "./ResidentProfile";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import "./building.css";
 export default function BuildingView({
@@ -298,61 +297,12 @@ export default function BuildingView({
           </button>
           {selectedPerson ? (
             <>
-              {(() => {
-                const [top, bottom] = BACKDROP[selectedPerson.role],
-                  state = {
-                    working: "작업 배정",
-                    walking: "이동",
-                    repairing: "복구 배정",
-                    resting: "휴식",
-                    injured: "부상 · 작업 불가",
-                    idle: "대기",
-                  }[scene.current?.residentState(selectedPerson.id) ?? selectedPerson.state];
-                return (
-                  // 카드 위쪽 가득: 역할 색 배경 위 초상화(방·건물 카드와 같은 구성)
-                  <div
-                    className="resident-hero"
-                    style={{
-                      background: `radial-gradient(circle at 50% 38%, #ffffff26, transparent 62%), linear-gradient(180deg, ${top}, ${bottom})`,
-                    }}
-                  >
-                    <ResidentPortrait
-                      key={selectedPerson.id}
-                      id={selectedPerson.id}
-                      name={selectedPerson.name}
-                      gender={selectedPerson.gender}
-                      role={selectedPerson.role}
-                      morale={selectedPerson.morale}
-                      injured={selectedPerson.state === "injured" || selectedPerson.injury > 0}
-                      bare
-                    />
-                    <div className="room-hero-heading">
-                      <span>RESIDENT / {selectedPerson.id}</span>
-                      <small>{state}</small>
-                    </div>
-                  </div>
-                );
-              })()}
-              <h2>{selectedPerson.name}</h2>
-              <p className="resident-meta">
-                {
-                  {
-                    farmer: "농부",
-                    engineer: "기술자",
-                    scavenger: "회수자",
-                    guard: "경비",
-                  }[selectedPerson.role]
-                }{" "}
-                · {selectedPerson.gender === "female" ? "여성" : "남성"} · 숙련{" "}
-                {selectedPerson.skill.toFixed(1)} · 사기 {Math.round(selectedPerson.morale)}
-              </p>
-              <AssignmentControls game={game} act={act} person={selectedPerson.id} />
-              <p>
-                건강 {Math.round(selectedPerson.health)} · 부상{" "}
-                {Math.round(selectedPerson.injury)}
-                {` · 허기 ${Math.round(selectedPerson.hunger)} · 갈증 ${Math.round(selectedPerson.thirst)}`}
-              </p>
-              <p>{selectedPerson.task}</p>
+              <ResidentProfile
+                game={game}
+                act={act}
+                person={selectedPerson.id}
+                liveState={scene.current?.residentState(selectedPerson.id)}
+              />
               <small>표시 이동은 생산 계산을 지연시키지 않습니다.</small>
             </>
           ) : (

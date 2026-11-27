@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import ResidentProfile from "./building/ResidentProfile";
 import VisitorCard from "./hud/VisitorCard";
 import type { Command, GameState } from "../model";
 import type { GameView } from "./GameNavigation";
@@ -91,6 +92,16 @@ export default function GameShell({
       ),
     [game.buildings, onSelect],
   );
+  // 현황판 명단에서 연 주민 프로필(Esc로 닫는다)
+  const [profile, setProfile] = useState<string | null>(null);
+  useEffect(() => {
+    if (!profile) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProfile(null);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [profile]);
   // 방문자 결정 카드: 새로 온 사람은 한 번 자동으로 열고, 닫으면(나중에 결정) 지도·대기열에서 다시 연다.
   const [openVisitor, setOpenVisitor] = useState<string | null>(null),
     seenVisitors = useRef(new Set(game.visitors.map((v) => v.id))),
@@ -147,7 +158,17 @@ export default function GameShell({
           act={act}
           step={step}
           feedback={presentation.feedback}
+          onOpenResident={setProfile}
         />
+        {profile && game.people.some((p) => p.id === profile && p.alive) && (
+          // 현황판 명단에서 고른 주민의 프로필 카드(건물 내부 정보 칸과 같은 카드)
+          <aside className="interior-inspector profile-floating" aria-label="주민 프로필">
+            <button className="inspector-close" aria-label="프로필 닫기" onClick={() => setProfile(null)}>
+              ×
+            </button>
+            <ResidentProfile game={game} act={act} person={profile} />
+          </aside>
+        )}
         <GuideDialogue key={game.campaignId} game={game} presentation={presentation} active={active}
           onNavigate={(next)=>{if(next==="building") {const home=presentation.city.find(b=>b.owned);if(home) onSelect(home.id);} onView(next);}} />
         {!active && (

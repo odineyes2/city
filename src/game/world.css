@@ -582,3 +582,181 @@
 .visitor-card .visitor-eyebrow {
   padding-right: 26px;
 }
+
+/* 현황판 인원 → 무리 명단 */
+.world-stock {
+  position: relative;
+}
+.world-stock button.world-people {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: none;
+  border: 0;
+  border-left: 1px solid #5e695170;
+  padding: 0 0 0 18px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.world-stock button.world-people b {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+}
+.world-stock button.world-people:hover small,
+.world-stock button.world-people[aria-expanded="true"] small {
+  color: #ecd68f;
+}
+.resident-roster {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(420px, 92vw);
+  max-height: min(62vh, 560px);
+  display: flex;
+  flex-direction: column;
+  background: #17271df5;
+  border: 1px solid #76826899;
+  border-radius: 6px;
+  box-shadow: 0 14px 40px #000a;
+  z-index: 30;
+}
+.roster-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid #5e695170;
+  color: #e3e6cf;
+  font-size: 13px;
+}
+.roster-head button {
+  background: none;
+  border: 0;
+  color: #d8dcc5;
+  font-size: 20px;
+  cursor: pointer;
+}
+.resident-roster ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+}
+.resident-roster li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: #e5e5d8;
+  text-align: left;
+  cursor: pointer;
+}
+.resident-roster li button:hover,
+.resident-roster li button:focus-visible {
+  background: #2c4335;
+}
+.resident-roster .resident-portrait {
+  flex: none;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.roster-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.roster-main b {
+  font-size: 13px;
+  font-weight: 500;
+}
+.roster-main b em {
+  font-style: normal;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: #c9b067;
+  color: #172819;
+  font-size: 10px;
+}
+.roster-main small {
+  font-size: 10px;
+  color: #a5b293;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.roster-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 10px;
+  color: #aab597;
+  line-height: 1.4;
+}
+.roster-side small[data-state="injured"] {
+  color: #e48a72;
+}
+.roster-side small[data-low="true"] {
+  color: #e48a72;
+}
+/* 명단에서 연 프로필 카드: 건물 내부 정보 칸과 같은 모양, 왼쪽 위에 뜬다 */
+.interior-inspector.profile-floating {
+  position: absolute;
+  top: 92px;
+  left: 24px;
+  bottom: auto;
+  max-height: calc(100% - 120px);
+  overflow-y: auto;
+  z-index: 28;
+  pointer-events: auto;
+  color: #e5e5d8;
+}
+.interior-inspector.profile-floating .inspector-close {
+  z-index: 3;
+  color: #d8dcc5;
+  cursor: pointer;
+}
+@media (max-width: 540px) {
+  .interior-inspector.profile-floating {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    top: 150px;
+  }
+}
+/* 명단은 현황판 안에 있어 현황판의 span(가로 정렬)·b(큰 숫자 글꼴) 규칙이 새지 않게 되돌린다 */
+.world-stock .resident-roster span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.world-stock .resident-roster .roster-main {
+  align-items: flex-start;
+  text-align: left;
+}
+.world-stock .resident-roster b {
+  font-family: "Noto Sans KR", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+}
+.world-stock .resident-roster small {
+  font-size: 10px;
+  line-height: 1.35;
+}
+.world-stock .resident-roster .roster-head b {
+  font-size: 13px;
+}
+.world-stock .resident-roster .roster-side {
+  align-items: flex-end;
+  text-align: right;
+}

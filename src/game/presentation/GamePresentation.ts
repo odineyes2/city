@@ -220,6 +220,24 @@ const statusLabel = (s: GameState, b: GameState["buildings"][number]) =>
         : b.annexOf !== null
           ? `${s.buildings[b.annexOf].name} 별관`
           : STATUS_NAMES[b.status];
+/** 주민의 지금 상태(건물 내부 인물·프로필 카드가 함께 쓴다) */
+export function residentState(
+  p: GameState["people"][number],
+  assignment: { area: WorkArea } | null,
+): AnimationState {
+  if (workerEfficiency(p) === 0) return "injured";
+  if (assignment?.area === "repair") return "repairing";
+  if (assignment) return "working";
+  return p.morale < 50 ? "resting" : "idle";
+}
+export const STATE_NAMES: Record<AnimationState, string> = {
+  working: "작업 배정",
+  walking: "이동",
+  repairing: "복구 배정",
+  resting: "휴식",
+  injured: "부상 · 작업 불가",
+  idle: "대기",
+};
 export function presentGame(s: GameState, selected = 0): GamePresentation {
   const flow = economy(s),
     paused = !s.clock.speed || s.ended || s.pendingSuccession;
@@ -471,15 +489,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         task: flow.jobs[p.id] ?? p.task,
         area: assignment?.area ?? null,
         roomId: home ? toRoom(kind).id : outpostRoom(),
-        state: injured
-          ? "injured"
-          : assignment?.area === "repair"
-            ? "repairing"
-            : assignment
-              ? "working"
-              : p.morale < 50
-                ? "resting"
-                : "idle",
+        state: residentState(p, assignment),
         present: accessible && here,
         speed: p.injury > 0 ? 0.6 : 1,
         equipment: s.equipment,
