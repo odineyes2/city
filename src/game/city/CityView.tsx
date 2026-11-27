@@ -12,18 +12,10 @@ import {
   Expand,
   RotateCcw,
   RotateCw,
-  Plus,
-  Minus,
-  ArrowUp,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
   Building2,
   Settings2,
   Grid3x3,
   Box,
-  ChevronDown,
-  Move,
   Undo2,
 } from "lucide-react";
 import type { WorldProps } from "../GameShell";
@@ -212,12 +204,6 @@ export default function CityView({
     const t = window.setTimeout(() => setCaptionFaded(true), 5000);
     return () => window.clearTimeout(t);
   }, []);
-  // 화면 조작 막대: 접어 두면 펼치기 버튼만 남는다(세션 동안 기억).
-  const [folded, setFolded] = useState(() => session?.cityToolbarFolded ?? false);
-  const fold = (next: boolean) => {
-    setFolded(next);
-    if (session) session.cityToolbarFolded = next;
-  };
   const toggleGrid = useCallback(() => {
     setGrid((g) => {
       if (session) session.cityGrid = !g;
@@ -402,20 +388,7 @@ export default function CityView({
           도시 외곽
         </p>
       </div>
-      {folded ? (
-        <div className="city-toolbar collapsed" aria-label="도시 카메라 조작">
-          <button
-            className="toolbar-fold"
-            aria-label="화면 조작 펼치기"
-            title="화면 조작 펼치기"
-            aria-expanded={false}
-            onClick={() => fold(false)}
-          >
-            <Move size={16} />
-            <span>화면 조작</span>
-          </button>
-        </div>
-      ) : (
+      {/* 오른쪽 세로 막대: 자주 쓰는 카메라 조작만. 이동·확대는 드래그·휠·핀치와 방향키·+/-로 한다. */}
       <div className="city-toolbar" aria-label="도시 카메라 조작">
         <button
           className="grid-toggle"
@@ -424,30 +397,24 @@ export default function CityView({
           title={grid ? "3D 도시 보기 (G)" : "그리드 보기 (G)"}
           onClick={toggleGrid}
         >
-          {grid ? <Box size={17} /> : <Grid3x3 size={17} />}
-          <span>{grid ? "3D" : "그리드"}</span>
+          {grid ? <Box size={18} /> : <Grid3x3 size={18} />}
         </button>
         {(
           [
-            { id: "overview", label: "도시 전체 보기", icon: Expand },
             { id: "focus", label: "선택 건물 중심", icon: MapPin },
+            { id: "overview", label: "도시 전체 보기", icon: Expand },
             { id: "rotate-left", label: "왼쪽 회전", icon: RotateCcw },
             { id: "rotate-right", label: "오른쪽 회전", icon: RotateCw },
-            { id: "zoom-in", label: "도시 확대", icon: Plus },
-            { id: "zoom-out", label: "도시 축소", icon: Minus },
-            { id: "left", label: "도시 왼쪽 이동", icon: ArrowLeft },
-            { id: "right", label: "도시 오른쪽 이동", icon: ArrowRight },
-            { id: "up", label: "도시 위로 이동", icon: ArrowUp },
-            { id: "down", label: "도시 아래로 이동", icon: ArrowDown },
           ] as const
         ).map((item) => (
           <button
             key={item.id}
+            className={`toolbar-${item.id}`}
             aria-label={item.label}
             title={item.label}
             onClick={() => camera(item.id)}
           >
-            <item.icon size={17} />
+            <item.icon size={18} />
           </button>
         ))}
         <button
@@ -456,20 +423,9 @@ export default function CityView({
           title="처음 시점으로 (위치·회전·확대)"
           onClick={() => camera("reset")}
         >
-          <Undo2 size={16} />
-          <span>처음 시점</span>
-        </button>
-        <button
-          className="toolbar-fold"
-          aria-label="화면 조작 접기"
-          title="화면 조작 접기"
-          aria-expanded={true}
-          onClick={() => fold(true)}
-        >
-          <ChevronDown size={17} />
+          <Undo2 size={17} />
         </button>
       </div>
-      )}
       <div className="city-side">
       {game.visitors.length > 0 && (
         // 합류를 기다리는 사람들(누르면 결정 카드). 답하지 않으면 시간이 지나 자연히 돌려보낸다.
@@ -682,17 +638,6 @@ export default function CityView({
             </p>
           )}
       </section>}
-      <div className="city-bottom-note">
-        <span>
-          좌측 드래그 이동 · 우측 드래그 회전 · 휠 줌 · 더블클릭 건물 보기 ·
-          우클릭(길게 누르기) 건물 메뉴 · F 선택 건물 · G 그리드
-        </span>
-        <b>
-          {presentation.paused
-            ? "일시정지 · 카메라 조작 가능"
-            : "도시의 시간이 흐르고 있습니다"}
-        </b>
-      </div>
       <RendererStats metrics={metrics} />
     </div>
   );

@@ -6,7 +6,28 @@ import { RESOURCES } from "../../config";
 import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
 import ResidentRoster from "./ResidentRoster";
-import { LogOut, Pause, Play, SkipForward } from "lucide-react";
+import {
+  Droplet,
+  Heart,
+  LogOut,
+  Menu,
+  Package,
+  Pause,
+  Play,
+  SkipForward,
+  Users,
+  Wheat,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import type { Resource } from "../../model";
+/** 현황판 자원 아이콘(글자 이름은 화면 읽기용으로 남긴다) */
+const RESOURCE_ICONS: Record<Resource, LucideIcon> = {
+  food: Wheat,
+  water: Droplet,
+  power: Zap,
+  materials: Package,
+};
 import type { GamePresentation } from "../presentation/GamePresentation";
 export default function GameHUD({
   game,
@@ -26,15 +47,35 @@ export default function GameHUD({
   onExit?: () => void;
 }) {
   const [roster, setRoster] = useState(false);
+  const [menu, setMenu] = useState(false);
   return (
     <div className="world-hud">
       <div className="world-brand">
-        ASHEN <b>CITY</b>
-        <small>DAWN DISTRICT / SECTOR 07</small>
-        {onExit && (
-          <button className="world-exit" onClick={onExit} title="멈추고 저장한 뒤 시작 화면으로">
-            <LogOut size={12} /> 시작 화면으로
-          </button>
+        <button
+          className="hud-menu-button"
+          aria-label="게임 메뉴"
+          aria-expanded={menu}
+          onClick={() => setMenu((v) => !v)}
+        >
+          <Menu size={17} />
+        </button>
+        <span className="hud-logo">
+          ASHEN <b>CITY</b>
+        </span>
+        {menu && (
+          <div className="hud-menu" role="menu" aria-label="게임 메뉴">
+            <small>DAWN DISTRICT / SECTOR 07</small>
+            {onExit && (
+              <button
+                role="menuitem"
+                className="world-exit"
+                onClick={onExit}
+                title="멈추고 저장한 뒤 시작 화면으로"
+              >
+                <LogOut size={14} /> 시작 화면으로
+              </button>
+            )}
+          </div>
         )}
       </div>
       <div className="world-stock">
@@ -48,6 +89,10 @@ export default function GameHUD({
                 : undefined
             }
           >
+            {(() => {
+              const Icon = RESOURCE_ICONS[key];
+              return <Icon size={15} className="hud-icon" aria-hidden />;
+            })()}
             <small>{RESOURCE_NAMES[key]}</small>
             <b>{game.resources[key].toFixed(0)}</b>
             {!!feedback && feedback[key].unmet > 1e-8 && (
@@ -70,6 +115,7 @@ export default function GameHUD({
                 title={people >= room ? "수용 인원이 찼습니다 · 눌러서 무리 명단 보기" : `빈 자리 ${room - people} · 눌러서 무리 명단 보기`}
                 onClick={() => setRoster((v) => !v)}
               >
+                <Users size={15} className="hud-icon" aria-hidden />
                 <small>인원</small>
                 <b>
                   {people}
@@ -81,6 +127,7 @@ export default function GameHUD({
                 data-low={morale < 45}
                 title={morale < 45 ? "사기가 낮아 방문자가 찾아오지 않습니다" : "공동체 평균 사기"}
               >
+                <Heart size={15} className="hud-icon" aria-hidden />
                 <small>사기</small>
                 <b>{morale}</b>
               </span>
@@ -129,6 +176,7 @@ export default function GameHUD({
             </button>
           ))}
           <button
+            className="hud-step"
             aria-label="1시간 진행"
             title="1시간 진행"
             onClick={step}

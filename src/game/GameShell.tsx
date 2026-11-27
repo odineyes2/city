@@ -21,6 +21,8 @@ import OverlayHost from "./OverlayHost";
 import OverlayHeader from "./OverlayHeader";
 import { useOverlayNavigation } from "./useOverlayNavigation";
 import "./world.css";
+import "./glass.css";
+import { Flag, House, Map as MapIcon, Users } from "lucide-react";
 import GuideDialogue from "./guide/GuideDialogue";
 const CityView = lazy(() => import("./city/CityView"));
 const BuildingView = lazy(() => import("./building/BuildingView"));
@@ -43,6 +45,7 @@ export default function GameShell({
   selected,
   onSelect,
   onManageBuilding,
+  onOpenTab,
   onOpenGuide,
   onDismissDialog,
   onExit,
@@ -56,6 +59,8 @@ export default function GameShell({
   selected: number;
   onSelect: (id: number) => void;
   onManageBuilding?: () => void;
+  /** 하단 도크에서 운영실의 특정 탭을 연다 */
+  onOpenTab?: (tab: "map" | "shelter" | "people" | "diplomacy") => void;
   onOpenGuide?: () => void;
   onDismissDialog?: () => boolean;
   onExit?: () => void;
@@ -129,7 +134,7 @@ export default function GameShell({
   const b = presentation.interior;
   return (
     <div
-      className={`world-shell ${view}-mode`}
+      className={`world-shell ui-a ${view}-mode`}
       data-game-view={view}
       data-overlay={overlay}
     >
@@ -171,6 +176,33 @@ export default function GameShell({
             </button>
             <ResidentProfile game={game} act={act} person={profile} />
           </aside>
+        )}
+        {active && (
+          // 하단 도크(모바일에서는 탭 막대): 지도와 운영실의 주요 탭으로 바로 간다.
+          <nav className="world-dock" aria-label="게임 화면 이동">
+            <button aria-current="page">
+              <MapIcon size={19} />
+              <span>지도</span>
+            </button>
+            {(
+              [
+                ["shelter", "쉘터 운영", House],
+                ["people", "주민", Users],
+                ["diplomacy", "외교", Flag],
+              ] as const
+            ).map(([tab, label, Icon]) => (
+              <button
+                key={tab}
+                onClick={() => {
+                  onOpenTab?.(tab);
+                  go("management");
+                }}
+              >
+                <Icon size={19} />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
         )}
         <GuideDialogue key={game.campaignId} game={game} presentation={presentation} active={active}
           onNavigate={(next)=>{if(next==="building") {const home=presentation.city.find(b=>b.owned);if(home) onSelect(home.id);} onView(next);}} />

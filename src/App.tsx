@@ -492,6 +492,7 @@ export default function App({
       selected={selected}
       onSelect={setSelected}
       onManageBuilding={() => setTab("map")}
+      onOpenTab={setTab}
       onOpenGuide={() => setHelp(true)}
       onExit={() => void exitToTitle()}
       onDismissDialog={() => {if(help){setHelp(false);return true;}if(reset){setReset(false);return true;}return false;}}

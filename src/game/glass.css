@@ -1,0 +1,1080 @@
+/*
+ * UI 시안 A · 글래스 HUD
+ * 지도를 넓게 쓰도록 둥근 반투명 캡슐을 띄운다. 위쪽은 정보(자원·시간), 아래쪽은 이동(도크).
+ * 도시·건물 화면의 CSS는 나중에(지연 로드) 붙으므로, 모든 규칙을 `.world-shell.ui-a` 아래에 두어
+ * 기존 규칙보다 우선하게 한다. 모바일(700px 이하)은 위 2줄 HUD + 아래 탭 막대 + 아래 시트 구성이다.
+ */
+.world-shell.ui-a {
+  --a-glass: rgba(18, 24, 21, 0.62);
+  --a-glass-strong: rgba(18, 24, 21, 0.86);
+  --a-line: rgba(255, 255, 255, 0.09);
+  --a-acc: #d9c98f;
+  --a-acc-ink: #1d2016;
+  --a-txt: #eef0e8;
+  --a-sub: #a9b2a6;
+  --a-warn: #e59a7e;
+  --a-blur: blur(16px) saturate(1.25);
+  --a-safe-top: env(safe-area-inset-top, 0px);
+  --a-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --a-tabbar: calc(64px + var(--a-safe-bottom));
+}
+
+/* ── 공통 유리 표면 ── */
+.world-shell.ui-a .world-brand,
+.world-shell.ui-a .world-stock,
+.world-shell.ui-a .world-clock,
+.world-shell.ui-a .hud-menu,
+.world-shell.ui-a .world-dock,
+.world-shell.ui-a .city-toolbar,
+.world-shell.ui-a .city-index,
+.world-shell.ui-a .city-selection,
+.world-shell.ui-a .city-menu,
+.world-shell.ui-a .guide-dialogue,
+.world-shell.ui-a .guide-launcher,
+.world-shell.ui-a .renderer-stats,
+.world-shell.ui-a .world-notice,
+.world-shell.ui-a .world-alerts,
+.world-shell.ui-a .world-offline,
+.world-shell.ui-a .resident-roster,
+.world-shell.ui-a .visitor-card,
+.world-shell.ui-a .city-grid-legend,
+.world-shell.ui-a .interior-controls,
+.world-shell.ui-a .interior-lists details,
+.world-shell.ui-a .interior-inspector {
+  background: var(--a-glass);
+  -webkit-backdrop-filter: var(--a-blur);
+  backdrop-filter: var(--a-blur);
+  border: 1px solid var(--a-line);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
+  color: var(--a-txt);
+}
+.world-shell.ui-a .resident-roster,
+.world-shell.ui-a .hud-menu,
+.world-shell.ui-a .city-menu,
+.world-shell.ui-a .interior-inspector,
+.world-shell.ui-a .guide-dialogue {
+  background: var(--a-glass-strong);
+}
+.world-shell.ui-a :is(.world-dock, .city-toolbar, .world-speeds, .interior-controls, .overlay-actions, .hud-menu) button,
+.world-shell.ui-a .hud-menu-button {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--a-sub);
+}
+.world-shell.ui-a :is(.world-dock, .city-toolbar, .world-speeds, .interior-controls, .hud-menu) button:hover:not(:disabled),
+.world-shell.ui-a .hud-menu-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--a-txt);
+}
+
+/* ── 상단 HUD ── */
+.world-shell.ui-a .world-hud {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 20px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  background: none;
+  border: 0;
+  pointer-events: none;
+}
+.world-shell.ui-a .world-hud > * {
+  pointer-events: auto;
+}
+.world-shell.ui-a .world-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px 0 5px;
+  border-radius: 999px;
+  font-size: inherit;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.world-shell.ui-a .hud-menu-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+}
+.world-shell.ui-a .hud-logo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+.world-shell.ui-a .hud-logo b {
+  color: var(--a-acc);
+  font-weight: 700;
+}
+.world-shell.ui-a .hud-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 18px;
+  z-index: 40;
+}
+.world-shell.ui-a .hud-menu small {
+  padding: 6px 10px 4px;
+  font: 600 10px "Barlow Condensed", sans-serif;
+  letter-spacing: 0.18em;
+  color: var(--a-sub);
+}
+.world-shell.ui-a .hud-menu .world-exit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font: 500 14px "Noto Sans KR", sans-serif;
+  color: var(--a-txt);
+  text-shadow: none;
+}
+/* 자원 캡슐: 아이콘 + 숫자(글자 이름은 화면 읽기용으로 숨김) */
+.world-shell.ui-a .world-stock {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 46px;
+  margin: 0 auto;
+  padding: 0 6px;
+  border-radius: 999px;
+}
+.world-shell.ui-a .world-stock > span,
+.world-shell.ui-a .world-stock > button.world-people {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--a-txt);
+}
+.world-shell.ui-a .world-stock > button.world-people {
+  margin-left: 9px;
+  position: relative;
+}
+.world-shell.ui-a .world-stock > button.world-people::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--a-line);
+}
+.world-shell.ui-a .world-stock > button.world-people:hover,
+.world-shell.ui-a .world-stock > button.world-people[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.08);
+}
+.world-shell.ui-a .world-stock > :is(span, button) > small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.world-shell.ui-a .world-stock .hud-icon {
+  color: var(--a-sub);
+  flex: none;
+}
+.world-shell.ui-a .world-stock > :is(span, button) > b {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.world-shell.ui-a .world-stock .world-people em {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--a-sub);
+}
+.world-shell.ui-a .world-stock > span[data-shortage="true"] {
+  background: rgba(214, 120, 90, 0.16);
+  color: #f2c0ad;
+}
+.world-shell.ui-a .world-stock > span[data-shortage="true"] .hud-icon {
+  color: var(--a-warn);
+}
+.world-shell.ui-a .world-stock > span > i {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--a-warn);
+  color: #2a1710;
+  font: 700 10px "Noto Sans KR", sans-serif;
+}
+.world-shell.ui-a .world-stock .world-people[data-full="true"] :is(b, em) {
+  color: var(--a-acc);
+}
+.world-shell.ui-a .world-stock .world-morale[data-low="true"] b {
+  color: var(--a-warn);
+}
+/* 시간 캡슐 */
+.world-shell.ui-a .world-clock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 46px;
+  margin-left: 0;
+  padding: 0 5px 0 18px;
+  border-radius: 999px;
+}
+.world-shell.ui-a .world-clock time {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 21px;
+  font-weight: 600;
+  white-space: nowrap;
+  margin-right: 4px;
+}
+.world-shell.ui-a .world-clock .world-phase {
+  font-size: 12.5px;
+  color: var(--a-sub);
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.world-shell.ui-a .world-speeds {
+  display: flex;
+  gap: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.26);
+}
+.world-shell.ui-a .world-speeds button {
+  width: auto;
+  min-width: 36px;
+  height: 32px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font: 600 15px "Barlow Condensed", sans-serif;
+}
+.world-shell.ui-a .world-speeds button[aria-pressed="true"] {
+  background: var(--a-acc);
+  color: var(--a-acc-ink);
+}
+/* 무리 명단 */
+.world-shell.ui-a .resident-roster {
+  top: calc(100% + 8px);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.world-shell.ui-a .resident-roster li button:hover,
+.world-shell.ui-a .resident-roster li button:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+.world-shell.ui-a .resident-roster li button {
+  border-radius: 12px;
+}
+
+/* ── 하단 도크 ── */
+.world-shell.ui-a .world-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 23;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 22px;
+}
+.world-shell.ui-a .world-dock button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 16px;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+.world-shell.ui-a .world-dock button[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--a-txt);
+}
+
+/* ── 지도: 카메라 막대(오른쪽 세로) ── */
+.world-shell.ui-a .city-toolbar {
+  left: auto;
+  right: 24px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 24px;
+}
+.world-shell.ui-a .city-toolbar button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+}
+.world-shell.ui-a .city-toolbar .grid-toggle[aria-pressed="true"] {
+  background: var(--a-acc);
+  color: var(--a-acc-ink);
+}
+.world-shell.ui-a .city-toolbar .toolbar-reset {
+  margin-top: 4px;
+  position: relative;
+}
+.world-shell.ui-a .city-toolbar .toolbar-reset::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+  background: var(--a-line);
+}
+
+/* 지구 소개 문구·구역 건물 목록 */
+.world-shell.ui-a .district-caption {
+  top: 84px;
+  left: 30px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+}
+.world-shell.ui-a .city-side {
+  top: 80px;
+  right: 24px;
+}
+.world-shell.ui-a .city-index {
+  border-radius: 18px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.world-shell.ui-a .city-index summary {
+  padding: 11px 16px;
+  color: var(--a-txt);
+}
+.world-shell.ui-a .city-index > div button {
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 13px;
+}
+.world-shell.ui-a .city-index > div button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.world-shell.ui-a .city-index > div button[aria-pressed="true"] {
+  background: rgba(217, 201, 143, 0.16);
+  color: var(--a-txt);
+  box-shadow: inset 0 0 0 1px rgba(217, 201, 143, 0.35);
+}
+
+/* 선택한 건물 카드 */
+.world-shell.ui-a .city-selection {
+  left: 24px;
+  bottom: 20px;
+  width: 330px;
+  max-height: calc(100% - 130px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 24px;
+  z-index: 22;
+}
+.world-shell.ui-a .selection-hero {
+  margin: -16px -16px 12px;
+  height: 132px;
+  border-radius: 24px 24px 0 0;
+}
+.world-shell.ui-a .selection-hero::after {
+  height: 60px;
+  background: linear-gradient(180deg, transparent, rgba(18, 24, 21, 0.85));
+}
+.world-shell.ui-a .selection-hero .selection-heading {
+  padding: 12px 16px;
+  background: linear-gradient(180deg, rgba(10, 14, 12, 0.55), transparent);
+}
+.world-shell.ui-a .selection-heading > span {
+  color: var(--a-acc);
+  letter-spacing: 0.14em;
+}
+.world-shell.ui-a .selection-heading > small {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--a-txt);
+}
+.world-shell.ui-a .city-selection h2 {
+  margin: 0 0 2px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--a-txt);
+}
+.world-shell.ui-a .city-selection > p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--a-sub);
+}
+.world-shell.ui-a .selection-actions {
+  gap: 8px;
+  margin-top: 14px;
+}
+.world-shell.ui-a .selection-actions button {
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--a-txt);
+  font-size: 14px;
+  font-weight: 600;
+}
+.world-shell.ui-a .selection-actions button:first-child {
+  background: var(--a-acc);
+  color: var(--a-acc-ink);
+}
+.world-shell.ui-a .selection-actions button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.world-shell.ui-a .city-selection .compact .secondary-button {
+  border-radius: 12px;
+  min-height: 40px;
+}
+.world-shell.ui-a .city-selection p.warning {
+  border-radius: 12px;
+}
+
+/* 건물 메뉴(우클릭·길게 누르기) */
+.world-shell.ui-a .city-menu {
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 4px;
+}
+.world-shell.ui-a .city-menu button {
+  border-radius: 10px;
+}
+
+/* 서린 안내 */
+.world-shell.ui-a .guide-host {
+  right: 24px;
+  bottom: 20px;
+  z-index: 24;
+  pointer-events: none;
+}
+.world-shell.ui-a .guide-host > * {
+  pointer-events: auto;
+}
+.world-shell.ui-a .guide-launcher {
+  height: 58px;
+  min-height: 0;
+  padding: 0 20px 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  gap: 9px;
+  color: var(--a-txt);
+}
+.world-shell.ui-a .guide-launcher svg {
+  color: var(--a-acc);
+}
+.world-shell.ui-a .guide-dialogue {
+  border-radius: 22px;
+}
+.world-shell.ui-a .guide-dialogue header {
+  border-bottom-color: var(--a-line);
+}
+.world-shell.ui-a .guide-dialogue header small {
+  color: var(--a-sub);
+}
+.world-shell.ui-a .guide-speech h2 {
+  color: var(--a-acc);
+}
+.world-shell.ui-a .guide-actions,
+.world-shell.ui-a .guide-topics {
+  border-top-color: var(--a-line);
+}
+.world-shell.ui-a .guide-dialogue :is(.guide-actions, .guide-topics) button,
+.world-shell.ui-a .guide-dialogue .guide-destination {
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--a-txt);
+}
+.world-shell.ui-a .guide-actions button:last-child {
+  background: var(--a-acc);
+  color: var(--a-acc-ink);
+  font-weight: 600;
+}
+.world-shell.ui-a .guide-topics button[aria-pressed="true"] {
+  background: rgba(217, 201, 143, 0.2);
+  color: var(--a-txt);
+}
+.world-shell.ui-a .guide-portrait {
+  border-radius: 0 0 0 0;
+}
+
+/* 성능 측정(작게, 왼쪽 위 소개 문구 자리 아래) */
+.world-shell.ui-a .city-view .renderer-stats {
+  left: auto;
+  right: 24px;
+  top: auto;
+  bottom: 94px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.world-shell.ui-a .renderer-stats[open] {
+  border-radius: 16px;
+  opacity: 1;
+}
+
+/* 알림·경고·부재 기록·방문자 */
+.world-shell.ui-a .world-notice {
+  bottom: 88px;
+  border-radius: 999px;
+  padding: 10px 20px;
+  z-index: 35;
+}
+.world-shell.ui-a .world-alerts,
+.world-shell.ui-a .world-offline {
+  border-radius: 16px;
+}
+.world-shell.ui-a .visitor-card {
+  border-radius: 22px;
+  border-color: rgba(217, 201, 143, 0.4);
+}
+.world-shell.ui-a .city-grid-legend {
+  border-radius: 18px;
+}
+
+/* ── 건물 내부·운영실(오버레이) ── */
+.world-shell.ui-a .overlay-host[data-open="true"] {
+  background: rgba(5, 8, 7, 0.5);
+}
+.world-shell.ui-a .overlay-host[data-open="true"] .overlay-surface {
+  inset: 16px;
+  background: #121815f5;
+  border: 1px solid var(--a-line);
+  border-radius: 26px;
+  overflow: hidden;
+}
+.world-shell.ui-a .overlay-host[data-open="true"] .world-hud {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.world-shell.ui-a .overlay-host[data-open="true"] .world-brand {
+  display: none;
+}
+.world-shell.ui-a .overlay-host[data-open="true"] .world-stock {
+  display: flex;
+  margin: 0;
+  padding: 0 6px;
+  gap: 2px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: none;
+}
+.world-shell.ui-a .overlay-host[data-open="true"] .world-stock > :is(span, button) > b {
+  font-size: 19px;
+}
+.world-shell.ui-a .overlay-host[data-open="true"] .world-clock {
+  margin-left: auto;
+  padding: 0 5px 0 16px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: none;
+}
+.world-shell.ui-a .overlay-header {
+  gap: 14px;
+  padding: 12px 16px 12px 22px;
+  background: none;
+  border-bottom: 1px solid var(--a-line);
+}
+.world-shell.ui-a .overlay-header span {
+  font: 600 11px "Barlow Condensed", sans-serif;
+  letter-spacing: 0.16em;
+  color: var(--a-acc);
+}
+.world-shell.ui-a .overlay-header h1 {
+  margin: 2px 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--a-txt);
+}
+.world-shell.ui-a .overlay-header p {
+  font-size: 12.5px;
+  color: var(--a-sub);
+}
+.world-shell.ui-a .overlay-actions {
+  gap: 6px;
+}
+.world-shell.ui-a .overlay-actions button {
+  height: 40px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--a-txt);
+  font-size: 13px;
+}
+.world-shell.ui-a .overlay-actions button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.13);
+}
+.world-shell.ui-a .overlay-actions .overlay-close {
+  width: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.07);
+}
+.world-shell.ui-a .overlay-content {
+  border-radius: 0 0 26px 26px;
+}
+.world-shell.ui-a .overlay-host[data-open="true"] .world-alerts {
+  border-radius: 12px;
+}
+/* 건물 단면 위 조작 */
+.world-shell.ui-a .interior-controls {
+  bottom: 18px;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 999px;
+}
+.world-shell.ui-a .interior-controls button {
+  height: 40px;
+  min-width: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.world-shell.ui-a .interior-controls .panel-toggle[aria-pressed="true"] {
+  background: var(--a-acc);
+  color: var(--a-acc-ink);
+}
+.world-shell.ui-a .interior-lists {
+  gap: 8px;
+}
+.world-shell.ui-a .interior-lists details {
+  border-radius: 18px;
+  font-size: 13px;
+  max-width: 280px;
+}
+.world-shell.ui-a .interior-lists summary {
+  padding: 11px 16px;
+  color: var(--a-txt);
+}
+.world-shell.ui-a .interior-lists section {
+  border-top-color: var(--a-line);
+  padding: 4px 6px;
+}
+.world-shell.ui-a .interior-lists button {
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 13px;
+  background: transparent;
+}
+.world-shell.ui-a .interior-lists button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+.world-shell.ui-a .interior-lists button[aria-pressed="true"] {
+  background: rgba(217, 201, 143, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(217, 201, 143, 0.35);
+}
+.world-shell.ui-a .interior-lists button small {
+  font-size: 11px;
+  color: var(--a-sub);
+}
+.world-shell.ui-a .interior-inspector {
+  border-radius: 22px;
+  overflow: hidden;
+}
+.world-shell.ui-a .interior-inspector h2 {
+  font-weight: 700;
+  color: var(--a-txt);
+}
+.world-shell.ui-a .building-panel {
+  background: var(--a-glass-strong);
+  -webkit-backdrop-filter: var(--a-blur);
+  backdrop-filter: var(--a-blur);
+  border-left: 1px solid var(--a-line);
+}
+.world-shell.ui-a .interior-caption {
+  color: var(--a-sub);
+  opacity: 0.8;
+}
+.world-shell.ui-a .building-view .renderer-stats {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+/* 중간 폭(작은 노트북·태블릿 가로) */
+@media (min-width: 701px) and (max-width: 1180px) {
+  .world-shell.ui-a .world-dock button {
+    padding: 0 14px;
+  }
+  .world-shell.ui-a .world-dock button span {
+    display: none;
+  }
+  .world-shell.ui-a .hud-logo,
+  .world-shell.ui-a .world-clock .world-phase {
+    display: none;
+  }
+  .world-shell.ui-a .world-brand {
+    padding: 0 5px;
+  }
+  .world-shell.ui-a .world-stock > span,
+  .world-shell.ui-a .world-stock > button.world-people {
+    padding: 0 8px;
+  }
+}
+
+/* ══════════ 모바일 ══════════ */
+@media (max-width: 700px) {
+  .world-shell.ui-a {
+    --a-blur: blur(12px) saturate(1.2);
+  }
+  /* 위 2줄: 자원 한 줄 / 메뉴 · 시간 */
+  .world-shell.ui-a .world-hud {
+    top: calc(var(--a-safe-top) + 10px);
+    left: 10px;
+    right: 10px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+  }
+  .world-shell.ui-a .world-stock {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    order: 0;
+    width: auto;
+    margin: 0;
+    height: 44px;
+    padding: 0 6px;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .world-shell.ui-a .world-stock > span,
+  .world-shell.ui-a .world-stock > button.world-people {
+    gap: 4px;
+    height: 32px;
+    padding: 0 6px;
+  }
+  .world-shell.ui-a .world-stock > button.world-people {
+    margin-left: 0;
+  }
+  .world-shell.ui-a .world-stock > button.world-people::before,
+  .world-shell.ui-a .world-stock > span > i {
+    display: none;
+  }
+  .world-shell.ui-a .world-stock .hud-icon {
+    width: 13px;
+    height: 13px;
+  }
+  .world-shell.ui-a .world-stock > :is(span, button) > b {
+    font-size: 17px;
+  }
+  .world-shell.ui-a .world-stock .world-people em {
+    font-size: 12px;
+  }
+  .world-shell.ui-a .world-brand {
+    grid-column: 1;
+    grid-row: 2;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    justify-content: center;
+  }
+  .world-shell.ui-a .hud-logo {
+    display: none;
+  }
+  .world-shell.ui-a .world-clock {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    height: 42px;
+    padding: 0 4px 0 14px;
+  }
+  .world-shell.ui-a .world-clock time {
+    font-size: 17px;
+  }
+  .world-shell.ui-a .world-clock .world-phase {
+    font-size: 11.5px;
+    margin-right: 4px;
+  }
+  .world-shell.ui-a .world-speeds {
+    padding: 2px;
+  }
+  .world-shell.ui-a .world-speeds button {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  .world-shell.ui-a .world-speeds .hud-step {
+    display: none;
+  }
+  .world-shell.ui-a .resident-roster {
+    width: calc(100vw - 20px);
+    max-height: 60dvh;
+  }
+
+  /* 아래 탭 막대 */
+  .world-shell.ui-a .world-dock {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    height: var(--a-tabbar);
+    padding: 6px 6px var(--a-safe-bottom);
+    gap: 0;
+    justify-content: space-around;
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    background: var(--a-glass-strong);
+  }
+  .world-shell.ui-a .world-dock button {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 52px;
+    padding: 0;
+    border-radius: 14px;
+    font-size: 11px;
+  }
+  .world-shell.ui-a .world-dock button[aria-current="page"] {
+    background: transparent;
+    color: var(--a-acc);
+  }
+
+  /* 카메라 막대: 오른쪽, 위 HUD 아래 */
+  .world-shell.ui-a .city-toolbar {
+    right: 10px;
+    top: calc(var(--a-safe-top) + 112px);
+    transform: none;
+    padding: 4px;
+    border-radius: 22px;
+  }
+  .world-shell.ui-a .city-toolbar button {
+    width: 38px;
+    height: 38px;
+  }
+  .world-shell.ui-a .city-toolbar .toolbar-overview,
+  .world-shell.ui-a .city-toolbar .toolbar-rotate-right {
+    display: none;
+  }
+  /* 구역 건물 목록: 왼쪽, 메뉴 아래 */
+  .world-shell.ui-a .city-side {
+    top: calc(var(--a-safe-top) + 112px);
+    left: 10px;
+    right: auto;
+    align-items: flex-start;
+  }
+  .world-shell.ui-a .city-index {
+    min-width: 0;
+  }
+  .world-shell.ui-a .city-index summary {
+    padding: 9px 14px;
+    font-size: 12.5px;
+  }
+  .world-shell.ui-a .city-index > div {
+    max-height: 40dvh;
+    min-width: 230px;
+  }
+
+  /* 선택 건물: 탭 막대 위 아래 시트 */
+  .world-shell.ui-a .city-selection {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: calc(var(--a-tabbar) + 8px);
+    max-height: 48dvh;
+    padding: 14px 16px 16px;
+    border-radius: 24px;
+  }
+  .world-shell.ui-a .selection-hero {
+    margin: -14px -16px 10px;
+    height: 92px;
+  }
+  .world-shell.ui-a .city-selection h2 {
+    font-size: 19px;
+  }
+  .world-shell.ui-a .city-selection > p {
+    font-size: 12.5px;
+  }
+  .world-shell.ui-a .selection-actions {
+    margin-top: 12px;
+  }
+
+  /* 서린: 오른쪽 아래 둥근 버튼, 펼치면 시트 */
+  .world-shell.ui-a .guide-host {
+    right: 10px;
+    left: auto;
+    bottom: calc(var(--a-tabbar) + 10px);
+    width: calc(100vw - 20px);
+  }
+  .world-shell.ui-a .guide-launcher {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+    gap: 0;
+  }
+  .world-shell.ui-a .guide-launcher svg {
+    width: 22px;
+    height: 22px;
+  }
+  /* 건물 카드가 열려 있으면 서린 버튼은 카드 위로 비킨다 */
+  .world-shell.ui-a .city-foundation:has(.city-selection) ~ .overlay-host .guide-host:has(.guide-launcher) {
+    bottom: calc(var(--a-tabbar) + 10px + min(48dvh, 290px));
+  }
+
+  .world-shell.ui-a .city-view .renderer-stats,
+  .world-shell.ui-a .building-view .renderer-stats,
+  .world-shell.ui-a .district-caption {
+    display: none;
+  }
+  .world-shell.ui-a .world-notice {
+    bottom: calc(var(--a-tabbar) + 12px);
+    border-radius: 18px;
+  }
+  .world-shell.ui-a .visitor-card {
+    top: calc(var(--a-safe-top) + 112px);
+  }
+
+  /* 오버레이: 전체 화면 */
+  .world-shell.ui-a .overlay-host[data-open="true"] .overlay-surface {
+    inset: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .world-shell.ui-a .overlay-host[data-open="true"] .world-hud {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding: calc(var(--a-safe-top) + 8px) 8px 0;
+    gap: 6px;
+  }
+  .world-shell.ui-a .overlay-host[data-open="true"] .world-stock {
+    grid-row: 1;
+    height: 40px;
+  }
+  .world-shell.ui-a .overlay-host[data-open="true"] .world-clock {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: stretch;
+    height: 40px;
+  }
+  .world-shell.ui-a .overlay-host[data-open="true"] .world-clock .world-speeds {
+    margin-left: auto;
+  }
+  .world-shell.ui-a .overlay-header {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px 8px 14px;
+  }
+  .world-shell.ui-a .overlay-header > div:first-child {
+    max-width: none;
+    flex: 1;
+  }
+  .world-shell.ui-a .overlay-header span,
+  .world-shell.ui-a .overlay-header p {
+    display: none;
+  }
+  .world-shell.ui-a .overlay-header h1 {
+    font-size: 17px;
+  }
+  .world-shell.ui-a .overlay-actions {
+    width: auto;
+    padding-right: 0;
+    flex-wrap: nowrap;
+  }
+  .world-shell.ui-a .overlay-actions button {
+    height: 38px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  /* "도시로 돌아가기"는 닫기(×)와 같으므로 좁은 화면에선 숨긴다 */
+  .world-shell.ui-a .overlay-actions button:first-child {
+    display: none;
+  }
+  .world-shell.ui-a .overlay-actions .overlay-close {
+    position: static;
+    width: 38px;
+  }
+  .world-shell.ui-a .overlay-content {
+    border-radius: 0;
+  }
+  .world-shell.ui-a .interior-controls {
+    bottom: calc(var(--a-safe-bottom) + 12px);
+  }
+  .world-shell.ui-a .interior-controls button {
+    padding: 0 11px;
+    min-width: 38px;
+    height: 38px;
+  }
+  .world-shell.ui-a .overlay-content .interior-lists {
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-end;
+  }
+  .world-shell.ui-a .overlay-content .interior-lists details {
+    flex: 1;
+    min-width: 0;
+  }
+  .world-shell.ui-a .interior-lists details {
+    max-width: calc(50vw - 12px);
+    max-height: 45dvh;
+  }
+  .world-shell.ui-a .overlay-content .interior-inspector {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: calc(var(--a-safe-bottom) + 66px);
+    max-height: 52dvh;
+    overflow-y: auto;
+  }
+  .world-shell.ui-a .interior-caption {
+    display: none;
+  }
+}
