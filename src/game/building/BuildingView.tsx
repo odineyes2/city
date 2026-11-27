@@ -13,6 +13,7 @@ import type { GamePresentation } from "../presentation/GamePresentation";
 import { BuildingScene } from "./BuildingScene";
 import RendererStats from "../hud/RendererStats";
 import { GrowthControls, RoomControls, RoomRow } from "../../Management";
+import ResidentPortrait from "./ResidentPortrait";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import "./building.css";
 export default function BuildingView({
@@ -279,18 +280,38 @@ export default function BuildingView({
           </button>
           {selectedPerson ? (
             <>
-              <span>RESIDENT / {selectedPerson.id}</span>
-              <h2>{selectedPerson.name}</h2>
+              <div className="resident-head">
+                <ResidentPortrait
+                  key={selectedPerson.id}
+                  id={selectedPerson.id}
+                  name={selectedPerson.name}
+                  gender={selectedPerson.gender}
+                  role={selectedPerson.role}
+                  morale={selectedPerson.morale}
+                  injured={selectedPerson.state === "injured" || selectedPerson.injury > 0}
+                />
+                <div>
+                  <span>RESIDENT / {selectedPerson.id}</span>
+                  <h2>{selectedPerson.name}</h2>
+                  <p>
+                    {
+                      {
+                        farmer: "농부",
+                        engineer: "기술자",
+                        scavenger: "회수자",
+                        guard: "경비",
+                      }[selectedPerson.role]
+                    }{" "}
+                    · {selectedPerson.gender === "female" ? "여성" : "남성"}
+                  </p>
+                  <p>
+                    숙련 {selectedPerson.skill.toFixed(1)} · 사기{" "}
+                    {Math.round(selectedPerson.morale)}
+                  </p>
+                </div>
+              </div>
               <p>
-                {
-                  {
-                    farmer: "농부",
-                    engineer: "기술자",
-                    scavenger: "회수자",
-                    guard: "경비",
-                  }[selectedPerson.role]
-                }{" "}
-                · 건강 {Math.round(selectedPerson.health)} · 부상{" "}
+                건강 {Math.round(selectedPerson.health)} · 부상{" "}
                 {Math.round(selectedPerson.injury)}
                 {` · 허기 ${Math.round(selectedPerson.hunger)} · 갈증 ${Math.round(selectedPerson.thirst)}`}
               </p>

@@ -364,10 +364,12 @@ export function advance(
       let id = `m${s.hour}`,
         suffix = 1;
       while (s.people.some((p) => p.id === id)) id = `m${s.hour}-${suffix++}`;
-      const name = `이주민 ${s.people.filter((p) => p.id.startsWith("m")).length + 1}`;
+      const arrivals = s.people.filter((p) => p.id.startsWith("m")).length,
+        name = `이주민 ${arrivals + 1}`;
       s.people.push({
         id,
         name,
+        gender: arrivals % 2 ? "male" : "female",
         role: living(s).length % 2 ? "engineer" : "farmer",
         skill: 1.2,
         morale: 70,

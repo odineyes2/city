@@ -3,6 +3,7 @@ import type {
   BuildingStatus,
   Facility,
   GameState,
+  Gender,
   Role,
   Stock,
   WorkArea,
@@ -90,7 +91,10 @@ export type AnimationState =
 export interface ResidentPresentation {
   id: string;
   name: string;
+  gender: Gender;
   role: Role;
+  morale: number;
+  skill: number;
   health: number;
   injury: number;
   hunger: number;
@@ -441,7 +445,10 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       return {
         id: p.id,
         name: p.name,
+        gender: p.gender,
         role: p.role,
+        morale: p.morale,
+        skill: p.skill,
         health: p.health,
         injury: p.injury,
         hunger: p.hunger,

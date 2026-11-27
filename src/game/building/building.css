@@ -333,3 +333,29 @@
     padding: 0 4px;
   }
 }
+
+/* 주민 정보: 초상화 + 이름·역할 */
+.resident-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.resident-head h2 {
+  margin: 2px 0 4px;
+}
+.resident-head p {
+  margin: 0;
+}
+.resident-portrait {
+  flex: none;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px #0006;
+  border: 1px solid #83907366;
+}
+@media (max-width: 540px) {
+  .resident-portrait {
+    width: 72px;
+    height: 82px;
+  }
+}

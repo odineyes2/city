@@ -1,4 +1,24 @@
-import type { Facility, GameState, Resource, Role } from "./model";
+import type { Facility, GameState, Gender, Resource, Role } from "./model";
+/** 처음 주민 10명의 성별(p0–p9 순서). 바꾸려면 이 목록만 고친다. */
+export const STARTING_GENDERS: Gender[] = [
+  "female", // 윤서
+  "male", // 도윤
+  "female", // 하린
+  "male", // 서진
+  "male", // 지호
+  "female", // 수아
+  "male", // 이준
+  "female", // 나래
+  "male", // 민재
+  "female", // 해솔
+];
+/** 저장에 성별이 없던 주민: 처음 주민은 위 목록, 그 밖(이주민)은 번갈아 */
+export const genderFor = (id: string, index: number): Gender =>
+  /^p\d+$/.test(id) && STARTING_GENDERS[Number(id.slice(1))]
+    ? STARTING_GENDERS[Number(id.slice(1))]
+    : index % 2
+      ? "male"
+      : "female";
 import { ECONOMY, DEFAULT_PRIORITIES } from "./config";
 import { buildingTraits } from "./buildings";
 export const RESOURCE_NAMES: Record<Resource, string> = {
@@ -136,6 +156,7 @@ export function newGame(
     people: names.map((name, i) => ({
       id: `p${i}`,
       name,
+      gender: STARTING_GENDERS[i],
       role: roles[i],
       skill: 1 + (i % 3) * 0.2,
       morale: 78,

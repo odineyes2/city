@@ -7,12 +7,7 @@ import type {
 import { residentPose } from "./ResidentAnimator";
 import { moveResident, redirectMotion, type Motion } from "./ResidentMovement";
 import { rect, label } from "./RoomRenderer";
-const uniform = {
-  farmer: 0x8f9d6f,
-  engineer: 0xc3ad75,
-  scavenger: 0x879d9b,
-  guard: 0x798978,
-};
+import { residentLook } from "./residentLook";
 // 화면 전환 동안만 표시 위치를 보존한다. 게임 저장에는 쓰지 않으며 캠페인 변경 시 폐기한다.
 const memory = new Map<
   string,
@@ -56,8 +51,12 @@ export class ResidentRenderer {
       walking: false,
     };
     this.container.addChild(this.selection, this.body);
-    const skin = [0xc39f7d, 0xb48b6d, 0xd1b395, 0x95785d][seed % 4],
-      shirt = uniform[person.role];
+    // 외모(피부·머리·옷)는 초상화와 같은 규칙으로 아이디·성별에서 정한다.
+    const look = residentLook(person.id, person.gender, person.role),
+      skin = look.skin,
+      shirt = look.shirt,
+      female = person.gender === "female",
+      half = female ? 7 : 8;
     for (const [limb, x] of [
       [this.leftLeg, -4],
       [this.rightLeg, 4],
@@ -70,15 +69,15 @@ export class ResidentRenderer {
       this.body.addChild(limb);
     }
     const torso = new Graphics();
-    torso.roundRect(-8, -36, 16, 22, 3).fill(shirt);
+    torso.roundRect(-half, -36, half * 2, 22, 3).fill(shirt);
     rect(torso, -7, -25, 14, 5, 0x58664e);
     rect(torso, -6, -19, 12, 3, 0x302e27);
     rect(torso, -5, -34, 3, 13, 0xa5ae8b);
     rect(torso, 3, -32, 3, 6, 0x586750);
     this.body.addChild(torso);
     for (const [limb, x] of [
-      [this.leftArm, -9],
-      [this.rightArm, 8],
+      [this.leftArm, -half - 1],
+      [this.rightArm, half],
     ] as const) {
       limb.position.set(x, -33);
       const g = new Graphics();
@@ -87,13 +86,30 @@ export class ResidentRenderer {
       limb.addChild(g);
       this.body.addChild(limb);
     }
+    // 뒷머리(머리 뒤에 먼저 그림): 긴 머리·묶은 머리·단발
+    const backHair = new Graphics();
+    if (look.style === "long") backHair.roundRect(-8, -51, 15, 19, 4).fill(look.hair);
+    if (look.style === "bob") backHair.roundRect(-8, -51, 15, 12, 4).fill(look.hair);
+    if (look.style === "ponytail") {
+      backHair.roundRect(-7, -52, 13, 8, 4).fill(look.hair);
+      backHair.roundRect(-11, -49, 5, 12, 2).fill(look.hair);
+    }
+    this.body.addChild(backHair);
     const head = new Graphics();
     head.roundRect(-6, -49, 12, 14, 4).fill(skin);
-    head
-      .poly([
-        -6, -43, -6, -50, -3, -53, 4, -52, 7, -48, 6, -45, 0, -49, -3, -47,
-      ])
-      .fill(seed % 3 === 0 ? 0x807f67 : 0x393b30);
+    if (female) {
+      // 앞머리와 옆머리
+      head.poly([-6, -44, -7, -51, -2, -54, 5, -53, 7, -48, 6, -46, 2, -50, -2, -48, -4, -46]).fill(look.hair);
+      rect(head, -7, -47, 2, 9, look.hair);
+    } else if (look.style === "crop") {
+      head.roundRect(-6, -52, 12, 5, 2).fill(look.hair);
+    } else if (look.style === "swept") {
+      head.poly([-6, -45, -6, -51, -1, -54, 6, -52, 7, -49, 1, -50, -3, -48]).fill(look.hair);
+    } else {
+      head
+        .poly([-6, -43, -6, -50, -3, -53, 4, -52, 7, -48, 6, -45, 0, -49, -3, -47])
+        .fill(look.hair);
+    }
     rect(head, 3, -44, 2, 2, 0x29342c);
     rect(head, 5, -40, 3, 3, skin);
     if (person.role === "engineer") {

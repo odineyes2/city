@@ -19,6 +19,7 @@ export interface Project {
   annex?: number;
 }
 export type Role = "farmer" | "engineer" | "scavenger" | "guard";
+export type Gender = "female" | "male";
 export type Facility =
   | "farm"
   | "pump"
@@ -35,6 +36,7 @@ export type BuildingStatus =
 export interface Person {
   id: string;
   name: string;
+  gender: Gender;
   role: Role;
   skill: number;
   morale: number;

@@ -8,6 +8,7 @@ import {
   roomSlots,
 } from "./buildings";
 import { GROWTH } from "./config";
+import { genderFor } from "./data";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
 import { offlineElapsed } from "./time";
 import type { Assignment, GameState, Resource, Stock } from "./model";
@@ -89,6 +90,11 @@ export function decodeSave(raw: string): GameState {
       ["balanced", "ration", "salvage"].includes(s.policy) &&
       ["commoner", "baron"].includes(s.title),
   );
+  // 성별 이전의 저장: 처음 주민은 정해 둔 목록, 이주민은 번갈아
+  s.people.forEach((p, i) => {
+    if (p && typeof p === "object" && p.gender === undefined)
+      p.gender = genderFor(String(p.id), i);
+  });
   valid(
     s.people.every(
       (p) =>
@@ -96,6 +102,7 @@ export function decodeSave(raw: string): GameState {
         p.id.length > 0 &&
         text(p.name, 100) &&
         roles.includes(p.role) &&
+        (p.gender === "female" || p.gender === "male") &&
         num(p.skill, 0.1, 10) &&
         [p.morale, p.health, p.hunger, p.thirst, p.injury].every((v) =>
           num(v, 0, 100),
