@@ -70,8 +70,10 @@ export class BuildingScene {
     host.appendChild(this.spacer);
     host.addEventListener("scroll", this.scroll, { passive: true });
     host.addEventListener("pointerdown", this.down);
-    host.addEventListener("pointermove", this.move);
+    // 끄는 동안 커서가 단면 밖으로 나가도 계속 따라가도록 창 전체에서 받는다.
+    window.addEventListener("pointermove", this.move);
     window.addEventListener("pointerup", this.up);
+    window.addEventListener("pointercancel", this.up);
     app.ticker.add(this.tick);
     this.fit();
     const saved = viewState?.camera;
@@ -198,19 +200,31 @@ export class BuildingScene {
     if (this.viewState) this.viewState.camera = camera;
     this.host.dataset.camera = JSON.stringify(camera);
   }
+  private dragTouch = false;
   private down = (e: PointerEvent) => {
     if (e.button !== 0) return;
     this.dragging = true;
+    this.dragTouch = e.pointerType === "touch";
     this.last = { x: e.clientX, y: e.clientY };
     this.start = { ...this.last };
   };
-  // 끌기는 화면을 옮기지 않는다. 방 선택이 스크롤 끌기와 섞이지 않도록 이동 거리만 잰다.
+  // 왼쪽 버튼으로 잡고 끌면 위아래로 스크롤한다(마우스·펜). 터치는 브라우저 기본 스크롤을 쓴다.
+  // 6px 넘게 움직였으면 방·주민 선택으로 치지 않는다(선택 콜백이 같은 거리를 본다).
   private move = (e: PointerEvent) => {
     if (!this.dragging) return;
+    const dy = e.clientY - this.last.y;
     this.last = { x: e.clientX, y: e.clientY };
+    if (
+      this.dragTouch ||
+      Math.hypot(this.last.x - this.start.x, this.last.y - this.start.y) < 6
+    )
+      return;
+    this.host.classList.add("dragging");
+    this.host.scrollTop -= dy;
   };
   private up = () => {
     this.dragging = false;
+    this.host.classList.remove("dragging");
   };
   destroy() {
     if (this.disposed) return;
@@ -220,8 +234,9 @@ export class BuildingScene {
     this.host.removeEventListener("scroll", this.scroll);
     this.spacer.remove();
     this.host.removeEventListener("pointerdown", this.down);
-    this.host.removeEventListener("pointermove", this.move);
+    window.removeEventListener("pointermove", this.move);
     window.removeEventListener("pointerup", this.up);
+    window.removeEventListener("pointercancel", this.up);
     this.app.ticker.remove(this.tick);
     this.unregister();
     this.app.destroy(true, { children: true });

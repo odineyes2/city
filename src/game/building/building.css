@@ -359,3 +359,13 @@
     height: 82px;
   }
 }
+
+/* 왼쪽 버튼으로 잡고 끌어 위아래 스크롤 */
+.building-canvas {
+  cursor: grab;
+}
+.building-canvas.dragging,
+.building-canvas.dragging canvas {
+  cursor: grabbing !important;
+  user-select: none;
+}
