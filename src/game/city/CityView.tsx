@@ -84,15 +84,74 @@ export default function CityView({
       serial: 0,
     });
   const gesture = useRef(new PointerGesture());
-  // 우클릭으로 건물 보기: 오른쪽 끌기(카메라 회전)가 아니었을 때만. 확보한 건물만 내부로 들어간다.
-  const openBuilding = useCallback(
-    (id: number) => {
-      if (gesture.current.dragged) return;
+  // 건물 메뉴: PC는 우클릭(오른쪽 버튼을 끌지 않고 뗌), 휴대폰은 길게 누르기(0.55초, 움직이지 않음).
+  const root = useRef<HTMLDivElement>(null),
+    [menu, setMenu] = useState<{ id: number; x: number; y: number; at: number } | null>(null),
+    pressTimer = useRef<number | undefined>(undefined),
+    pressing = useRef(false);
+  const showMenu = useCallback(
+    (id: number, x: number, y: number) => {
+      const r = root.current?.getBoundingClientRect();
+      if (!r) return;
       onSelect(id);
-      if (presentation.city[id]?.owned) onView("building");
+      setMenu({
+        id,
+        x: Math.min(Math.max(8, x - r.left), r.width - 220),
+        y: Math.min(Math.max(8, y - r.top), r.height - 150),
+        at: performance.now(),
+      });
     },
-    [onSelect, onView, presentation.city],
+    [onSelect],
   );
+  const contextBuilding = useCallback(
+    (id: number, x: number, y: number, kind: "right" | "press") => {
+      if (kind === "right") {
+        if (!gesture.current.dragged) showMenu(id, x, y);
+        return;
+      }
+      window.clearTimeout(pressTimer.current);
+      pressTimer.current = window.setTimeout(() => {
+        if (pressing.current && !gesture.current.dragged) {
+          navigator.vibrate?.(15);
+          showMenu(id, x, y);
+        }
+      }, 550);
+    },
+    [showMenu],
+  );
+  useEffect(() => {
+    const release = () => {
+      pressing.current = false;
+      window.clearTimeout(pressTimer.current);
+    };
+    // 메뉴 밖을 누르거나 Esc면 닫는다.
+    const outside = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement)?.closest?.(".city-menu")) setMenu(null);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(null);
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("pointerdown", outside, true);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("keydown", escape);
+      window.clearTimeout(pressTimer.current);
+    };
+  }, []);
+  useEffect(() => {
+    if (!active) setMenu(null);
+  }, [active]);
+  // 길게 누른 손가락을 떼며 생기는 클릭이 바로 메뉴 항목을 누르지 않게 잠깐 막는다.
+  const menuAction = (run: () => void) => () => {
+    if (!menu || performance.now() - menu.at < 400) return;
+    setMenu(null);
+    run();
+  };
   // 그리드 보기: 같은 3D 도시에서 효과를 끄고 블록 격자·소유·개발 정도를 바닥에 덧그린다.
   const [grid, setGrid] = useState(() => session?.cityGrid ?? false);
   const toggleGrid = useCallback(() => {
@@ -136,7 +195,10 @@ export default function CityView({
   );
   return (
     <div
+      ref={root}
       className={`city-view ${grid ? "grid-mode" : ""}`}
+      // 도시 화면에서는 브라우저 기본 우클릭 메뉴를 쓰지 않는다(건물 메뉴와 겹치지 않게).
+      onContextMenu={(e) => e.preventDefault()}
       data-testid="city-view"
       data-rendering={active}
       data-grid={grid}
@@ -146,9 +208,10 @@ export default function CityView({
           <div
             className="city-canvas"
             onContextMenu={(e) => e.preventDefault()}
-            onPointerDownCapture={(e) =>
-              gesture.current.down(e.clientX, e.clientY)
-            }
+            onPointerDownCapture={(e) => {
+              gesture.current.down(e.clientX, e.clientY);
+              pressing.current = e.pointerType === "touch";
+            }}
             onPointerMoveCapture={(e) => {
               if (e.buttons) gesture.current.move(e.clientX, e.clientY);
             }}
@@ -203,7 +266,7 @@ export default function CityView({
                 presentation={presentation}
                 selected={selected}
                 onSelect={onSelect}
-                onOpen={openBuilding}
+                onContext={contextBuilding}
                 intent={intent}
                 onMetrics={report}
                 session={session}
@@ -217,6 +280,46 @@ export default function CityView({
         fallback
       )}
       {grid && <CityGridLegend buildings={presentation.city} />}
+      {menu && presentation.city[menu.id] && (
+        <div
+          className="city-menu"
+          role="menu"
+          aria-label={`${presentation.city[menu.id].name} 메뉴`}
+          style={{ left: menu.x, top: menu.y }}
+        >
+          <div className="city-menu-head">
+            <b>{presentation.city[menu.id].name}</b>
+            <small>
+              {presentation.city[menu.id].known
+                ? `${presentation.city[menu.id].owner} · ${presentation.city[menu.id].statusName}`
+                : "소유 미확인"}
+            </small>
+          </div>
+          <button
+            role="menuitem"
+            disabled={!presentation.city[menu.id].owned}
+            onClick={menuAction(() => {
+              onSelect(menu.id);
+              onView("building");
+            })}
+          >
+            <Building2 size={15} />
+            건물 보기
+            {!presentation.city[menu.id].owned && <small>확보 후 가능</small>}
+          </button>
+          <button
+            role="menuitem"
+            onClick={menuAction(() => {
+              onSelect(menu.id);
+              onManageBuilding?.();
+              onView("management");
+            })}
+          >
+            <Settings2 size={15} />
+            건물 관리
+          </button>
+        </div>
+      )}
       <div className="district-caption">
         <span>THE CITY AFTER THE FALL</span>
         <h1>폐허 위에, 다시.</h1>
@@ -412,8 +515,8 @@ export default function CityView({
       </section>
       <div className="city-bottom-note">
         <span>
-          좌측 드래그 이동 · 우측 드래그 회전 · 휠 줌 · 우클릭 건물 보기 · F
-          선택 건물 · G 그리드
+          좌측 드래그 이동 · 우측 드래그 회전 · 휠 줌 · 우클릭(길게 누르기)
+          건물 메뉴 · F 선택 건물 · G 그리드
         </span>
         <b>
           {presentation.paused

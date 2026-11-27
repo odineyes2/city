@@ -23,7 +23,7 @@ export default function CityScene({
   presentation,
   selected,
   onSelect,
-  onOpen,
+  onContext,
   intent,
   onMetrics,
   session,
@@ -33,8 +33,8 @@ export default function CityScene({
   presentation: GamePresentation;
   selected: number;
   onSelect: (id: number) => void;
-  /** 우클릭으로 건물 보기 */
-  onOpen: (id: number) => void;
+  /** 우클릭·길게 누르기 → 건물 메뉴 */
+  onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
   intent: CameraIntent;
   onMetrics: (m: RenderMetrics) => void;
   session?: ViewSession;
@@ -80,7 +80,7 @@ export default function CityScene({
           buildings={presentation.city}
           selected={selected}
           onSelect={onSelect}
-          onOpen={onOpen}
+          onContext={onContext}
         />
       )}
       {presentation.city.map((b) => (
@@ -90,7 +90,7 @@ export default function CityScene({
           selected={selected === b.id}
           paused={presentation.paused || !active}
           onSelect={onSelect}
-          onOpen={onOpen}
+          onContext={onContext}
         />
       ))}
       {presentation.towers.map((t) => (
@@ -98,7 +98,7 @@ export default function CityScene({
           key={t.mainId}
           tower={t}
           onSelect={onSelect}
-          onOpen={onOpen}
+          onContext={onContext}
           paused={presentation.paused || !active}
         />
       ))}

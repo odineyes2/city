@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Settings2,
   ChevronsUp,
+  Hammer,
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
@@ -11,7 +12,7 @@ import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import { BuildingScene } from "./BuildingScene";
 import RendererStats from "../hud/RendererStats";
-import { RoomRow } from "../../Management";
+import { GrowthControls, RoomControls, RoomRow } from "../../Management";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import "./building.css";
 export default function BuildingView({
@@ -31,7 +32,11 @@ export default function BuildingView({
     [error, setError] = useState(""),
     [ready, setReady] = useState(false),
     [metrics, setMetrics] = useState<RenderMetrics | null>(null),
-    [motion, setMotion] = useState(0);
+    [motion, setMotion] = useState(0),
+    // 휴대폰에서는 조작 패널을 눌러서 연다(PC는 늘 오른쪽에 보인다).
+    [panel, setPanel] = useState(false);
+  const raw = game.buildings[b.id],
+    controls = b.accessible && b.id !== 0 && !!raw;
   latest.current = b;
   const selection = useRef({ room, person });
   selection.current = { room, person };
@@ -117,7 +122,7 @@ export default function BuildingView({
     visible = b.residents.filter((r) => r.present);
   return (
     <div
-      className="building-view"
+      className={`building-view ${controls ? "with-panel" : ""} ${panel ? "panel-open" : ""}`}
       data-testid="building-view"
       data-building-id={b.id}
       data-ready={ready}
@@ -177,6 +182,16 @@ export default function BuildingView({
         >
           <ArrowDown size={16} />
         </button>
+        {controls && (
+          <button
+            className="panel-toggle"
+            aria-pressed={panel}
+            onClick={() => setPanel((v) => !v)}
+          >
+            <Hammer size={16} />
+            조작
+          </button>
+        )}
         <button
           onClick={() => {
             onManageBuilding?.();
@@ -187,6 +202,22 @@ export default function BuildingView({
           관리
         </button>
       </div>
+      {controls && (
+        <aside className="building-panel" aria-label="건물 조작">
+          <div className="building-panel-head">
+            <b>건물 조작</b>
+            <button
+              className="building-panel-close"
+              aria-label="건물 조작 닫기"
+              onClick={() => setPanel(false)}
+            >
+              ×
+            </button>
+          </div>
+          <GrowthControls game={game} building={raw} act={act} />
+          <RoomControls game={game} building={raw} act={act} />
+        </aside>
+      )}
       <div className="interior-lists">
         <details>
           <summary>층과 방</summary>

@@ -327,3 +327,12 @@
   padding: 0 3px;
   border-radius: 2px;
 }
+
+.overlay-content .building-view.with-panel .interior-lists {
+  right: 344px;
+}
+@media (max-width: 900px) {
+  .overlay-content .building-view.with-panel .interior-lists {
+    right: 10px;
+  }
+}

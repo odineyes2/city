@@ -18,7 +18,8 @@ export default function OverlayHost({
   callbacks.current = { onClose, onDismissDialog };
   const ref = useRef<HTMLDivElement>(null),
     opener = useRef<HTMLElement | null>(null),
-    wasOpen = useRef(false);
+    wasOpen = useRef(false),
+    backdropDown = useRef(false);
   useLayoutEffect(() => {
     const open = type !== "none";
     if (open) {
@@ -98,6 +99,15 @@ export default function OverlayHost({
       aria-modal={type === "none" ? undefined : true}
       aria-labelledby={type === "none" ? undefined : "overlay-title"}
       tabIndex={-1}
+      // 라이트박스: 어두운 바깥을 눌렀다 떼면 닫는다(안에서 끌다 밖에서 뗀 경우는 제외).
+      onPointerDown={(e) => {
+        backdropDown.current = type !== "none" && e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropDown.current && e.target === e.currentTarget)
+          callbacks.current.onClose();
+        backdropDown.current = false;
+      }}
     >
       <div className="overlay-surface">{children}</div>
     </div>

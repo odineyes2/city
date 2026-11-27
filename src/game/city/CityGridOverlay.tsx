@@ -74,13 +74,13 @@ const Tile = memo(function Tile({
   selected,
   annexName,
   onSelect,
-  onOpen,
+  onContext,
 }: {
   b: CityBuildingPresentation;
   selected: boolean;
   annexName?: string;
   onSelect: (id: number) => void;
-  onOpen: (id: number) => void;
+  onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
 }) {
   const style = tileStyle(b, selected),
     h = TILE / 2,
@@ -98,16 +98,19 @@ const Tile = memo(function Tile({
     e.stopPropagation();
     if (e.delta < 6) onSelect(b.id);
   };
-  // 우클릭(오른쪽 버튼을 끌지 않고 뗌)으로 건물 보기. 끌기 여부는 도시 화면이 판단한다.
+  // 우클릭(오른쪽 버튼을 뗄 때)·길게 누르기(터치를 누를 때 시작)로 건물 메뉴. 끌기 여부는 도시 화면이 판단한다.
   const open = (e: ThreeEvent<PointerEvent>) => {
-    if (e.button !== 2) return;
-    e.stopPropagation();
-    onOpen(b.id);
+    const n = e.nativeEvent;
+    if (n.type === "pointerup" && n.button === 2) {
+      e.stopPropagation();
+      onContext(b.id, n.clientX, n.clientY, "right");
+    } else if (n.type === "pointerdown" && n.pointerType === "touch")
+      onContext(b.id, n.clientX, n.clientY, "press");
   };
 
   return (
     <group position={[b.position[0], 0, b.position[2]]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, Y, 0]} onClick={select} onPointerUp={open} renderOrder={5}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, Y, 0]} onClick={select} onPointerUp={open} onPointerDown={open} renderOrder={5}>
         <planeGeometry args={[TILE, TILE]} />
         <meshBasicMaterial
           color={style.fill}
@@ -143,12 +146,12 @@ function CityGridOverlay({
   buildings,
   selected,
   onSelect,
-  onOpen,
+  onContext,
 }: {
   buildings: CityBuildingPresentation[];
   selected: number;
   onSelect: (id: number) => void;
-  onOpen: (id: number) => void;
+  onContext: (id: number, x: number, y: number, kind: "right" | "press") => void;
 }) {
   const names = new Map(buildings.map((b) => [b.id, b.name]));
   return (
@@ -183,7 +186,7 @@ function CityGridOverlay({
           selected={b.id === selected}
           annexName={b.annexOf !== null ? names.get(b.annexOf) : undefined}
           onSelect={onSelect}
-          onOpen={onOpen}
+          onContext={onContext}
         />
       ))}
     </group>
