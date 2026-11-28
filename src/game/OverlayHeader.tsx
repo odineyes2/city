@@ -1,4 +1,4 @@
-import { X, ArrowLeft, Settings2, Building2 } from "lucide-react";
+import { X, Settings2, Building2 } from "lucide-react";
 import type { OverlayType } from "./useOverlayNavigation";
 export default function OverlayHeader({
   type,
@@ -29,10 +29,6 @@ export default function OverlayHeader({
         <p>{detail}</p>
       </div>
       <div className="overlay-actions">
-        <button onClick={onClose}>
-          <ArrowLeft size={15} />
-          도시로 돌아가기
-        </button>
         <button onClick={onOther}>
           {type === "building" ? (
             <Settings2 size={15} />

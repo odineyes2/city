@@ -1092,3 +1092,46 @@
     border-radius: 22px 0 0 22px;
   }
 }
+
+
+/* ── 건물 보기·운영실: 지도 위 모달. 현황판(.hud-layer)은 지도 자리에 그대로 보인다 ── */
+.hud-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  pointer-events: none;
+}
+.world-shell.ui-a .overlay-host[data-open="true"] {
+  background: rgba(5, 8, 7, 0.34);
+}
+.world-shell.ui-a .overlay-host[data-open="true"] .overlay-surface {
+  top: calc(var(--hud-bottom, 72px) + 12px);
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: min(1180px, calc(100% - 40px));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+.world-shell.ui-a .overlay-host[data-type="management"] .overlay-surface {
+  width: min(1440px, calc(100% - 32px));
+}
+.world-shell.ui-a .overlay-header {
+  padding: 10px 12px 10px 20px;
+}
+.world-shell.ui-a .overlay-header h1 {
+  font-size: 19px;
+}
+.world-shell.ui-a .overlay-header p {
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .world-shell.ui-a .overlay-host[data-open="true"] .overlay-surface,
+  .world-shell.ui-a .overlay-host[data-type="management"] .overlay-surface {
+    top: calc(var(--hud-bottom, 110px) + 6px);
+    bottom: 6px;
+    width: calc(100% - 12px);
+    border: 1px solid var(--a-line);
+    border-radius: 18px;
+  }
+}

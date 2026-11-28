@@ -75,6 +75,8 @@ export default function OverlayHost({
     };
     const focus = () => {
       if (!openRef.current) return;
+      // 모달 밖에 그대로 보이는 현황판(속도·인원 등)은 눌러도 된다
+      if ((document.activeElement as HTMLElement | null)?.closest(".hud-layer")) return;
       const root = scope();
       if (!root.contains(document.activeElement))
         (buttons(root)[0] ?? host).focus();

@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Application } from "pixi.js";
 import {
-  ArrowLeft,
-  Settings2,
   ChevronsUp,
   Hammer,
   ArrowUp,
@@ -179,10 +177,6 @@ export default function BuildingView({
         </div>
       )}
       <div className="interior-controls" aria-label="건물 카메라 조작">
-        <button onClick={() => onView("city")}>
-          <ArrowLeft size={16} />
-          도시
-        </button>
         <button aria-label="맨 위로" title="맨 위로" onClick={() => scene.current?.fit()}>
           <ChevronsUp size={16} />
         </button>
@@ -210,15 +204,6 @@ export default function BuildingView({
             조작
           </button>
         )}
-        <button
-          onClick={() => {
-            onManageBuilding?.();
-            onView("management");
-          }}
-        >
-          <Settings2 size={16} />
-          관리
-        </button>
       </div>
       {controls && (
         <aside className="building-panel" aria-label="건물 조작">
@@ -237,33 +222,6 @@ export default function BuildingView({
         </aside>
       )}
       <div className="interior-lists">
-        <details>
-          <summary>층과 방</summary>
-          {b.layout.floors.map((f) => (
-            <section key={f.id}>
-              <button onClick={() => scene.current?.focusFloor(f.index)}>
-                {f.label} · 집중
-              </button>
-              {f.rooms.map((r) => (
-                <button
-                  key={r.id}
-                  aria-pressed={room === r.id}
-                  onClick={() => {
-                    selectInterior(r.id, "");
-                    scene.current?.focusFloor(f.index);
-                  }}
-                >
-                  {b.rooms.find((m) => m.id === r.id)?.label ?? r.label}
-                  <small>
-                    {b.rooms.find((m) => m.id === r.id)?.active
-                      ? "가동"
-                      : "비가동"}
-                  </small>
-                </button>
-              ))}
-            </section>
-          ))}
-        </details>
         <details>
           <summary>현장 주민 · {visible.length}명</summary>
           {visible.map((p) => (
@@ -354,12 +312,11 @@ export default function BuildingView({
           )}
         </aside>
       )}
-      <div className="interior-caption">
-        {b.paused ? "시간·주민 활동 일시정지" : "공동체 운영 중"} · 스크롤로
-        위아래 보기 / F 맨 위
-        {" · 칸을 눌러 시설 개발"}
-        {b.warning && <b>{b.warning}</b>}
-      </div>
+      {b.warning && (
+        <div className="interior-caption">
+          <b>{b.warning}</b>
+        </div>
+      )}
       <RendererStats metrics={metrics} />
     </div>
   );

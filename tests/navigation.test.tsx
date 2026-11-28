@@ -65,7 +65,7 @@ function go(name: string) {
   }
   const label =
     name === "도시"
-        ? "도시로 돌아가기"
+        ? "오버레이 닫기"
         : name === "건물 내부"
           ? "건물"
           : name;

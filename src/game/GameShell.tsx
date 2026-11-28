@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useEffect,
+  useLayoutEffect,
   useCallback,
   useState,
   type ReactNode,
@@ -138,8 +139,30 @@ export default function GameShell({
     presentation,
   };
   const b = presentation.interior;
+  // 건물 보기·운영실은 지도 위 모달이다. 상단 현황판은 그대로 두고, 모달은 그 아래에서 시작한다.
+  const shell = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = shell.current,
+      hud = root?.querySelector<HTMLElement>(".hud-layer > .world-hud");
+    if (!root || !hud) return;
+    const measure = () =>
+      root.style.setProperty(
+        "--hud-bottom",
+        `${Math.round(hud.getBoundingClientRect().bottom - root.getBoundingClientRect().top)}px`,
+      );
+    measure();
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(hud);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
   return (
     <div
+      ref={shell}
       className={`world-shell ui-a ${view}-mode`}
       data-game-view={view}
       data-overlay={overlay}
@@ -161,11 +184,8 @@ export default function GameShell({
           <CityView {...world} active={active} />
         </Suspense>
       </div>
-      <OverlayHost
-        type={overlay}
-        onClose={close}
-        onDismissDialog={onDismissDialog}
-      >
+      {/* 현황판(자원·인원·시간)은 모달이 열려도 지도에서 보던 자리에 그대로 둔다 */}
+      <div className="hud-layer">
         <GameHUD
           game={game}
           act={act}
@@ -174,6 +194,12 @@ export default function GameShell({
           onOpenResident={setProfile}
           onExit={onExit}
         />
+      </div>
+      <OverlayHost
+        type={overlay}
+        onClose={close}
+        onDismissDialog={onDismissDialog}
+      >
         {profile && game.people.some((p) => p.id === profile && p.alive) && (
           // 현황판 명단에서 고른 주민의 프로필 카드(건물 내부 정보 칸과 같은 카드)
           <aside className="interior-inspector profile-floating" aria-label="주민 프로필">
@@ -232,7 +258,7 @@ export default function GameShell({
             onGuide={onOpenGuide}
           />
         )}
-        {presentation.warnings.length > 0 && (
+        {active && presentation.warnings.length > 0 && (
           <details className="world-alerts">
             <summary>운영 경고 {presentation.warnings.length}건</summary>
             {presentation.warnings.map((w) => (
