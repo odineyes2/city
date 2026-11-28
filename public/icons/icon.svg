@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#bg)"/><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26302b"/><stop offset="1" stop-color="#0e1412"/></linearGradient>
+  <radialGradient id="sun" cx="0.5" cy="0.45" r="0.5"><stop offset="0" stop-color="#f3e3a6"/><stop offset="0.7" stop-color="#d9c98f"/><stop offset="1" stop-color="#a88f52"/></radialGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#d9c98f" stop-opacity=".35"/><stop offset="1" stop-color="#d9c98f" stop-opacity="0"/></radialGradient>
+  <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f9a8c" stop-opacity="0"/><stop offset="1" stop-color="#8f9a8c" stop-opacity=".28"/></linearGradient>
+</defs>
+<circle cx="256" cy="226" r="190" fill="url(#glow)"/>
+<circle cx="256" cy="222" r="112" fill="url(#sun)"/>
+<polygon points="114,394 114,262 136,248 152,268 170,238 200,256 200,394" fill="#2c3731"/>
+<polygon points="312,394 312,236 340,224 354,248 374,230 398,244 398,394" fill="#2c3731"/>
+<polygon points="206,394 206,184 256,162 306,184 306,394" fill="#1c2420"/>
+<polygon points="256,162 306,184 306,394 256,394" fill="#232d28"/>
+<g fill="#e3d396">
+  <rect x="222" y="212" width="14" height="18" rx="2"/>
+  <rect x="276" y="212" width="14" height="18" rx="2" opacity=".55"/>
+  <rect x="222" y="252" width="14" height="18" rx="2" opacity=".55"/>
+  <rect x="276" y="292" width="14" height="18" rx="2"/>
+  <rect x="222" y="332" width="14" height="18" rx="2" opacity=".75"/>
+  <rect x="146" y="300" width="12" height="15" rx="2" opacity=".8"/>
+</g>
+<rect x="88" y="392" width="336" height="20" rx="6" fill="#3b4a40"/>
+<rect x="88" y="392" width="336" height="5" rx="2.5" fill="#566a5a"/>
+</svg>

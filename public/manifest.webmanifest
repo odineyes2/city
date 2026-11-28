@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "잔해의 도시 · ASHEN CITY",
+  "short_name": "Ashen City",
+  "description": "폐허 위에 공동체를 세우고, 도시의 귀족들과 교섭하는 생존 전략 게임",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101616",
+  "theme_color": "#101616",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
