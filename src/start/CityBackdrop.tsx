@@ -8,6 +8,7 @@ import CityScene from "../game/city/CityScene";
 import { presentGame } from "../game/presentation/GamePresentation";
 import { supportsWebGL } from "../game/city/WebGLSupport";
 import type { GameState } from "../model";
+import type { Weather } from "../weather";
 
 const cameraOptions = {
   position: [10, 90, 35] as [number, number, number],
@@ -51,16 +52,21 @@ export default function CityBackdrop({
   game,
   settle,
   onReady,
+  weather,
+  dayTime,
 }: {
   game: GameState;
   settle: boolean;
   onReady: () => void;
+  /** 유리창 효과와 맞춘 날씨·시각(미리보기 주소로 바꿀 수 있다) */
+  weather: Weather;
+  dayTime: number;
 }) {
   const [supported] = useState(() => supportsWebGL());
   const presentation = useMemo(
     // 게임이 멈춰 있어도 배경의 구름·연기·불빛은 움직이게 한다.
-    () => ({ ...presentGame(game, 0), paused: false }),
-    [game],
+    () => ({ ...presentGame(game, 0), paused: false, weather, dayTime }),
+    [game, weather, dayTime],
   );
   const ready = useRef(onReady);
   ready.current = onReady;
