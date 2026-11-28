@@ -28,19 +28,19 @@ function makeSprite() {
   const body = g.createRadialGradient(m, m - r * 0.2, r * 0.1, m, m, r);
   body.addColorStop(0, "rgba(255,255,255,0.05)");
   body.addColorStop(0.7, "rgba(20,28,26,0.18)");
-  body.addColorStop(1, "rgba(0,0,0,0.42)");
+  body.addColorStop(1, "rgba(0,0,0,0.55)");
   g.fillStyle = body;
   g.beginPath();
   g.arc(m, m, r, 0, Math.PI * 2);
   g.fill();
   // 아래쪽으로 모이는 빛(굴절)
-  g.strokeStyle = "rgba(235,245,240,0.38)";
+  g.strokeStyle = "rgba(235,245,240,0.55)";
   g.lineWidth = r * 0.16;
   g.beginPath();
   g.arc(m, m, r * 0.8, Math.PI * 0.18, Math.PI * 0.82);
   g.stroke();
   // 반짝임
-  g.fillStyle = "rgba(255,255,255,0.75)";
+  g.fillStyle = "rgba(255,255,255,0.9)";
   g.beginPath();
   g.ellipse(m - r * 0.38, m - r * 0.42, r * 0.2, r * 0.13, -0.6, 0, Math.PI * 2);
   g.fill();
@@ -73,12 +73,12 @@ export default function GlassDrops({ intensity }: { intensity: number }) {
     };
     resize();
     window.addEventListener("resize", resize);
-    const target = () => Math.round((w * h) / 2600) * (0.35 + 0.65 * strength.current);
+    const target = () => Math.round((w * h) / 3200) * (0.35 + 0.65 * strength.current);
     const addBead = (life = 1) =>
       beads.push({
         x: Math.random() * w,
         y: Math.random() * h,
-        r: 0.7 + Math.random() ** 2.4 * 3.4,
+        r: 1.1 + Math.random() ** 2.2 * 5.2,
         life,
       });
     // 처음부터 어느 정도 맺혀 있게
@@ -100,7 +100,7 @@ export default function GlassDrops({ intensity }: { intensity: number }) {
         runners.push({
           x: Math.random() * w,
           y: -10 + Math.random() * h * 0.6,
-          r: 3 + Math.random() * 3.5,
+          r: 4.5 + Math.random() * 4,
           vy: 0,
           hold: Math.random() * 0.8,
           trail: 0,
@@ -125,13 +125,13 @@ export default function GlassDrops({ intensity }: { intensity: number }) {
           d.trail = 0;
           if (Math.random() < 0.7)
             beads.push({ x: d.x + (Math.random() - 0.5) * 2, y: d.y - d.r * 1.4, r: 0.6 + Math.random() * 1.1, life: 1 });
-          d.r = Math.max(2.4, d.r - 0.06);
+          d.r = Math.max(3.5, d.r - 0.06);
         }
         // 길에 있던 방울을 삼킨다
         for (let j = beads.length - 1; j >= 0; j--) {
           const b = beads[j];
           if (Math.abs(b.x - d.x) < d.r + b.r && Math.abs(b.y - d.y) < d.r + b.r && b.y > d.y - d.r) {
-            d.r = Math.min(8, Math.sqrt(d.r * d.r + b.r * b.r * 0.6));
+            d.r = Math.min(11, Math.sqrt(d.r * d.r + b.r * b.r * 0.6));
             beads.splice(j, 1);
           }
         }
