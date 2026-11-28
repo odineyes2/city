@@ -17,7 +17,7 @@ import CityMegaTower from "./CityMegaTower";
 import CityCamera, { type CameraIntent } from "./CityCamera";
 import CityEffects from "./CityEffects";
 import CityLightShafts from "./CityLightShafts";
-import CityGlints from "./CityGlints";
+import CityGoldenWindows from "./CityGoldenWindows";
 import type { ViewSession } from "../ViewSession";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import {
@@ -143,7 +143,7 @@ export default function CityScene({
         />
       )}
       {!grid && (
-        <CityGlints
+        <CityGoldenWindows
           weather={presentation.weather}
           paused={presentation.paused || !active}
         />

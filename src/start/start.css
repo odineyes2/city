@@ -622,3 +622,87 @@
     animation-delay: 0s !important;
   }
 }
+
+/* ── 유리창과 해돋이·해넘이 ── */
+/* 해돋이: 오른쪽 아래(해가 있는 쪽)부터 금빛으로 달아오른 김서림이 천천히 걷힌다 */
+.glass-stage[data-light="dawn"] .glass-fog {
+  background:
+    radial-gradient(ellipse 70% 60% at 100% 100%, #ffcf8a66, transparent 70%),
+    #f3dcb82a;
+  animation: glass-dawn-clear 16s ease-out 0.6s both;
+}
+@keyframes glass-dawn-clear {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: var(--fog);
+  }
+}
+/* 해넘이: 왼쪽 위 해 쪽으로 유리 겉면의 먼지와 얼룩이 햇빛에 번진다 */
+.glass-flare {
+  display: none;
+  pointer-events: none;
+}
+.glass-stage[data-light="dusk"] .glass-flare {
+  display: block;
+  opacity: 1;
+  background:
+    radial-gradient(circle at -4% 30%, #fff0d0aa 0%, #ffb46a55 9%, #ff8a4a1f 26%, transparent 48%),
+    radial-gradient(ellipse 30% 55% at 0% 32%, #ff9a5a22, transparent 70%);
+  mix-blend-mode: screen;
+  animation: glass-flare-breathe 9s ease-in-out infinite;
+}
+.glass-flare i {
+  position: absolute;
+  border-radius: 50%;
+  translate: -50% -50%;
+  mix-blend-mode: screen;
+}
+/* 빛 고리: 해에서 화면 가운데를 지나 맞은편으로 늘어선다 */
+.glass-flare i:nth-child(1) {
+  left: 38%;
+  top: 46%;
+  width: 60px;
+  height: 60px;
+  background: radial-gradient(circle, #ffcf9a14 0%, #ffcf9a0c 50%, transparent 72%);
+}
+.glass-flare i:nth-child(2) {
+  left: 63%;
+  top: 54%;
+  width: 90px;
+  height: 90px;
+  background: radial-gradient(circle, #9fd0c41a 0%, #9fd0c40f 55%, transparent 70%);
+}
+.glass-flare i:nth-child(3) {
+  left: 84%;
+  top: 61%;
+  width: 150px;
+  height: 150px;
+  background: radial-gradient(circle, transparent 50%, #c99ad61a 64%, transparent 74%);
+}
+@keyframes glass-flare-breathe {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+/* 비·안개·먼지에는 해가 가려 번짐이 약해진다 */
+.glass-stage[data-weather="rain"] .glass-flare,
+.glass-stage[data-weather="mist"] .glass-flare,
+.glass-stage[data-weather="dust"] .glass-flare {
+  animation: none;
+  opacity: calc(1 - 0.85 * var(--wx));
+}
+.glass-stage:is([data-step="clear"], [data-step="fade"]) .glass-fog {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-stage[data-light="dawn"] .glass-fog,
+  .glass-stage[data-light="dusk"] .glass-flare {
+    animation: none;
+  }
+}

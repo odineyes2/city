@@ -122,6 +122,12 @@ export default function GlassStage({
         <div className="glass-reflection" />
         <div className="glass-grime" />
         {wet > 0 && <GlassDrops intensity={wet} />}
+        {/* 해넘이: 해가 있는 왼쪽 유리가 햇빛에 번지고, 옅은 빛 고리가 맞은편으로 늘어선다 */}
+        <div className="glass-flare">
+          <i />
+          <i />
+          <i />
+        </div>
         <div className="glass-frame" />
       </div>
       <div className="glass-content" inert={leaving || undefined}>
