@@ -278,10 +278,13 @@ export function RoomControls({
   game,
   building,
   act,
+  collapsed = false,
 }: {
   game: GameState;
   building: Building;
   act: Act;
+  /** 칸 줄을 접어 둔 채로 보여 준다(건물 조작 패널) */
+  collapsed?: boolean;
 }) {
   if (building.owner !== "player") return null;
   if (building.status === "secured")
@@ -315,6 +318,7 @@ export function RoomControls({
           worker={
             flows.find((f) => f.building === m.id && f.room === index)?.worker
           }
+          defaultOpen={!collapsed}
         />
       ))}
     </div>
@@ -327,6 +331,7 @@ export function RoomRow({
   index,
   label,
   worker,
+  defaultOpen = true,
 }: {
   game: GameState;
   act: Act;
@@ -334,13 +339,15 @@ export function RoomRow({
   index: number;
   label: string;
   worker?: string | null;
+  /** 빈 칸의 개발 고르기를 처음부터 펼쳐 둘지 */
+  defaultOpen?: boolean;
 }) {
   const room = b.rooms[index],
     [target, setTarget] = useState<Facility>(
       b.allowedFacilities.find((f) => f !== room.facility) ??
         b.allowedFacilities[0],
     ),
-    [open, setOpen] = useState(!room.facility && !room.build);
+    [open, setOpen] = useState(defaultOpen && !room.facility && !room.build);
   const quote = roomQuote(b, index, target);
   return (
     <div className={`room-row ${room.facility ? "built" : "empty"}`}>
@@ -357,9 +364,13 @@ export function RoomRow({
                 }`
               : "개척 가능 공간"}
         </span>
-        {!room.build && room.facility && (
-          <button className="link-button" onClick={() => setOpen(!open)}>
-            {open ? "닫기" : "재개발"}
+        {!room.build && (
+          <button
+            className="link-button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? "접기 ▴" : room.facility ? "재개발 ▾" : "개발 ▾"}
           </button>
         )}
       </div>

@@ -1135,3 +1135,94 @@
     border-radius: 18px;
   }
 }
+
+
+/* 건물 조작 패널: 접고 펴는 구역 */
+.building-panel .panel-section {
+  border-bottom: 1px solid var(--a-line, #68795e66);
+  padding: 2px 0 10px;
+}
+.building-panel .panel-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 2px 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--a-txt, #e3e6cf);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.building-panel .panel-section > summary::-webkit-details-marker {
+  display: none;
+}
+.building-panel .panel-section > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  opacity: 0.7;
+  transition: transform 0.15s;
+}
+.building-panel .panel-section:not([open]) > summary::after {
+  transform: rotate(-45deg);
+}
+.building-panel .panel-section > summary small {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--a-sub, #a6b79d);
+}
+.building-panel .panel-section .room-controls .subheading,
+.building-panel .panel-section .growth-controls > .subheading span {
+  display: none;
+}
+.building-panel .panel-section .room-row {
+  margin-top: 6px;
+}
+
+/* 지도 위에 떠서 끌어 옮기는 칸·주민 정보 창 */
+.overlay-host .floating-panel {
+  position: absolute;
+  z-index: 5;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+.world-shell.ui-a .overlay-host .floating-panel.interior-inspector {
+  overflow-y: auto;
+}
+.floating-panel .float-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 40px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.55);
+  cursor: grab;
+  z-index: 3;
+  touch-action: none;
+}
+.floating-panel :is(.room-hero, .resident-hero) {
+  cursor: grab;
+  touch-action: none;
+}
+.floating-panel:active :is(.float-handle, .room-hero, .resident-hero) {
+  cursor: grabbing;
+}
+/* 건물 창은 머리글을 잡고 끌어 옮긴다 */
+.overlay-host[data-open="true"] .overlay-header {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.overlay-host[data-open="true"] .overlay-header:active {
+  cursor: grabbing;
+}
+.overlay-host[data-open="true"] .overlay-header button {
+  cursor: pointer;
+}

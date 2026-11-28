@@ -12,6 +12,7 @@ import { BuildingScene } from "./BuildingScene";
 import RendererStats from "../hud/RendererStats";
 import { GrowthControls, RoomControls, RoomRow } from "../../Management";
 import ResidentProfile from "./ResidentProfile";
+import FloatingPanel, { type Point } from "../FloatingPanel";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import "./building.css";
 export default function BuildingView({
@@ -34,6 +35,10 @@ export default function BuildingView({
     [motion, setMotion] = useState(0),
     // 휴대폰에서는 조작 패널을 눌러서 연다(PC는 늘 오른쪽에 보인다).
     [panel, setPanel] = useState(false),
+    // 오른쪽 조작 패널의 접고 펴는 구역
+    [sections, setSections] = useState({ growth: true, rooms: true }),
+    // 칸·주민 정보 창의 마지막 위치(끌어서 옮긴 자리)
+    inspectorPos = useRef<Point | null>(null),
     // 고른 방의 단면 이미지(주민 포함). 열려 있는 동안 몇 초마다 다시 찍어 움직임을 반영한다.
     [roomImage, setRoomImage] = useState<string | null>(null);
   const raw = game.buildings[b.id],
@@ -217,8 +222,33 @@ export default function BuildingView({
               ×
             </button>
           </div>
-          <GrowthControls game={game} building={raw} act={act} />
-          <RoomControls game={game} building={raw} act={act} />
+          <details
+            className="panel-section"
+            open={sections.growth}
+            onToggle={(e) => {
+              const open = e.currentTarget.open;
+              setSections((s) => (s.growth === open ? s : { ...s, growth: open }));
+            }}
+          >
+            <summary>{raw.id === 0 ? "쉘터 굴착" : "증축·병합"}</summary>
+            <GrowthControls game={game} building={raw} act={act} />
+          </details>
+          <details
+            className="panel-section"
+            open={sections.rooms}
+            onToggle={(e) => {
+              const open = e.currentTarget.open;
+              setSections((s) => (s.rooms === open ? s : { ...s, rooms: open }));
+            }}
+          >
+            <summary>
+              건물 칸
+              <small>
+                {raw.rooms.filter((r) => r.facility).length}/{raw.rooms.length}
+              </small>
+            </summary>
+            <RoomControls game={game} building={raw} act={act} collapsed />
+          </details>
         </aside>
       )}
       <div className="interior-lists">
@@ -243,7 +273,11 @@ export default function BuildingView({
         </details>
       </div>
       {(selectedRoom || selectedPerson) && (
-        <aside className="interior-inspector" aria-label="내부 선택 정보">
+        <FloatingPanel
+          className="interior-inspector"
+          label="내부 선택 정보"
+          memory={inspectorPos}
+        >
           <button
             className="inspector-close"
             aria-label="선택 정보 닫기"
@@ -310,7 +344,7 @@ export default function BuildingView({
               </>
             )
           )}
-        </aside>
+        </FloatingPanel>
       )}
       {b.warning && (
         <div className="interior-caption">

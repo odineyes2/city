@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useDrag, type Point } from "./FloatingPanel";
 import type { OverlayType } from "./useOverlayNavigation";
 import "./overlays.css";
 export default function OverlayHost({
@@ -19,7 +20,27 @@ export default function OverlayHost({
   const ref = useRef<HTMLDivElement>(null),
     opener = useRef<HTMLElement | null>(null),
     wasOpen = useRef(false),
-    backdropDown = useRef(false);
+    backdropDown = useRef(false),
+    surface = useRef<HTMLDivElement>(null),
+    // 머리글을 끌어 옮긴 거리. 닫으면 가운데로 돌아간다.
+    [offset, setOffset] = useState<Point>({ x: 0, y: 0 });
+  useEffect(() => {
+    if (type === "none") setOffset({ x: 0, y: 0 });
+  }, [type]);
+  // 머리글이 화면 밖으로 사라지지 않게 한다
+  const clampOffset = (p: Point): Point => {
+    const s = surface.current,
+      h = ref.current?.getBoundingClientRect();
+    if (!s || !h) return p;
+    // 옮기기 전 자리(transform은 offsetLeft/Top에 영향을 주지 않는다)
+    const baseLeft = h.left + s.offsetLeft,
+      baseTop = h.top + s.offsetTop;
+    return {
+      x: Math.min(Math.max(p.x, h.left + 80 - (baseLeft + s.offsetWidth)), h.right - 80 - baseLeft),
+      y: Math.min(Math.max(p.y, h.top - baseTop), h.bottom - 60 - baseTop),
+    };
+  };
+  const startDrag = useDrag(offset, setOffset, clampOffset);
   useLayoutEffect(() => {
     const open = type !== "none";
     if (open) {
@@ -111,7 +132,22 @@ export default function OverlayHost({
         backdropDown.current = false;
       }}
     >
-      <div className="overlay-surface">{children}</div>
+      <div
+        className="overlay-surface"
+        ref={surface}
+        style={
+          type !== "none" && (offset.x || offset.y)
+            ? { transform: `translate(${offset.x}px, ${offset.y}px)` }
+            : undefined
+        }
+        // 창 머리글을 잡고 끌면 창 전체가 움직인다(버튼 제외)
+        onPointerDown={(e) => {
+          if (type !== "none" && (e.target as HTMLElement).closest(".overlay-header"))
+            startDrag(e);
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 }
