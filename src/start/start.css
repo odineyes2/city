@@ -428,14 +428,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(14px) saturate(0.7) brightness(0.68);
-  backdrop-filter: blur(14px) saturate(0.7) brightness(0.68);
+  -webkit-backdrop-filter: blur(7px) saturate(0.85) brightness(0.85);
+  backdrop-filter: blur(7px) saturate(0.85) brightness(0.85);
   background:
-    radial-gradient(ellipse at 50% 45%, transparent 35%, #05080799 100%),
+    radial-gradient(ellipse at 50% 45%, transparent 45%, #05080766 100%),
     linear-gradient(180deg, #9cc2b512, #0c110e40);
   box-shadow:
     inset 0 0 0 1px #ffffff12,
-    inset 0 0 160px #000a;
+    inset 0 0 160px #0007;
   transition:
     backdrop-filter 1.1s ease,
     -webkit-backdrop-filter 1.1s ease,
