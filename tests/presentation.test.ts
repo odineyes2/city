@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { newGame, dispatch, advance } from "../src/engine";
 import { presentGame } from "../src/game/presentation/GamePresentation";
 import { createBuildingLayout } from "../src/game/building/BuildingLayout";
-import { develop } from "./rooms-helpers";
+import { develop, finishWork } from "./rooms-helpers";
 const freeze = (value: object) => {
   Object.freeze(value);
   Object.values(value).forEach((v) => {
@@ -39,7 +39,7 @@ describe("시각화 투영", () => {
       "repair",
       "repair",
     ]);
-    s = advance(s, 5);
+    s = finishWork(s);
     expect(presentGame(s, 1).city[1].active).toBe(true);
     // 복구 직후: 개척 가능한 빈 칸 2개(+ 증축하면 열릴 칸 하나)
     const fresh = presentGame(s, 1).interior;

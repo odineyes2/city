@@ -1,6 +1,7 @@
 // 도시 구조물의 적합성과 복구/용도 전환 견적. 의료·연구는 향후 확장용 특성만 둔다.
 import type { Building, Facility, GameState, Room } from "./model";
-import { ECONOMY, GROWTH, ROOMS, WORK } from "./config";
+import { ECONOMY, GROWTH, JOBS, ROOMS, WORK } from "./config";
+import { jobDuration } from "./jobs";
 export const emptyRoom = (): Room => ({ facility: null, build: null });
 const all: Facility[] = [
   "farm",
@@ -318,9 +319,20 @@ export function roomQuote(b: Building, index: number, target: Facility) {
       modifier,
   );
   const work = (rebuild ? ROOMS.rebuildWork : ROOMS.buildWork) * b.repairDifficulty;
+  const crew = JOBS.roomCrew,
+    floor = Math.floor(index / ROOMS.base),
+    ms = jobDuration(
+      JOBS.roomMs *
+        JOBS.roomFloorGrowth ** floor *
+        b.repairDifficulty *
+        (rebuild ? JOBS.rebuildFactor : 1),
+      crew,
+    );
   return {
     materials,
     work,
+    ms,
+    crew,
     fit,
     rebuild,
     allowed: b.allowedFacilities.includes(target),
@@ -348,6 +360,9 @@ export function currentProject(s: GameState):
 /** 다른 건물의 병합 공사가 이 건물을 별관으로 예약했는지 */
 export const pendingAnnex = (s: GameState, b: Building) =>
   s.buildings.some((x) => x.project?.kind === "merge" && x.project.annex === b.id);
+/** 증축·굴착에 배정할 수 있는 인원: 높이 올릴수록 많이 붙을 수 있다 */
+export const expandCrew = (level: number) =>
+  Math.min(JOBS.expandCrewMax, JOBS.expandCrewBase + Math.floor((level - 1) / 2));
 export function expandQuote(s: GameState, b: Building) {
   const members = complexMembers(s, b);
   const materials = Math.ceil(
@@ -361,9 +376,16 @@ export function expandQuote(s: GameState, b: Building) {
     GROWTH.expandWork *
     (1 + GROWTH.expandWorkPerLevel * (b.level - 1)) *
     Math.sqrt(members.length);
+  const crew = expandCrew(b.level),
+    ms = jobDuration(
+      JOBS.expandMs * JOBS.expandGrowth ** (b.level - 1) * Math.sqrt(members.length),
+      crew,
+    );
   return {
     materials,
     work,
+    ms,
+    crew,
     idealHours: Math.ceil(
       work / (WORK.repairWorkers * 1.2 * WORK.repairPerSkill),
     ),
@@ -386,9 +408,16 @@ export function mergeQuote(s: GameState, main: Building, annex?: Building) {
   const work =
     GROWTH.mergeWork * (1 + 0.2 * (main.level - 1)) +
     gap * GROWTH.mergeCatchUpWork;
+  const crew = JOBS.mergeCrew,
+    ms = jobDuration(
+      JOBS.mergeMs * JOBS.mergeGrowth ** (main.level - 1) + gap * JOBS.mergeCatchUpMs,
+      crew,
+    );
   return {
     materials,
     work,
+    ms,
+    crew,
     idealHours: Math.ceil(
       work / (WORK.repairWorkers * 1.2 * WORK.repairPerSkill),
     ),
@@ -413,9 +442,13 @@ export function restoreQuote(b: Building) {
   const condition = 1 + (100 - b.structure) / 500;
   const materials = Math.ceil(b.cost * b.repairDifficulty * condition);
   const work = WORK.repairWork * b.repairDifficulty;
+  const crew = JOBS.restoreCrew,
+    ms = jobDuration(JOBS.restoreMs * b.repairDifficulty * condition, crew);
   return {
     materials,
     work,
+    ms,
+    crew,
     idealHours: Math.ceil(
       work / (WORK.repairWorkers * 1.2 * WORK.repairPerSkill),
     ),

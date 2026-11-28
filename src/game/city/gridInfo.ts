@@ -79,7 +79,7 @@ export function problemKind(b: CityBuildingPresentation): ProblemKind | null {
   const w = b.warning;
   if (w.startsWith("전력")) return "power";
   if (w.startsWith("유지")) return "material";
-  if (w.startsWith("복구 인력")) return "crew";
+  if (w.startsWith("공사 인원") || w.startsWith("복구 인력")) return "crew";
   if (w.startsWith("인력")) return "staff";
   return null;
 }

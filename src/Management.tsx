@@ -22,6 +22,7 @@ import {
   roomQuote,
   roomsOf,
 } from "./buildings";
+import { JobButton, JobProgress } from "./JobControls";
 import { ECONOMY, GROWTH, PRIORITY_NAMES, RESOURCES, ROOMS, WORK_NAMES } from "./config";
 type Act = (command: Command) => void;
 const signed = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}`;
@@ -265,15 +266,8 @@ export function BuildingReport({
             }[b.project.kind]
           }
           {b.project.target ? ` 대상: ${FACILITIES[b.project.target].name}` : ""}{" "}
-          · 자재 {b.project.paidMaterials} 선납
-          <br />
-          작업자:{" "}
-          {crew.map((p) => p.name).join(" · ") ||
-            "대기 (우선순위·건강·앞선 현장 확인)"}
-          <br />
-          잔여 작업량{" "}
-          {(b.project.workRequired * (1 - b.progress / 100)).toFixed(1)} ·
-          인력이 없으면 진행하지 않습니다.
+          · 자재 {b.project.paidMaterials} 선납 · 작업자{" "}
+          {crew.map((p) => p.name).join(" · ") || "없음 (인원을 배정해야 진행)"}
         </p>
       )}
     </section>
@@ -369,6 +363,9 @@ export function RoomRow({
           </button>
         )}
       </div>
+      {room.build && (
+        <JobProgress game={game} act={act} building={b.id} room={index} />
+      )}
       {!room.build && open && (
         <div className="room-picker">
           <select
@@ -398,7 +395,8 @@ export function RoomRow({
             {FACILITIES[target].resource &&
               ` · 숙련 1 주민 1명 ${(FACILITIES[target].amount * quote.fit).toFixed(2)}/h`}
           </p>
-          <ActionButton
+          <JobButton
+            key={target}
             game={game}
             act={act}
             primary={!room.facility}
@@ -409,8 +407,8 @@ export function RoomRow({
               facility: target,
             }}
           >
-            {room.facility ? "재개발 시작" : "이 칸 개발"}
-          </ActionButton>
+            {room.facility ? "재개발 · 인원 정하기" : "잔해 치우고 개발 · 인원 정하기"}
+          </JobButton>
         </div>
       )}
     </div>
@@ -433,7 +431,10 @@ export function GrowthControls({
     max = complexMaxLevel(game, main);
   if (!["operating", "restoring"].includes(main.status)) return null;
   if (main.status === "restoring" && main.project?.kind === "restore")
-    return null;
+    return <JobProgress game={game} act={act} building={main.id} />;
+  const running = main.status === "restoring" && main.project && (
+    <JobProgress game={game} act={act} building={main.id} />
+  );
   const neighbors = mergeNeighbors(game, main);
   // 쉘터: 지하로 한 층씩 판다(병합 없음).
   if (main.id === 0)
@@ -452,14 +453,15 @@ export function GrowthControls({
           칸 밖 기초 작업과 기본 수용 {ECONOMY.housing}명은 굴착과 상관없이
           유지됩니다.
         </p>
-        {main.level < max ? (
-          <ActionButton
+        {running}
+        {running ? null : main.level < max ? (
+          <JobButton
             game={game}
             act={act}
             command={{ type: "expand", building: 0 }}
           >
-            지하 {main.level}층 굴착 · 빈 칸 +{ROOMS.base}
-          </ActionButton>
+            지하 {main.level}층 암반 굴착 · 빈 칸 +{ROOMS.base}
+          </JobButton>
         ) : (
           <p className="action-help">가장 깊은 지하 {max - 1}층까지 팠습니다.</p>
         )}
@@ -483,8 +485,9 @@ export function GrowthControls({
         {roomsOf(game, main).length}개 · 저장 +
         {GROWTH.storagePerLevel * (main.level - 1) * members.length}
       </p>
-      {main.level < max && (
-        <ActionButton
+      {running}
+      {!running && main.level < max && (
+        <JobButton
           game={game}
           act={act}
           command={{ type: "expand", building: main.id }}
@@ -494,7 +497,7 @@ export function GrowthControls({
             ? ` → ${growthStage(main.level + 1)}`
             : ""}{" "}
           · 한 층(동마다 빈 칸 +2)
-        </ActionButton>
+        </JobButton>
       )}
       {main.level >= max && members.length < GROWTH.maxComplex && (
         <p className="action-help">
@@ -504,16 +507,17 @@ export function GrowthControls({
             " 포디움 위로는 단지 전체가 하나의 탑으로 올라갑니다."}
         </p>
       )}
-      {members.length < GROWTH.maxComplex &&
+      {!running &&
+        members.length < GROWTH.maxComplex &&
         neighbors.map((t) => (
-          <ActionButton
+          <JobButton
             key={t.id}
             game={game}
             act={act}
             command={{ type: "merge", building: main.id, target: t.id }}
           >
             {t.name}와(과) 병합 · 칸 +{t.rooms.length}
-          </ActionButton>
+          </JobButton>
         ))}
       {members.length < GROWTH.maxComplex && !neighbors.length && (
         <p className="action-help">

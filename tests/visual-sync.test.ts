@@ -8,7 +8,7 @@ import {
 } from "../src/engine";
 import { economy } from "../src/economy";
 import { presentGame } from "../src/game/presentation/GamePresentation";
-import { develop, operate } from "./rooms-helpers";
+import { develop, operate, finishWork } from "./rooms-helpers";
 describe("엔진과 공간 화면 동기화", () => {
   it("우선순위 변경의 실제 배정과 방별 인원이 일치하고 중복 주민이 없다", () => {
     let s = newGame(727, 1000);
@@ -48,7 +48,7 @@ describe("엔진과 공간 화면 동기화", () => {
     expect(site.interior.rooms.find((r) => r.kind === "repair")?.active).toBe(
       true,
     );
-    s = advance(s, 5);
+    s = finishWork(s);
     expect(
       presentGame(s, 1).interior.rooms.some((r) => r.kind === "repair"),
     ).toBe(false);

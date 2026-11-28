@@ -1,6 +1,7 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { FACILITIES } from "./data";
-import { foodFactor, outputFactor, repairFactor } from "./origins";
+import { foodFactor, outputFactor } from "./origins";
+import { listJobs } from "./jobs";
 import { clockHour, lightingFactor } from "./daytime";
 import {
   ECONOMY,
@@ -12,7 +13,6 @@ import {
 } from "./config";
 import {
   complexMembers,
-  currentProject,
   growthOutput,
   isOperating,
   maintenanceFactor,
@@ -96,7 +96,6 @@ export interface EconomyFlow {
   livingPowerDemand: number;
   powerDemand: number;
   powerUsed: number;
-  repairWork: number;
   shortageHours: Record<Resource, number | null>;
 }
 export function economy(s: GameState): EconomyFlow {
@@ -120,15 +119,6 @@ export function economy(s: GameState): EconomyFlow {
     roomByKey: Record<string, RoomFlow> = {},
     mainOf: Record<number, Building> = {},
     tasks: Task[] = [];
-  const project = currentProject(s);
-  if (project)
-    tasks.push({
-      area: "repair",
-      building: project.building.id,
-      slots: WORK.repairWorkers,
-      rank: 0,
-      role: "engineer",
-    });
   for (const main of mains) {
     const info: FacilityFlow = {
       rooms: [],
@@ -172,6 +162,11 @@ export function economy(s: GameState): EconomyFlow {
           });
       });
   }
+  for (const ref of listJobs(s))
+    if (!(ref.job.crew ?? []).some((id) => alive.some((p) => p.id === id)))
+      warnings.push(
+        `${ref.building.name}${ref.room !== undefined ? ` ${ref.room + 1}번 칸` : ""}: 공사 인원 없음 · 멈춤`,
+      );
   for (const area of ["power", "food", "water", "materials", "guard"] as const)
     tasks.push({
       area,
@@ -180,6 +175,7 @@ export function economy(s: GameState): EconomyFlow {
       rank: 2,
       role: WORK_ROLES[area],
     });
+  const builders: Person[] = [];
   const same = (p: Person, t: Task) =>
     p.assignment?.area === t.area &&
     p.assignment.building === t.building &&
@@ -193,27 +189,13 @@ export function economy(s: GameState): EconomyFlow {
       (a.building ?? 100) - (b.building ?? 100) ||
       (a.room ?? 0) - (b.room ?? 0),
   );
-  const builders: Person[] = [];
   /** 주민 한 명을 작업 하나에 앉힌다(직접 지정·자동 배정이 함께 쓴다) */
   function take(task: Task, p: Person) {
     assignments[p.id] =
       task.room === undefined
         ? { area: task.area, building: task.building }
         : { area: task.area, building: task.building, room: task.room };
-    if (task.area === "repair") {
-      builders.push(p);
-      jobs[p.id] =
-        project!.kind === "room"
-          ? `${project!.building.name} · ${FACILITIES[project!.building.rooms[project!.index].build!.target].name} 칸 공사`
-          : `${project!.building.name} · ${
-              {
-                restore: "건물 복구",
-                convert: "시설 전환",
-                expand: "증축",
-                merge: "연결동 공사",
-              }[project!.building.project?.kind ?? "restore"]
-            }`;
-    } else if (task.building !== null && task.room !== undefined) {
+    if (task.building !== null && task.room !== undefined) {
       const flow = roomByKey[roomKey(task.building, task.room)];
       flow.worker = p.id;
       facilities[mainOf[task.building].id].workers.push(p.id);
@@ -221,7 +203,7 @@ export function economy(s: GameState): EconomyFlow {
         `${s.buildings[task.building].name} · ${WORK_NAMES[task.area]}${p.workplace ? " (지정)" : ""}`;
     } else {
       jobs[p.id] = `쉘터 · ${WORK_NAMES[task.area]}`;
-      if (task.area !== "guard")
+      if (task.area !== "guard" && task.area !== "repair")
         production[task.area] +=
           ECONOMY.baseProduction[task.area] *
           p.skill *
@@ -231,11 +213,38 @@ export function economy(s: GameState): EconomyFlow {
             : 1);
     }
   }
+  // 공사에 배정한 주민은 그 공사만 한다(부상 중이어도 현장을 지킨다).
+  for (const ref of listJobs(s)) {
+    const b = ref.building;
+    for (const id of ref.job.crew ?? []) {
+      const p = alive.find((x) => x.id === id);
+      if (!p || p.id in assignments) continue;
+      assignments[p.id] =
+        ref.room === undefined
+          ? { area: "repair", building: b.id }
+          : { area: "repair", building: b.id, room: ref.room };
+      builders.push(p);
+      jobs[p.id] =
+        ref.room !== undefined && b.rooms[ref.room].build
+          ? `${b.name} · ${FACILITIES[b.rooms[ref.room].build!.target].name} 칸 공사`
+          : `${b.name} · ${
+              b.id === 0 && ref.kind === "expand"
+                ? "굴착"
+                : {
+                    room: "칸 공사",
+                    restore: "건물 복구",
+                    convert: "시설 전환",
+                    expand: "증축",
+                    merge: "연결동 공사",
+                  }[ref.kind]
+            }`;
+    }
+  }
   // 작업장을 직접 정한 주민이 먼저 그 칸에 들어간다(역할이 달라도, 대신 생산이 줄어든다).
   const filled = new Set<Task>();
   for (const p of ready) {
     const w = p.workplace;
-    if (!w) continue;
+    if (!w || p.id in assignments) continue;
     const task = tasks.find(
       (t) => t.building === w.building && t.room === w.room && !filled.has(t),
     );
@@ -264,8 +273,6 @@ export function economy(s: GameState): EconomyFlow {
       );
     const chosen = candidates.slice(0, task.slots);
     for (const p of chosen) take(task, p);
-    if (task.area === "repair" && task.building !== null && !chosen.length)
-      warnings.push(`${s.buildings[task.building].name}: 복구 인력 대기`);
   }
   for (const p of alive.filter((p) => !(p.id in assignments))) {
     assignments[p.id] = null;
@@ -434,11 +441,6 @@ export function economy(s: GameState): EconomyFlow {
     livingPowerDemand: livingPower,
     powerDemand: demand.power,
     powerUsed: consumption.power,
-    repairWork: builders.reduce(
-      (n, p) =>
-        n + p.skill * workerEfficiency(p) * repairFactor(p, s.background) * WORK.repairPerSkill,
-      0,
-    ),
     shortageHours,
   };
 }

@@ -15,6 +15,7 @@ import {
 import type {
   Building,
   Command,
+  Facility,
   Role,
   Visitor,
   GameState,
@@ -39,7 +40,6 @@ import {
   complexMain,
   complexMaxLevel,
   complexMembers,
-  currentProject,
   emptyRoom,
   expandQuote,
   fillRooms,
@@ -55,6 +55,15 @@ import {
   syncFacility,
 } from "./buildings";
 import { economy, workerEfficiency } from "./economy";
+import {
+  crewFactor,
+  findJob,
+  formatDuration,
+  listJobs,
+  needsSettle,
+  settleJobs,
+  type JobRef,
+} from "./jobs";
 export { economy } from "./economy";
 export const HOUR_MS = TIME.onlineHourMs;
 export const OFFLINE_LIMIT = TIME.offlineLimit;
@@ -290,106 +299,6 @@ export function advance(
         ),
       );
     }
-    // 복구 인력은 한 번에 공사 하나를 맡는다: 건물 공사가 먼저, 그다음 칸 공사.
-    const work = currentProject(s);
-    if (work?.kind === "room") {
-      const b = work.building,
-        room = b.rooms[work.index],
-        build = room.build!;
-      build.progress = Math.min(
-        100,
-        build.progress + (flow.repairWork / build.workRequired) * 100,
-      );
-      if (build.progress >= 100) {
-        const before = room.facility;
-        room.facility = build.target;
-        room.build = null;
-        syncFacility(b);
-        log(
-          s,
-          `${b.name} ${work.index + 1}번 칸 ${before ? `${FACILITIES[before].name} → ` : ""}${FACILITIES[build.target].name} 완공.`,
-          "work",
-          true,
-        );
-      }
-    }
-    const project = work?.kind === "building" ? work.building : undefined;
-    if (project) {
-      project.progress = Math.min(
-        100,
-        project.progress +
-          (flow.repairWork /
-            (project.project?.workRequired ?? WORK.repairWork)) *
-            100,
-      );
-      if (project.progress >= 100) {
-        const done = project.project,
-          kind = done?.kind ?? "restore",
-          members = complexMembers(s, project);
-        project.project = null;
-        project.status = "operating";
-        project.structure = 100;
-        if (kind === "restore") {
-          // 복구가 끝나면 빈 칸만 남는다. 이전 저장에서 시설을 미리 정해 둔 건물은 그 시설로 첫 칸들을 채운다.
-          project.rooms = Array.from({ length: roomSlots(project) }, emptyRoom);
-          if (done?.target)
-            project.rooms
-              .slice(0, ROOMS.base)
-              .forEach((r) => (r.facility = done.target));
-          syncFacility(project);
-        }
-        // 이전 저장의 건물 전체 전환: 지은 칸을 모두 새 시설로 바꾼다.
-        if (kind === "convert" && done?.target)
-          for (const m of members) {
-            m.rooms.forEach((r) => {
-              if (r.facility) r.facility = done.target;
-            });
-            syncFacility(m);
-          }
-        if (kind === "expand") {
-          const next = project.level + 1;
-          for (const [threshold, bonus, title] of [
-            [GROWTH.skyscraperLevel, GROWTH.skyscraperRelation, "마천루"],
-            [GROWTH.megaLevel, GROWTH.megaRelation, "메가빌딩"],
-          ] as const)
-            if (
-              next === threshold &&
-              !s.buildings.some(
-                (x) => x !== project && x.annexOf === null && x.level >= threshold,
-              )
-            ) {
-              s.factions.forEach(
-                (f) => (f.relation = Math.min(100, f.relation + bonus)),
-              );
-              log(
-                s,
-                `잔해 위로 도시 최초의 ${title}가 솟았습니다. ${project.name}의 스카이라인에 모든 세력이 주목합니다 (관계 +${bonus}).`,
-                "diplomacy",
-                true,
-              );
-            }
-          members.forEach((m) => {
-            m.level = next;
-            fillRooms(m);
-          });
-        }
-        if (kind === "merge" && done?.annex !== undefined) {
-          const annex = s.buildings[done.annex];
-          annex.annexOf = project.id;
-          annex.level = project.level;
-          fillRooms(annex);
-        }
-        const text =
-          kind === "expand"
-            ? `${project.name} 증축 완료. ${project.level}단계 ${growthStage(project.level)} · ${project.level}층 · 동마다 빈 칸 +${ROOMS.base}.`
-            : kind === "merge"
-              ? `${project.name} 단지 병합 완료. ${s.buildings[done!.annex!].name}이(가) 연결동으로 이어져 ${complexMembers(s, project).length}동 단지가 되었습니다.`
-              : kind === "convert"
-                ? `${project.name} 시설 전환 완료.`
-                : `${project.name} 복구 완료. 빈 칸 ${project.rooms.filter((r) => !r.facility).length}개에 시설을 개발하세요.`;
-        log(s, text, "work", true);
-      }
-    }
     if (s.hour % LIFE.logEvery === 0) {
       const worker =
         living(s).find((p) => p.role === "scavenger") ?? living(s)[0];
@@ -461,6 +370,153 @@ export function advance(
   return s;
 }
 
+/** 다 된 공사를 마무리한다(칸이면 시설 완공, 건물이면 복구·증축·병합 반영). */
+function finishJob(s: GameState, ref: JobRef) {
+  if (ref.kind === "room" && ref.room !== undefined) {
+    const b = ref.building,
+      room = b.rooms[ref.room],
+      build = room.build!;
+    const before = room.facility;
+    room.facility = build.target;
+    room.build = null;
+    syncFacility(b);
+    log(
+      s,
+      `${b.name} ${ref.room + 1}번 칸 ${before ? `${FACILITIES[before].name} → ` : ""}${FACILITIES[build.target].name} 완공.`,
+      "work",
+      true,
+    );
+    return;
+  }
+  const project = ref.building;
+  project.progress = 100;
+  {
+        const done = project.project,
+          kind = done?.kind ?? "restore",
+          members = complexMembers(s, project);
+        project.project = null;
+        project.status = "operating";
+        project.structure = 100;
+        if (kind === "restore") {
+          // 복구가 끝나면 빈 칸만 남는다. 이전 저장에서 시설을 미리 정해 둔 건물은 그 시설로 첫 칸들을 채운다.
+          project.rooms = Array.from({ length: roomSlots(project) }, emptyRoom);
+          if (done?.target)
+            project.rooms
+              .slice(0, ROOMS.base)
+              .forEach((r) => (r.facility = done.target));
+          syncFacility(project);
+        }
+        // 이전 저장의 건물 전체 전환: 지은 칸을 모두 새 시설로 바꾼다.
+        if (kind === "convert" && done?.target)
+          for (const m of members) {
+            m.rooms.forEach((r) => {
+              if (r.facility) r.facility = done.target;
+            });
+            syncFacility(m);
+          }
+        if (kind === "expand") {
+          const next = project.level + 1;
+          for (const [threshold, bonus, title] of [
+            [GROWTH.skyscraperLevel, GROWTH.skyscraperRelation, "마천루"],
+            [GROWTH.megaLevel, GROWTH.megaRelation, "메가빌딩"],
+          ] as const)
+            if (
+              next === threshold &&
+              !s.buildings.some(
+                (x) => x !== project && x.annexOf === null && x.level >= threshold,
+              )
+            ) {
+              s.factions.forEach(
+                (f) => (f.relation = Math.min(100, f.relation + bonus)),
+              );
+              log(
+                s,
+                `잔해 위로 도시 최초의 ${title}가 솟았습니다. ${project.name}의 스카이라인에 모든 세력이 주목합니다 (관계 +${bonus}).`,
+                "diplomacy",
+                true,
+              );
+            }
+          members.forEach((m) => {
+            m.level = next;
+            fillRooms(m);
+          });
+        }
+        if (kind === "merge" && done?.annex !== undefined) {
+          const annex = s.buildings[done.annex];
+          annex.annexOf = project.id;
+          annex.level = project.level;
+          fillRooms(annex);
+        }
+        const text =
+          kind === "expand"
+            ? `${project.name} 증축 완료. ${project.level}단계 ${growthStage(project.level)} · ${project.level}층 · 동마다 빈 칸 +${ROOMS.base}.`
+            : kind === "merge"
+              ? `${project.name} 단지 병합 완료. ${s.buildings[done!.annex!].name}이(가) 연결동으로 이어져 ${complexMembers(s, project).length}동 단지가 되었습니다.`
+              : kind === "convert"
+                ? `${project.name} 시설 전환 완료.`
+                : `${project.name} 복구 완료. 빈 칸 ${project.rooms.filter((r) => !r.facility).length}개에 시설을 개발하세요.`;
+        log(s, text, "work", true);
+  }
+}
+/**
+ * 실제 시각 now까지 공사를 정산하고, 다 된 공사를 마무리한다.
+ * 바뀐 것이 없으면 같은 상태를 돌려준다(화면 루프에서 자주 부른다).
+ */
+export function tickWork(source: GameState, now = Date.now()): GameState {
+  if (!needsSettle(source, now)) return source;
+  const s = clone(source);
+  settleJobs(s, now);
+  for (const ref of listJobs(s)) if (ref.progress >= 100) finishJob(s, ref);
+  refreshAssignments(s);
+  return s;
+}
+/** 명령에 함께 넘긴 공사 인원을 확인한다. 생략하면 놀고 있는 주민을 자동으로 고른다. */
+function pickCrew(
+  s: GameState,
+  wanted: string[] | undefined,
+  max: number,
+): string[] | string {
+  if (wanted === undefined) {
+    const busy = new Set(listJobs(s).flatMap((j) => j.job.crew ?? []));
+    const free = living(s)
+      .filter((p) => !busy.has(p.id) && workerEfficiency(p) > 0)
+      .sort(
+        (a, b) =>
+          Number(!!a.assignment) - Number(!!b.assignment) ||
+          Number(b.role === "engineer") - Number(a.role === "engineer") ||
+          b.skill - a.skill ||
+          a.id.localeCompare(b.id),
+      );
+    return free.slice(0, Math.min(2, max)).map((p) => p.id);
+  }
+  if (!Array.isArray(wanted) || wanted.some((id) => typeof id !== "string"))
+    return "작업 인원이 올바르지 않습니다.";
+  const ids = [...new Set(wanted)];
+  if (ids.length > max) return `이 공사에는 최대 ${max}명까지 배정할 수 있습니다.`;
+  if (ids.some((id) => !s.people.some((p) => p.id === id && p.alive)))
+    return "배정할 수 없는 주민이 있습니다.";
+  return ids;
+}
+/** 다른 공사에 있던 주민을 빼서 이 공사로 옮긴다 */
+function claimCrew(s: GameState, ids: string[]) {
+  for (const ref of listJobs(s))
+    if (ref.job.crew) ref.job.crew = ref.job.crew.filter((id) => !ids.includes(id));
+}
+function startJob(
+  s: GameState,
+  job: { crew?: string[]; durationMs?: number; tickedAt?: number },
+  crew: string[],
+  ms: number,
+  now: number,
+) {
+  claimCrew(s, crew);
+  job.crew = crew;
+  job.durationMs = ms;
+  job.tickedAt = now;
+}
+const crewNote = (crew: string[], ms: number) =>
+  ` ${crew.length}명 배정 · 약 ${formatDuration(ms / crewFactor(crew.length))}.`;
+
 function refreshAssignments(s: GameState) {
   const next = economy(s);
   s.people.forEach((p) => {
@@ -472,6 +528,11 @@ function refreshAssignments(s: GameState) {
 function execute(source: GameState, command: Command): Result {
   const s = clone(source);
   const fail = (error: string): Result => ({ state: source, error });
+  const now =
+    typeof command.at === "number" && Number.isFinite(command.at) ? command.at : Date.now();
+  // 속도·인원이 바뀌기 전에 지금까지의 공사 진행을 먼저 정산한다.
+  if (["speed", "crew", "room", "expand", "merge", "restore"].includes(command.type))
+    settleJobs(s, now);
   if (s.ended) return fail("종료된 공동체입니다. 새 게임을 시작하세요.");
   if (
     s.pendingSuccession &&
@@ -591,6 +652,20 @@ function execute(source: GameState, command: Command): Result {
     if (![0, 1, 2, 4].includes(command.speed))
       return fail("지원하지 않는 속도입니다.");
     s.clock.speed = command.speed;
+    return { state: s };
+  }
+  if (command.type === "crew") {
+    const ref = findJob(s, command.building, command.room);
+    if (!ref) return fail("진행 중인 공사가 없습니다.");
+    const crew = pickCrew(s, command.people, jobCrewLimit(s, ref));
+    if (typeof crew === "string") return fail(crew);
+    claimCrew(s, crew);
+    ref.job.crew = crew;
+    log(
+      s,
+      `${ref.building.name}${ref.room !== undefined ? ` ${ref.room + 1}번 칸` : ""} 공사 인원 ${crew.length}명으로 변경.${crew.length ? "" : " 인원이 없어 공사가 멈춥니다."}`,
+      "work",
+    );
     return { state: s };
   }
   if (command.type === "priority") {
@@ -844,6 +919,9 @@ function execute(source: GameState, command: Command): Result {
       const quote = roomQuote(b, index, command.facility);
       if (s.resources.materials < quote.materials)
         return fail(`칸 개발 자재 ${quote.materials} 필요`);
+      const crew = pickCrew(s, command.crew, quote.crew);
+      if (typeof crew === "string") return fail(crew);
+      if (!crew.length) return fail("작업 인원을 1명 이상 배정하세요.");
       s.resources.materials -= quote.materials;
       room.build = {
         target: command.facility,
@@ -851,9 +929,10 @@ function execute(source: GameState, command: Command): Result {
         workRequired: quote.work,
         paidMaterials: quote.materials,
       };
+      startJob(s, room.build, crew, quote.ms, now);
       log(
         s,
-        `${b.name} ${index + 1}번 칸 ${quote.rebuild ? "재개발" : "개발"} 착수: ${FACILITIES[command.facility].name}. 자재 -${quote.materials}.${quote.rebuild ? " 공사 중 기존 시설은 멈춥니다." : ""}`,
+        `${b.name} ${index + 1}번 칸 ${quote.rebuild ? "재개발" : "개발"} 착수: ${FACILITIES[command.facility].name}. 자재 -${quote.materials}.${crewNote(crew, quote.ms)}${quote.rebuild ? " 공사 중 기존 시설은 멈춥니다." : ""}`,
         "work",
       );
     }
@@ -874,6 +953,9 @@ function execute(source: GameState, command: Command): Result {
       const quote = expandQuote(s, main);
       if (s.resources.materials < quote.materials)
         return fail(`증축 자재 ${quote.materials} 필요`);
+      const crew = pickCrew(s, command.crew, quote.crew);
+      if (typeof crew === "string") return fail(crew);
+      if (!crew.length) return fail("작업 인원을 1명 이상 배정하세요.");
       s.resources.materials -= quote.materials;
       main.status = "restoring";
       main.progress = 0;
@@ -883,11 +965,12 @@ function execute(source: GameState, command: Command): Result {
         workRequired: quote.work,
         paidMaterials: quote.materials,
       };
+      startJob(s, main.project, crew, quote.ms, now);
       log(
         s,
         main.id === 0
-          ? `${main.name} 지하 ${main.level}층 굴착 착수. 자재 -${quote.materials}. 공사 중 쉘터 칸 시설이 멈춥니다(기초 작업은 계속).`
-          : `${main.name} ${main.level + 1}단계 증축 착수. 자재 -${quote.materials}. 공사 중 단지 생산이 멈춥니다.`,
+          ? `${main.name} 지하 ${main.level}층 굴착 착수. 자재 -${quote.materials}.${crewNote(crew, quote.ms)} 공사 중 쉘터 칸 시설이 멈춥니다(기초 작업은 계속).`
+          : `${main.name} ${main.level + 1}단계 증축 착수. 자재 -${quote.materials}.${crewNote(crew, quote.ms)} 공사 중 단지 생산이 멈춥니다.`,
         "work",
         true,
       );
@@ -918,6 +1001,9 @@ function execute(source: GameState, command: Command): Result {
       const quote = mergeQuote(s, main, t);
       if (s.resources.materials < quote.materials)
         return fail(`병합 자재 ${quote.materials} 필요`);
+      const crew = pickCrew(s, command.crew, quote.crew);
+      if (typeof crew === "string") return fail(crew);
+      if (!crew.length) return fail("작업 인원을 1명 이상 배정하세요.");
       s.resources.materials -= quote.materials;
       main.status = "restoring";
       main.progress = 0;
@@ -928,9 +1014,10 @@ function execute(source: GameState, command: Command): Result {
         paidMaterials: quote.materials,
         annex: t.id,
       };
+      startJob(s, main.project, crew, quote.ms, now);
       log(
         s,
-        `${main.name}–${t.name} 연결동 공사 착수. 자재 -${quote.materials}. 별관의 칸은 시설 그대로 단지에 합쳐집니다. 공사 중 단지 생산이 멈춥니다.`,
+        `${main.name}–${t.name} 연결동 공사 착수. 자재 -${quote.materials}.${crewNote(crew, quote.ms)} 별관의 칸은 시설 그대로 단지에 합쳐집니다. 공사 중 단지 생산이 멈춥니다.`,
         "work",
         true,
       );
@@ -941,6 +1028,9 @@ function execute(source: GameState, command: Command): Result {
       const quote = restoreQuote(b);
       if (s.resources.materials < quote.materials)
         return fail(`복구 자재 ${quote.materials} 필요`);
+      const crew = pickCrew(s, command.crew, quote.crew);
+      if (typeof crew === "string") return fail(crew);
+      if (!crew.length) return fail("작업 인원을 1명 이상 배정하세요.");
       s.resources.materials -= quote.materials;
       b.status = "restoring";
       b.progress = 0;
@@ -950,9 +1040,10 @@ function execute(source: GameState, command: Command): Result {
         workRequired: quote.work,
         paidMaterials: quote.materials,
       };
+      startJob(s, b.project, crew, quote.ms, now);
       log(
         s,
-        `${b.name} 복구 착수. 자재 -${quote.materials}. 작업 우선순위에 따라 최대 ${WORK.repairWorkers}명 자동 배정.`,
+        `${b.name} 복구 착수. 자재 -${quote.materials}.${crewNote(crew, quote.ms)}`,
         "work",
         true,
       );
@@ -982,6 +1073,31 @@ export function dispatch(source: GameState, command: Command): Result {
     ].slice(-256);
   return result;
 }
+const timeText = (q: { ms: number; crew: number }, crew?: string[]) =>
+  crew?.length
+    ? `${crew.length}명 약 ${formatDuration(q.ms / crewFactor(crew.length))}`
+    : `1명 ${formatDuration(q.ms)} ~ ${q.crew}명 ${formatDuration(q.ms / crewFactor(q.crew))}`;
+/** 진행 중인 공사의 배정 한도 */
+export function jobCrewLimit(s: GameState, ref: JobRef) {
+  const b = ref.building;
+  if (ref.kind === "room" && ref.room !== undefined)
+    return roomQuote(b, ref.room, (ref.job as { target: Facility }).target).crew;
+  if (ref.kind === "expand") return expandQuote(s, b).crew;
+  if (ref.kind === "merge") return mergeQuote(s, b).crew;
+  return restoreQuote(b).crew;
+}
+/** 공사를 시작하는 명령의 1명 기준 시간과 배정 한도(공사 명령이 아니면 null) */
+export function jobQuote(s: GameState, command: Command) {
+  const b = "building" in command ? s.buildings[command.building] : undefined;
+  if (!b) return null;
+  if (command.type === "restore") return restoreQuote(b);
+  if (command.type === "room")
+    return b.rooms[command.room] ? roomQuote(b, command.room, command.facility) : null;
+  if (command.type === "expand") return expandQuote(s, complexMain(s, b));
+  if (command.type === "merge")
+    return mergeQuote(s, complexMain(s, b), s.buildings.find((x) => x.id === command.target));
+  return null;
+}
 export function actionInfo(s: GameState, command: Command) {
   const result = execute(s, command);
   let cost = "즉시 · 비용 없음";
@@ -1003,14 +1119,14 @@ export function actionInfo(s: GameState, command: Command) {
     const b = s.buildings[command.building];
     if (b) {
       const q = restoreQuote(b);
-      cost = `자재 ${q.materials} 선납 · 복구 인력 기준 약 ${q.idealHours}시간 (배정 대기 별도) · 완료 후 빈 칸 ${roomSlots(b)}개`;
+      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)} · 완료 후 빈 칸 ${roomSlots(b)}개`;
     }
   }
   if (command.type === "room") {
     const b = s.buildings[command.building];
     if (b?.rooms[command.room]) {
       const q = roomQuote(b, command.room, command.facility);
-      cost = `자재 ${q.materials} 선납 · 복구 인력 기준 약 ${q.idealHours}시간 · 적합 ×${q.fit.toFixed(2)}`;
+      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)} · 적합 ×${q.fit.toFixed(2)}`;
     }
   }
   if (command.type === "expand" || command.type === "merge") {
@@ -1027,7 +1143,7 @@ export function actionInfo(s: GameState, command: Command) {
                   (x) => "target" in command && x.id === command.target,
                 ),
               );
-      cost = `자재 ${q.materials} 선납 · 복구 인력 기준 약 ${q.idealHours}시간 · 공사 중 생산 중단`;
+      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)} · 공사 중 생산 중단`;
     }
   }
   return { allowed: !result.error, reason: result.error ?? "", cost };

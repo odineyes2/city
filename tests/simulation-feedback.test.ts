@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { newGame, dispatch, advance, serialize } from "../src/engine";
 import { economy } from "../src/economy";
 import { presentGame } from "../src/game/presentation/GamePresentation";
-import { operate } from "./rooms-helpers";
+import { operate, finishWork } from "./rooms-helpers";
 function farm() {
   return operate(newGame(727, 1000), 1, ["farm", "farm"]);
 }
@@ -57,7 +57,7 @@ describe("실제 원장 기반 시각 피드백", () => {
     expect(
       presentGame(s, 1).interior.rooms.find((r) => r.kind === "repair")?.active,
     ).toBe(true);
-    s = advance(s, 5);
+    s = finishWork(s);
     const p = presentGame(s, 1),
       empty = p.interior.rooms.filter((r) => r.kind === "empty");
     expect(p.city[1].condition).toBe(100);
@@ -67,7 +67,7 @@ describe("실제 원장 기반 시각 피드백", () => {
     expect(empty.every((r) => r.restored && !r.active && r.activity === 0)).toBe(
       true,
     );
-    expect(empty[0].label).toBe("1번 칸 · 개척 가능 공간");
+    expect(empty[0].label).toBe("1번 칸 · 잔해 더미 · 개척 가능");
   });
   it("무인 시설·부상자·미점령 건물을 가동 노동으로 꾸미지 않는다", () => {
     const s = farm();

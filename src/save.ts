@@ -1,10 +1,14 @@
 // v1 이관과 저장 경계 검증. 브라우저 I/O는 storage.ts에만 둔다.
-import { advance } from "./engine";
+import { advance, tickWork } from "./engine";
 import {
   adjacent,
   buildingTraits,
   BUILDING_TYPES,
   complexMaxLevel,
+  expandQuote,
+  mergeQuote,
+  restoreQuote,
+  roomQuote,
   roomSlots,
 } from "./buildings";
 import { GROWTH } from "./config";
@@ -12,7 +16,7 @@ import { genderFor } from "./data";
 import { BACKGROUNDS, MAPS, TRAITS } from "./origins";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
 import { offlineElapsed } from "./time";
-import type { Assignment, GameState, ResidentLookChoice, Resource, Stock } from "./model";
+import type { Assignment, GameState, JobCrew, ResidentLookChoice, Resource, Stock } from "./model";
 const roles = ["farmer", "engineer", "scavenger", "guard"],
   facilities = ["farm", "pump", "generator", "workshop", "housing", "barracks"],
   statuses = ["unknown", "discovered", "secured", "restoring", "operating"],
@@ -461,7 +465,8 @@ export function decodeSave(raw: string): GameState {
                 r.build.target !== r.facility &&
                 num(r.build.progress, 0, 100 - Number.EPSILON) &&
                 num(r.build.workRequired, 1, 1e5) &&
-                num(r.build.paidMaterials, 0, 1e6))),
+                num(r.build.paidMaterials, 0, 1e6) &&
+                jobFields(r.build))),
         ),
     );
     valid(
@@ -525,11 +530,46 @@ export function decodeSave(raw: string): GameState {
           (b.project.kind !== "expand" || b.level < complexMaxLevel(s, b)) &&
           num(b.project.workRequired, 1, 1e5) &&
           num(b.project.paidMaterials, 0, 1e6) &&
+          jobFields(b.project) &&
           b.progress < 100,
       );
     else valid(b.project === null);
   }
+  normalizeJobs(s);
   return s;
+}
+/** 실제 시간 공사의 인원·시간 필드(이전 저장에는 없다) */
+function jobFields(job: Partial<JobCrew>) {
+  return (
+    (job.crew === undefined ||
+      (Array.isArray(job.crew) &&
+        job.crew.length <= 50 &&
+        job.crew.every((id) => typeof id === "string" && id.length <= 200))) &&
+    (job.durationMs === undefined || num(job.durationMs, 1, 1e11)) &&
+    (job.tickedAt === undefined || num(job.tickedAt, 0, 1e15))
+  );
+}
+/** 실제 시간 공사 이전의 저장: 진행률은 두고 인원 없이(배정하면 다시 시작) 시간만 채운다. */
+function normalizeJobs(s: GameState) {
+  for (const b of s.buildings) {
+    if (b.project) {
+      const q =
+        b.project.kind === "expand"
+          ? expandQuote(s, b)
+          : b.project.kind === "merge"
+            ? mergeQuote(s, b, s.buildings[b.project.annex as number])
+            : restoreQuote(b);
+      b.project.crew ??= [];
+      b.project.durationMs ??= q.ms;
+      b.project.tickedAt ??= s.lastSavedAt;
+    }
+    b.rooms.forEach((r, i) => {
+      if (!r.build) return;
+      r.build.crew ??= [];
+      r.build.durationMs ??= roomQuote(b, i, r.build.target).ms;
+      r.build.tickedAt ??= s.lastSavedAt;
+    });
+  }
 }
 export function deserialize(
   raw: string,
@@ -544,7 +584,8 @@ export function deserialize(
     options.offline === false
       ? { hours: 0, remainder: s.clock.offlineRemainderMs }
       : offlineElapsed(s, now, options.consumedThrough);
-  const result = elapsed.hours ? advance(s, elapsed.hours, true) : s;
+  // 공사는 실제 시간으로 진행하므로 부재 시간 상한 없이 지금까지 정산한다.
+  const result = tickWork(elapsed.hours ? advance(s, elapsed.hours, true) : s, now);
   result.clock.offlineRemainderMs = elapsed.remainder;
   result.lastSavedAt = Math.max(s.lastSavedAt, now);
   if (elapsed.hours) {

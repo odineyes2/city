@@ -101,6 +101,33 @@ export const ROOMS = {
   /** 주거 칸 하나의 수용 인원(이전 주거 시설 5명 = 2칸) */
   housing: 2.5,
 };
+// 공사(칸 개발·복구·증축·굴착·병합)는 실제 시간으로 진행한다. 배정한 인원이 많을수록 빨라진다.
+// 시간 값은 주민 1명 기준(ms). 인원이 n명이면 1 + extraWorker×(n-1)배 빠르다.
+export const JOBS = {
+  /** 한 명 늘 때마다 더해지는 속도 */
+  extraWorker: 0.7,
+  /** 최대 인원으로도 이보다 빨리 끝나지 않는다 */
+  minMs: 30_000,
+  /** 진행을 저장해 두는 간격(화면 진행 막대 갱신용) */
+  settleMs: 5_000,
+  roomMs: 100_000,
+  /** 칸이 한 층 위(쉘터는 한 층 아래)일 때마다 곱해진다 */
+  roomFloorGrowth: 1.5,
+  rebuildFactor: 0.85,
+  roomCrew: 3,
+  restoreMs: 6 * 60_000,
+  restoreCrew: 4,
+  expandMs: 4 * 60_000,
+  /** 단계가 하나 오를 때마다 곱해진다(8단계 1명 ≈ 하루) */
+  expandGrowth: 2.3,
+  expandCrewBase: 4,
+  expandCrewMax: 8,
+  mergeMs: 8 * 60_000,
+  mergeGrowth: 1.6,
+  /** 별관을 본관 단계까지 끌어올리는 단계마다 더해진다 */
+  mergeCatchUpMs: 4 * 60_000,
+  mergeCrew: 6,
+};
 // 찾아오는 방문자: 12시간마다 확률로 오고, 12시간 안에 답하지 않으면 떠난다.
 export const VISIT = {
   every: 12,

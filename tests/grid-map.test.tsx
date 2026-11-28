@@ -74,8 +74,8 @@ describe("지도 문제 표시", () => {
     // 칸 공사 대기는 건물 경고가 아니다(복구 인력 대기는 건물 복구일 때만)
     expect(problemKind(presentGame(waiting).city[1])).toBeNull();
     // 건물 복구에 일할 사람이 없으면 "대기"
-    const stalled = dispatch(dispatch(newGame(), { type: "negotiate", building: 1 }).state, { type: "restore", building: 1 }).state;
-    stalled.people.forEach((p) => (p.role = "guard"));
+    let stalled = dispatch(dispatch(newGame(), { type: "negotiate", building: 1 }).state, { type: "restore", building: 1 }).state;
+    stalled = dispatch(stalled, { type: "crew", building: 1, people: [] }).state;
     expect(problemKind(presentGame(stalled).city[1])).toBe("crew");
     city = presentGame(newGame()).city;
     expect(city.filter((b) => problemKind(b))).toEqual([]);

@@ -28,6 +28,110 @@ export function label(
   t.position.set(x, y);
   return t;
 }
+/** 칸마다 같은 모양이 나오도록 id로 정하는 의사 난수 */
+function seeded(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+/** 울퉁불퉁한 돌 하나(위쪽 면은 밝게) */
+function rock(
+  g: Graphics,
+  cx: number,
+  cy: number,
+  r: number,
+  color: number,
+  rnd: () => number,
+) {
+  const n = 6 + Math.floor(rnd() * 3),
+    pts: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rnd() * 0.5,
+      k = r * (0.7 + rnd() * 0.35);
+    pts.push(cx + Math.cos(a) * k * 1.25, cy + Math.sin(a) * k * 0.8);
+  }
+  g.poly(pts).fill(color).stroke({ color: 0x1b221d, width: 1.5, alpha: 0.7 });
+  g.poly([
+    cx - r * 0.75, cy - r * 0.25,
+    cx - r * 0.2, cy - r * 0.72,
+    cx + r * 0.55, cy - r * 0.5,
+    cx + r * 0.1, cy - r * 0.2,
+  ]).fill({ color: 0xc9c7aa, alpha: 0.16 });
+}
+/** 잔해 더미: 칸 바닥부터 천장 가까이 쌓인 돌무더기, 부러진 들보와 철근 */
+function rubble(g: Graphics, id: string) {
+  const rnd = seeded(id),
+    stones = [0x6e7162, 0x5d6556, 0x7b7c69, 0x545b4c, 0x676a58];
+  rect(g, 48, 32, 240, 88, 0x232b26);
+  // 무너진 천장 틈과 먼지
+  g.poly([120, 32, 150, 32, 141, 45, 128, 40]).fill(0x141b17);
+  g.poly([210, 32, 232, 32, 224, 41]).fill(0x141b17);
+  // 뒤쪽 큰 더미
+  const peak = 48 + rnd() * 10,
+    px = 140 + rnd() * 50;
+  g.poly([
+    48, 120, 52, 92, 80, 78, 104, 66, px - 20, peak + 6, px, peak,
+    px + 26, peak + 8, 232, 66, 262, 80, 288, 96, 288, 120,
+  ]).fill(0x4d5246);
+  // 부러진 들보·철근
+  g.moveTo(66, 62).lineTo(162, 112).stroke({ color: 0x8a7a5a, width: 9 });
+  g.moveTo(66, 62).lineTo(162, 112).stroke({ color: 0x5f533c, width: 2 });
+  g.moveTo(244, 50).lineTo(196, 108).stroke({ color: 0x7d7055, width: 7 });
+  for (let i = 0; i < 4; i++) {
+    const x = 150 + rnd() * 110,
+      y = 60 + rnd() * 25;
+    g.moveTo(x, y)
+      .lineTo(x + 8 + rnd() * 14, y - 14 - rnd() * 10)
+      .stroke({ color: 0x9a8f78, width: 1.5 });
+  }
+  // 돌덩이: 뒤(작고 높은 곳)부터 앞(크고 낮은 곳)으로
+  for (let i = 0; i < 22; i++) {
+    const t = i / 22,
+      x = 56 + rnd() * 228,
+      ridge = 120 - (120 - peak) * Math.max(0, 1 - Math.abs(x - px) / 150),
+      y = ridge + 6 + t * (114 - ridge - 6) * rnd(),
+      r = 7 + t * 10 + rnd() * 6;
+    rock(g, x, Math.min(112, y), r, stones[Math.floor(rnd() * stones.length)], rnd);
+  }
+  // 바닥 자갈
+  for (let i = 0; i < 26; i++)
+    g.circle(52 + rnd() * 234, 115 + rnd() * 4, 1 + rnd() * 2).fill(0x7a7b68);
+  // 치울 수 있다는 표시: 경고 테이프
+  for (let x = 58; x < 120; x += 12)
+    g.poly([x, 41, x + 6, 41, x + 12, 47, x + 6, 47]).fill(0xc7a94f);
+  g.rect(58, 41, 66, 6).stroke({ color: 0x2a2a1e, width: 1 });
+}
+/** 암반: 아직 파지 않은 단단한 바위층(쉘터 지하) */
+function bedrock(g: Graphics, id: string) {
+  const rnd = seeded(id);
+  rect(g, 0, 0, 300, 136, 0x2c2f29);
+  // 지층 띠
+  for (let i = 0; i < 5; i++) {
+    const y = 10 + i * 26 + rnd() * 6;
+    const pts = [0, y];
+    for (let x = 0; x <= 300; x += 30) pts.push(x, y + Math.sin(x / 40 + i) * 4 + rnd() * 3);
+    pts.push(300, y + 16, 0, y + 16);
+    g.poly(pts).fill({ color: i % 2 ? 0x363a31 : 0x30342c, alpha: 0.9 });
+  }
+  // 박힌 바위와 갈라진 금
+  for (let i = 0; i < 16; i++)
+    rock(g, 10 + rnd() * 280, 12 + rnd() * 112, 6 + rnd() * 12, i % 2 ? 0x434838 : 0x3b4034, rnd);
+  for (let i = 0; i < 5; i++) {
+    let x = 20 + rnd() * 260,
+      y = 6 + rnd() * 30;
+    g.moveTo(x, y);
+    for (let k = 0; k < 4; k++) {
+      x += -12 + rnd() * 24;
+      y += 10 + rnd() * 16;
+      g.lineTo(x, y);
+    }
+    g.stroke({ color: 0x161a15, width: 1.5, alpha: 0.8 });
+  }
+}
 const colors = {
   entry: 0x39463b,
   security: 0x344347,
@@ -64,6 +168,10 @@ export class RoomRenderer {
     const g = new Graphics();
     this.art.addChild(g);
     rect(g, 0, 0, 300, 136, colors[layout.kind]);
+    // 쉘터의 아직 파지 않은 층은 벽·바닥 없이 통째로 암반이다.
+    const solid = layout.kind === "locked" && layout.id.startsWith("b0:");
+    if (solid) bedrock(g, layout.id);
+    else {
     for (let y = 15; y < 120; y += 18) {
       g.moveTo(0, y)
         .lineTo(300, y)
@@ -90,19 +198,13 @@ export class RoomRenderer {
     rect(g, 35, 89, 3, 6, 0xa4a58b);
     rect(g, 105, 9, 90, 7, 0x14251e);
     rect(g, 109, 11, 82, 3, 0xb6c7a0);
+    }
     const k = layout.kind;
-    if (k === "empty") {
-      // 개척 가능 공간: 비워 둔 바닥과 점선 테두리, 가운데 +
-      for (let x = 50; x < 286; x += 14)
-        rect(g, x, 36, 7, 2, 0xa9b48f, 0.7), rect(g, x, 116, 7, 2, 0xa9b48f, 0.7);
-      for (let y = 36; y < 118; y += 14)
-        rect(g, 50, y, 2, 7, 0xa9b48f, 0.7), rect(g, 284, y, 2, 7, 0xa9b48f, 0.7);
-      rect(g, 160, 58, 16, 52, 0xc8cf9f, 0.85);
-      rect(g, 142, 76, 52, 16, 0xc8cf9f, 0.85);
-      for (let i = 0; i < 6; i++)
-        g.poly([62 + i * 36, 116, 72 + i * 36, 110, 80 + i * 36, 116]).fill(
-          0x4a5547,
-        );
+    if (solid) {
+      // 암반은 위에서 이미 그렸다
+    } else if (k === "empty") {
+      // 개척 가능 공간: 무너진 돌무더기가 막고 있다(인원을 배정해 치우고 개발)
+      rubble(g, layout.id);
     } else if (k === "locked") {
       // 아직 없는 층: 콘크리트 판으로 막힌 공간
       rect(g, 48, 34, 240, 84, 0x2b332e);

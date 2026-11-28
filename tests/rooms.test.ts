@@ -11,7 +11,7 @@ import {
 } from "../src/engine";
 import { decodeSave } from "../src/save";
 import { ECONOMY, ROOMS } from "../src/config";
-import { develop, operate, run } from "./rooms-helpers";
+import { develop, finishWork, operate, run } from "./rooms-helpers";
 
 describe("건물 칸", () => {
   it("확보한 건물은 시설 지정 없이 복구하고, 끝나면 빈 칸 2개만 생긴다", () => {
@@ -21,7 +21,7 @@ describe("건물 칸", () => {
       "빈 칸 2개",
     );
     s = run(s, { type: "restore", building: 1 });
-    s = advance(s, 5);
+    s = finishWork(s);
     expect(s.buildings[1].status).toBe("operating");
     expect(s.buildings[1].rooms).toEqual([
       { facility: null, build: null },
@@ -31,14 +31,14 @@ describe("건물 칸", () => {
     expect(economy(s).facilities[1].rooms).toEqual([]);
   });
 
-  it("칸마다 시설을 정해 짓고, 공사는 복구 인력이 한 칸씩 순서대로 한다", () => {
+  it("칸마다 시설을 정하고 인원을 배정해 동시에 짓는다", () => {
     let s = operate(newGame(), 1, [null, null]);
     s = run(s, { type: "room", building: 1, room: 0, facility: "farm" });
     s = run(s, { type: "room", building: 1, room: 1, facility: "workshop" });
-    expect(economy(s).builders).toHaveLength(2);
-    s = advance(s);
-    expect(s.buildings[1].rooms[0].build!.progress).toBeGreaterThan(0);
-    expect(s.buildings[1].rooms[1].build!.progress).toBe(0);
+    expect(economy(s).builders).toHaveLength(4);
+    const partial = finishWork(s, 20_000);
+    expect(partial.buildings[1].rooms[0].build!.progress).toBeGreaterThan(0);
+    expect(partial.buildings[1].rooms[1].build!.progress).toBeGreaterThan(0);
     s = develop(s, 1, "farm", []);
     expect(s.buildings[1].rooms.map((r) => r.facility)).toEqual([
       "farm",
@@ -98,8 +98,7 @@ describe("건물 칸", () => {
     );
     s = develop(s, 1, "farm", []);
     s = run(s, { type: "expand", building: 1 });
-    for (let i = 0; i < 40 && s.buildings[1].status === "restoring"; i++)
-      s = advance(s);
+    s = finishWork(s);
     // 2층 = 4칸: 새 층의 두 칸은 비어 있다.
     expect(s.buildings[1].rooms).toHaveLength(4);
     expect(s.buildings[1].rooms.slice(2)).toEqual([
@@ -136,7 +135,11 @@ describe("칸 저장 이관과 검증", () => {
     for (const b of raw.buildings) delete b.rooms;
     raw.buildings[1].facility = "farm";
     raw.buildings[1].project.target = "farm";
-    s = advance(decodeSave(JSON.stringify(raw)), 5);
+    for (const key of ["crew", "durationMs", "tickedAt"]) delete raw.buildings[1].project[key];
+    // 실제 시간 공사 이전 저장: 인원이 비어 있으니 배정하면 이어서 진행한다.
+    s = decodeSave(JSON.stringify(raw));
+    expect(s.buildings[1].project?.crew).toEqual([]);
+    s = finishWork(run(s, { type: "crew", building: 1, people: [s.people[0].id] }));
     expect(s.buildings[1].rooms.map((r) => r.facility)).toEqual(["farm", "farm"]);
     expect(s.buildings[1].facility).toBe("farm");
   });

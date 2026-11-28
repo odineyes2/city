@@ -261,9 +261,9 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         )
       : 0;
   };
-  const site = currentProject(s),
-    crewOn = (id: number) =>
-      !!site && site.building.id === id && flow.builders.length > 0;
+  // 이 건물의 공사(복구·증축·병합·칸 공사)에 인원이 붙어 있는지
+  const crewOn = (id: number) =>
+    flow.builders.some((p) => flow.assignments[p.id]?.building === id);
   const city = s.buildings.map((b) => {
     const info = flow.facilities[b.id],
       owned = b.owner === "player";
@@ -292,7 +292,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       powerSupply: owned ? supply(b.id) : 0,
       activity:
         b.status === "restoring"
-          ? flow.builders.length
+          ? crewOn(b.id)
             ? 1
             : 0
           : b.id === 0
@@ -306,8 +306,8 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
             : a.building === b.id),
       ).length,
       warning:
-        b.status === "restoring" && !flow.builders.length
-          ? "복구 인력 대기"
+        b.status === "restoring" && !crewOn(b.id)
+          ? "공사 인원 없음 · 멈춤"
           : (info?.reason ?? ""),
       accent: owned
         ? "#98c1a1"
@@ -331,10 +331,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
             .map((r) => r.facility),
         ),
       ],
-      roomBuild:
-        site?.kind === "room" && site.building.id === b.id
-          ? (b.rooms[site.index].build?.progress ?? 0)
-          : null,
+      roomBuild: b.rooms.find((r) => r.build)?.build?.progress ?? null,
       stage: growthStage(b.level),
       annexOf: b.annexOf,
       complexSize: complexMembers(s, b).length,
@@ -370,8 +367,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
   const b = s.buildings[selected] ?? s.buildings[0],
     accessible = b.owner === "player",
     home = b.id === 0,
-    main = complexMain(s, b),
-    work = currentProject(s);
+    main = complexMain(s, b);
   // 층마다 2칸. 1층에는 출입구가 함께 있고, 더 올릴 수 있으면 맨 위에 잠긴 다음 층을 보여 준다.
   const slotCell = (r: (typeof b.rooms)[number], i: number): LayoutCell =>
     r.build
@@ -386,7 +382,11 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
             slot: i,
             label: `${i + 1}번 칸 · ${FACILITIES[r.facility].name}`,
           }
-        : { kind: "empty", slot: i, label: `${i + 1}번 칸 · 개척 가능 공간` };
+        : {
+            kind: "empty",
+            slot: i,
+            label: `${i + 1}번 칸 · ${home ? "무너진 암석" : "잔해 더미"} · 개척 가능`,
+          };
   // 쉘터는 지상 출입층 아래로 지하층이 늘어난다(위에서부터 넘긴다).
   const floorLabel = (f: number) =>
     home
@@ -413,6 +413,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
                   : `${b.level + 1}F · 증축 예정`,
                 cells: Array.from({ length: ROOMS.base }, () => ({
                   kind: "locked" as RoomKind,
+                  label: home ? "암반 · 굴착하면 열리는 칸" : "증축하면 열리는 칸",
                 })),
               },
             ]
@@ -478,8 +479,6 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
           if (roomIds.has(id)) return id;
         }
         if (assignment?.area === "repair" && assignment.building === b.id) {
-          if (work?.kind === "room" && work.building.id === b.id)
-            return `b${b.id}:slot:${work.index}`;
           if (plotId) return plotId;
         }
         return entryId;
@@ -531,15 +530,11 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     const slot = room.slot ?? null,
       r = slot !== null ? b.rooms[slot] : undefined;
     if (r?.build) {
-      active = work?.kind === "room" && work.building.id === b.id && work.index === slot;
+      active = workers.length > 0;
       progress = r.build.progress;
-      output = `${FACILITIES[r.build.target].name} ${r.facility ? "재개발" : "개발"} ${Math.round(r.build.progress)}%`;
-      warning = active
-        ? workers.length
-          ? ""
-          : "복구 인력 대기"
-        : "앞선 공사 대기";
-      activity = active && workers.length ? 1 : 0;
+      output = `${FACILITIES[r.build.target].name} ${r.facility ? "재개발" : "개발"} ${Math.round(r.build.progress)}% · 인원 ${workers.length}명`;
+      warning = active ? "" : "공사 인원 없음 · 멈춤";
+      activity = active ? 1 : 0;
     } else if (r?.facility) {
       const f = flowRooms.find((x) => x.building === b.id && x.room === slot);
       active =
@@ -564,13 +559,17 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         ? Math.max(0, Math.min(1, f.efficiency / Math.max(0.01, b.suitability[r.facility])))
         : 0;
     } else if (r) {
-      output = "이 칸에 지을 시설을 고르세요";
+      output = home
+        ? "무너진 암석이 막고 있습니다 · 인원을 배정해 치우고 시설을 지으세요"
+        : "잔해 더미가 막고 있습니다 · 인원을 배정해 치우고 시설을 지으세요";
     } else if (room.kind === "locked") {
-      output = `증축하면 이 층에 칸 ${ROOMS.base}개가 열립니다`;
+      output = home
+        ? `단단한 암반 · 굴착하면 이 층에 칸 ${ROOMS.base}개가 열립니다`
+        : `증축하면 이 층에 칸 ${ROOMS.base}개가 열립니다`;
     } else if (room.kind === "repair") {
       active = b.status === "restoring";
       progress = active ? b.progress : null;
-      warning = active && !workers.length ? "복구 인력 대기" : "";
+      warning = active && !workers.length ? "공사 인원 없음 · 멈춤" : "";
       output = active
         ? `복구 ${Math.round(b.progress)}% · 끝나면 빈 칸 ${roomSlots(b)}개`
         : "미복구 공간 · 확보 후 복구하세요";
@@ -674,8 +673,8 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       paused,
       progress: b.progress,
       warning:
-        b.status === "restoring" && !flow.builders.length
-          ? "복구 인력 대기"
+        b.status === "restoring" && !crewOn(b.id)
+          ? "공사 인원 없음 · 멈춤"
           : (flow.facilities[b.id]?.reason ?? ""),
     },
     warnings: flow.warnings,

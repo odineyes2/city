@@ -16,7 +16,7 @@ import {
   titleRequirements,
 } from "../src/engine";
 import type { Command, GameState, Role } from "../src/model";
-import { develop, operate } from "./rooms-helpers";
+import { develop, operate, finishWork } from "./rooms-helpers";
 import { TIME } from "../src/config";
 
 function run(s: GameState, command: Command) {
@@ -62,7 +62,9 @@ describe("정착지 시뮬레이션", () => {
       s = run(s, { type: "negotiate", building: id });
       s = run(s, { type: "restore", building: id });
       expect(economy(s).builders.length).toBe(2);
-      s = advance(s, 5);
+      // 공사는 실제 시간으로 끝나고, 그동안 흐른 게임 시간만큼 자원이 쌓인다.
+      s = advance(finishWork(s), 5);
+      for (let h = 0; h < 72 && s.resources.materials < 30; h++) s = advance(s);
       expect(s.buildings[id].status).toBe("operating");
       expect(s.buildings[id].rooms.map((r) => r.facility)).toEqual([null, null]);
       s = develop(s, id, facility);
@@ -108,7 +110,7 @@ describe("정착지 시뮬레이션", () => {
     });
     expect(advance(s).hour).toBe(s.hour + 1);
   });
-  it("복구 작업은 생산 인력을 차지하고 여러 현장을 순서대로 처리한다", () => {
+  it("복구 작업은 배정한 인원만 차지하고 여러 현장을 동시에 진행한다", () => {
     let s = newGame();
     s = run(s, { type: "negotiate", building: 1 });
     s = run(s, { type: "negotiate", building: 5 });
@@ -116,14 +118,15 @@ describe("정착지 시뮬레이션", () => {
     s = run(s, { type: "restore", building: 1 });
     s = run(s, { type: "restore", building: 5 });
     const during = economy(s);
-    expect(during.builders).toHaveLength(2);
+    expect(during.builders).toHaveLength(4);
     expect(during.delta.food + during.delta.water).toBeLessThan(
       before.delta.food + before.delta.water,
     );
-    s = advance(s);
-    expect(s.buildings[1].progress).toBeGreaterThan(0);
-    expect(s.buildings[5].progress).toBe(0);
-    s = advance(s, 9);
+    const partial = finishWork(s, 20_000);
+    expect(partial.buildings[1].progress).toBeGreaterThan(0);
+    expect(partial.buildings[5].progress).toBeGreaterThan(0);
+    expect(partial.buildings[1].status).toBe("restoring");
+    s = finishWork(s);
     expect(s.buildings[1].status).toBe("operating");
     expect(s.buildings[5].status).toBe("operating");
   });

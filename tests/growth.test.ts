@@ -19,7 +19,7 @@ import {
 } from "../src/buildings";
 import { presentGame } from "../src/game/presentation/GamePresentation";
 import { fillRooms } from "../src/buildings";
-import { develop, operate } from "./rooms-helpers";
+import { develop, finishWork, operate } from "./rooms-helpers";
 import { ECONOMY, GROWTH } from "../src/config";
 
 function run(s: GameState, command: Command) {
@@ -40,10 +40,8 @@ function setLevel(s: GameState, ids: number[], level: number) {
   }
 }
 function finish(s: GameState, id: number) {
-  for (let i = 0; i < 60 && s.buildings[id].status === "restoring"; i++) {
-    s = advance(s);
-    s.resources.materials = Math.max(s.resources.materials, 60);
-  }
+  s = finishWork(s);
+  s.resources.materials = Math.max(s.resources.materials, 60);
   expect(s.buildings[id].status).toBe("operating");
   return s;
 }

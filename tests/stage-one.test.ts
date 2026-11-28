@@ -13,7 +13,7 @@ import { decodeSave } from "../src/save";
 import { onlineElapsed } from "../src/time";
 import { TIME, ECONOMY, WORK } from "../src/config";
 import { restoreQuote, roomQuote } from "../src/buildings";
-import { operate } from "./rooms-helpers";
+import { operate, finishWork } from "./rooms-helpers";
 import { workerEfficiency } from "../src/economy";
 import { resumeGame, saveGame, AUTO } from "../src/storage";
 import type { Command, Facility, GameState } from "../src/model";
@@ -37,6 +37,9 @@ function project(s: GameState, id = 5) {
       target: "workshop",
       paidMaterials: 20,
       workRequired: 100,
+      crew: ["p1"],
+      durationMs: 60_000,
+      tickedAt: 1000,
     },
     progress: 0,
   });
@@ -290,40 +293,49 @@ describe("구조물과 시설 전환", () => {
     s = advance(s);
     const restored = deserialize(serialize(s, 1000), 1000);
     expect(restored.buildings[1].rooms).toEqual(s.buildings[1].rooms);
-    s = advance(restored, 8);
+    s = finishWork(restored);
     expect(s.buildings[1].rooms.map((r) => r.facility)).toEqual([
       "pump",
       "farm",
     ]);
     expect(s.buildings[1].rooms.every((r) => r.build === null)).toBe(true);
   });
-  it("인력이 없으면 선납 작업은 자재 추가 차감 없이 대기하고 재배치 후 진행한다", () => {
+  it("인원을 모두 빼면 선납 작업은 자재 추가 차감 없이 멈추고 다시 배정하면 이어 간다", () => {
     let s = operating(fixture(), 1, "farm");
-    s.people.forEach((p) => (p.role = "guard"));
-    s = apply(s, { type: "room", building: 1, room: 0, facility: "pump" });
+    expect(
+      dispatch(s, { type: "room", building: 1, room: 0, facility: "pump", crew: [] }).error,
+    ).toBe("작업 인원을 1명 이상 배정하세요.");
+    s = apply(s, { type: "room", building: 1, room: 0, facility: "pump", crew: ["p1"] });
+    s = apply(s, { type: "crew", building: 1, room: 0, people: [] });
     const stock = s.resources.materials;
-    s = advance(s, 3);
+    s = finishWork(s);
     expect(s.buildings[1].rooms[0].build?.progress).toBe(0);
     expect(s.resources.materials).toBe(stock);
-    expect(economy(s).warnings.some((w) => w.includes("복구 인력 대기"))).toBe(
-      true,
-    );
-    s = apply(s, { type: "role", person: "p1", role: "engineer" });
-    expect(advance(s).buildings[1].rooms[0].build?.progress).toBeGreaterThan(0);
+    expect(economy(s).warnings.some((w) => w.includes("공사 인원 없음"))).toBe(true);
+    // 한도를 넘는 인원은 거부한다
+    expect(
+      dispatch(s, { type: "crew", building: 1, room: 0, people: ["p1", "p2", "p3", "p4"] })
+        .error,
+    ).toContain("최대 3명");
+    s = apply(s, { type: "crew", building: 1, room: 0, people: ["p1", "p2"] });
+    expect(finishWork(s, 20_000).buildings[1].rooms[0].build?.progress).toBeGreaterThan(0);
   });
 });
 
 describe("자율 배정과 명령 일관성", () => {
-  it("높은 생산 우선순위는 복구와 경쟁하며 실제 생산을 바꾼다", () => {
+  it("공사 인원은 우선순위와 상관없이 공사만 하고, 빼면 생산으로 돌아간다", () => {
     const s = project(operating(fixture(), 1, "farm"));
     s.people.forEach((p, i) => (p.role = i < 3 ? "farmer" : "guard"));
+    s.buildings[5].project!.crew = [s.people[0].id, s.people[1].id];
     const before = economy(s);
     expect(before.builders).toHaveLength(2);
-    const next = apply(s, { type: "priority", area: "food", priority: 2 }),
-      after = economy(next);
+    const next = apply(s, { type: "priority", area: "food", priority: 2 });
+    expect(economy(next).builders).toHaveLength(2);
+    expect(next.priorities.food).toBe(2);
+    const freed = apply(next, { type: "crew", building: 5, people: [] }),
+      after = economy(freed);
     expect(after.builders).toHaveLength(0);
     expect(after.production.food).toBeGreaterThan(before.production.food);
-    expect(next.priorities.food).toBe(2);
   });
   it("한 주민은 한 작업만 맡고 불필요한 시간별 이동을 피한다", () => {
     const s = advance(operating(fixture(), 1, "farm"));
@@ -434,7 +446,12 @@ describe("v1 이관과 저장 경계", () => {
     expect(s.people.map((p) => p.name)).toEqual(
       raw.people.map((p: { name: string }) => p.name),
     );
-    expect(advance(s, 5).buildings[5].status).toBe("operating");
+    // 실제 시간 공사 이전 저장은 인원 없이 멈춰 있다가, 배정하면 이어서 끝난다.
+    expect(s.buildings[5].project?.crew).toEqual([]);
+    expect(
+      finishWork(apply(s, { type: "crew", building: 5, people: [s.people[0].id] }))
+        .buildings[5].status,
+    ).toBe("operating");
   });
   it("v1에서 쓰던 비적합 시설도 강제 철거하지 않는다", () => {
     const raw = legacy();

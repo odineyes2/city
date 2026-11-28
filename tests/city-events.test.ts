@@ -4,7 +4,7 @@ import { diffEvents } from "../src/game/city/cityEvents";
 import { fillRooms } from "../src/buildings";
 import { GROWTH } from "../src/config";
 import type { Command, GameState } from "../src/model";
-import { operate } from "./rooms-helpers";
+import { finishWork, operate } from "./rooms-helpers";
 
 const run = (s: GameState, c: Command) => {
   const r = dispatch(s, c);
@@ -12,8 +12,8 @@ const run = (s: GameState, c: Command) => {
   return r.state;
 };
 const finish = (s: GameState, id: number) => {
-  for (let i = 0; i < 80 && s.buildings[id].status === "restoring"; i++) s = advance(s);
-  return s;
+  void id;
+  return finishWork(s);
 };
 
 describe("지도 순간 사건", () => {
@@ -53,24 +53,14 @@ describe("지도 순간 사건", () => {
     s = run(s, { type: "restore", building: 1 });
     let before = s;
     s = finish(s, 1);
-    // 완공된 그 시간만 비교한다
-    for (let t = before; t !== s; ) {
-      const n = advance(t);
-      if (n.buildings[1].status === "operating") {
-        expect(diffEvents(t, n)).toContainEqual({ kind: "complete", building: 1, label: "복구 완료" });
-        break;
-      }
-      t = n;
-    }
+    // 공사는 실제 시간으로 끝난다: 완공 전후를 비교한다
+    expect(diffEvents(before, s)).toContainEqual({ kind: "complete", building: 1, label: "복구 완료" });
     s = run(s, { type: "room", building: 1, room: 0, facility: "farm" });
     before = s;
-    let found = false;
-    for (let i = 0; i < 20 && !found; i++) {
-      const n = advance(before);
-      found = diffEvents(before, n).some((e) => e.kind === "room" && e.label === "수경 농장 칸 완공");
-      before = n;
-    }
-    expect(found).toBe(true);
+    const n = finishWork(before);
+    expect(
+      diffEvents(before, n).some((e) => e.kind === "room" && e.label === "수경 농장 칸 완공"),
+    ).toBe(true);
   });
 
   it("도시 첫 마천루 증축은 랜드마크 사건을 함께 낸다", () => {
@@ -84,16 +74,12 @@ describe("지도 순간 사건", () => {
     }
     s.resources.materials = 400;
     s = run(s, { type: "expand", building: 1 });
-    let prev = s;
-    while (prev.buildings[1].status === "restoring") {
-      const n = advance(prev);
-      if (n.buildings[1].status === "operating") {
-        const kinds = diffEvents(prev, n).map((e) => e.label);
-        expect(kinds).toContain(`증축 완료 · ${GROWTH.skyscraperLevel}층`);
-        expect(kinds).toContain("도시 첫 마천루");
-      }
-      prev = n;
-    }
+    const prev = s,
+      n = finishWork(prev);
+    expect(n.buildings[1].status).toBe("operating");
+    const kinds = diffEvents(prev, n).map((e) => e.label);
+    expect(kinds).toContain(`증축 완료 · ${GROWTH.skyscraperLevel}층`);
+    expect(kinds).toContain("도시 첫 마천루");
   });
 
   it("다른 캠페인을 불러오거나 그냥 시간이 흐르면 사건이 없다", () => {
@@ -114,14 +100,13 @@ describe("공사 진행 표시", () => {
     expect(city[0].crew).toBe(false);
     expect(city[1].roomBuild).toBeNull();
     // 일할 사람이 없으면 공사가 멈춘 것으로 보인다
-    const idle = structuredClone(s);
-    idle.people.forEach((p) => (p.role = "guard"));
+    const idle = run(s, { type: "crew", building: 1, people: [] });
     expect(presentGame(idle).city[1].crew).toBe(false);
-    // 칸 공사: 두 칸을 걸면 지금 하는 첫 칸의 진행률만
+    // 칸 공사: 두 칸을 걸면 첫 칸의 진행률을 보인다(두 칸은 동시에 진행)
     s = operate(s, 1, [null, null]);
     s = run(s, { type: "room", building: 1, room: 0, facility: "farm" });
     s = run(s, { type: "room", building: 1, room: 1, facility: "pump" });
-    s = advance(s);
+    s = finishWork(s, 20_000);
     city = presentGame(s).city;
     expect(city[1].roomBuild).toBe(s.buildings[1].rooms[0].build!.progress);
     expect(city[1].roomBuild).toBeGreaterThan(0);

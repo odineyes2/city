@@ -1,6 +1,6 @@
 // 칸 방식 테스트 도우미: 상태를 직접 꾸미는 operate, 실제 명령으로 칸을 짓는 develop.
 import { expect } from "vitest";
-import { advance, dispatch } from "../src/engine";
+import { dispatch, tickWork } from "../src/engine";
 import { roomSlots, syncFacility } from "../src/buildings";
 import type { Command, Facility, GameState } from "../src/model";
 
@@ -38,8 +38,17 @@ export function develop(
     .filter((i) => i >= 0),
 ) {
   for (const room of indexes) s = run(s, { type: "room", building: id, room, facility });
-  for (let i = 0; i < 80 && s.buildings[id].rooms.some((r) => r.build); i++)
-    s = advance(s);
+  s = finishWork(s);
   expect(s.buildings[id].rooms.some((r) => r.build)).toBe(false);
   return s;
+}
+
+/** 공사는 실제 시간으로 진행한다: 시간을 충분히 흘려 진행 중인 공사를 모두 끝낸다(배속은 그대로 둔다). */
+export function finishWork(s: GameState, ms = 1e11) {
+  const speed = s.clock.speed;
+  const running = structuredClone(s);
+  running.clock.speed = speed || 1;
+  const done = tickWork(running, Date.now() + ms);
+  done.clock.speed = speed;
+  return done;
 }

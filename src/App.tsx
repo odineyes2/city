@@ -49,8 +49,10 @@ import {
   serialize,
   stability,
   storage,
+  tickWork,
   titleRequirements,
 } from "./engine";
+import { JobButton } from "./JobControls";
 import type {
   Building,
   Command,
@@ -369,7 +371,8 @@ export default function App({
         elapsed = now - previous;
       previous = now;
       const source = gameRef.current,
-        next = onlineElapsed(source, elapsed);
+        // 공사는 게임 배속과 상관없이 실제 시간으로 정산한다.
+        next = tickWork(onlineElapsed(source, elapsed), Date.now());
       if (next !== source) publish(next);
     }, TIME.pollMs);
     return () => clearInterval(timer);
@@ -1263,28 +1266,15 @@ export default function App({
                     act={act}
                   />
                   <GrowthControls game={game} building={b} act={act} />
-                  {b.status === "restoring" && (
-                    <div className="restoration">
-                      <div>
-                        <span>
-                          {
-                            {
-                              restore: "복구",
-                              convert: "시설 전환",
-                              expand: "증축",
-                              merge: "연결동 공사",
-                            }[b.project?.kind ?? "restore"]
-                          }{" "}
-                          진행
-                        </span>
-                        <strong>{Math.round(b.progress)}%</strong>
-                      </div>
-                      <Meter value={b.progress} color="gold" />
-                      <p className="action-help">
-                        복구 우선순위에 따라 인력을 배정합니다. 인력이 없으면
-                        자재 추가 차감 없이 대기합니다.
-                      </p>
-                    </div>
+                  {b.status === "secured" && (
+                    <JobButton
+                      game={game}
+                      act={act}
+                      primary
+                      command={{ type: "restore", building: b.id }}
+                    >
+                      복구 시작 · 인원 정하기
+                    </JobButton>
                   )}
                   {b.status === "operating" && (
                     <div className="operation-note">

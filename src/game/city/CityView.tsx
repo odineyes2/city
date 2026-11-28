@@ -30,6 +30,7 @@ import type { PlayingEvent } from "./CityEventEffects";
 import type { CameraAction, CameraIntent } from "./CityCamera";
 import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
+import { JobButton, JobProgress } from "../../JobControls";
 import {
   complexMain,
   complexMaxLevel,
@@ -582,14 +583,17 @@ export default function CityView({
           </div>
         )}
         {b.status === "secured" && (
-          <ActionButton
+          <JobButton
             compact
             game={game}
             act={act}
             command={{ type: "restore", building: b.id }}
           >
             복구 시작
-          </ActionButton>
+          </JobButton>
+        )}
+        {b.owned && complexMain(game, raw).status === "restoring" && (
+          <JobProgress game={game} act={act} building={complexMain(game, raw).id} compact />
         )}
         {b.owned &&
           complexMain(game, raw).status === "operating" &&
@@ -600,7 +604,7 @@ export default function CityView({
             return (
               <div className="city-quick-actions">
                 {main.level < complexMaxLevel(game, main) && (
-                  <ActionButton
+                  <JobButton
                     compact
                     game={game}
                     act={act}
@@ -609,11 +613,11 @@ export default function CityView({
                     {main.id === 0
                       ? `지하 ${main.level}층 굴착`
                       : `${main.level + 1}단계 증축`}
-                  </ActionButton>
+                  </JobButton>
                 )}
                 {room &&
                   mergeNeighbors(game, main).map((t) => (
-                    <ActionButton
+                    <JobButton
                       key={t.id}
                       compact
                       game={game}
@@ -625,7 +629,7 @@ export default function CityView({
                       }}
                     >
                       {t.name} 병합
-                    </ActionButton>
+                    </JobButton>
                   ))}
               </div>
             );

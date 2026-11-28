@@ -9,7 +9,16 @@ export interface Assignment {
   /** 칸에서 일하면 그 칸 번호 */
   room?: number;
 }
-export interface Project {
+/** 실제 시간으로 진행하는 공사의 인원·시간(이전 저장에는 없을 수 있어 불러올 때 채운다) */
+export interface JobCrew {
+  /** 배정한 주민 id */
+  crew: string[];
+  /** 주민 1명이 할 때 걸리는 실제 시간(ms) */
+  durationMs: number;
+  /** progress를 마지막으로 정산한 실제 시각(ms) */
+  tickedAt: number;
+}
+export interface Project extends Partial<JobCrew> {
   kind: "restore" | "convert" | "expand" | "merge";
   /** convert는 전환 시설, 이전 저장의 restore는 지정해 둔 시설, 그 밖에는 null */
   target: Facility | null;
@@ -81,15 +90,16 @@ export interface Person {
   /** 직접 정한 생활실(주거 칸). null이면 쉘터 공동 생활실 */
   home: RoomRef | null;
 }
+export interface RoomBuild extends Partial<JobCrew> {
+  target: Facility;
+  progress: number;
+  workRequired: number;
+  paidMaterials: number;
+}
 /** 건물 안의 칸 하나. 비어 있거나(facility null) 시설 하나를 둔다. */
 export interface Room {
   facility: Facility | null;
-  build: {
-    target: Facility;
-    progress: number;
-    workRequired: number;
-    paidMaterials: number;
-  } | null;
+  build: RoomBuild | null;
 }
 export interface Building {
   id: number;
@@ -193,11 +203,15 @@ export interface GameState {
 }
 export type Command = (
   | {
-      type: "explore" | "secure" | "negotiate" | "restore" | "expand";
+      type: "explore" | "secure" | "negotiate";
       building: number;
     }
-  | { type: "merge"; building: number; target: number }
-  | { type: "room"; building: number; room: number; facility: Facility }
+  // crew: 공사에 배정할 주민(생략하면 놀고 있는 주민을 자동으로 고른다)
+  | { type: "restore" | "expand"; building: number; crew?: string[] }
+  | { type: "merge"; building: number; target: number; crew?: string[] }
+  | { type: "room"; building: number; room: number; facility: Facility; crew?: string[] }
+  // 진행 중인 공사의 인원 바꾸기(room이 있으면 칸 공사)
+  | { type: "crew"; building: number; room?: number; people: string[] }
   | { type: "role"; person: string; role: Role }
   | { type: "party"; size: number }
   | { type: "expeditionLeader"; value: boolean }
@@ -218,7 +232,11 @@ export type Command = (
   | { type: "priority"; area: WorkArea; priority: Priority }
   | { type: "speed"; speed: Speed }
   | { type: "succeed" | "end" }
-) & { id?: string };
+) & {
+  id?: string;
+  /** 명령을 내린 실제 시각(ms). 생략하면 지금 */
+  at?: number;
+};
 export interface Result {
   state: GameState;
   error?: string;
