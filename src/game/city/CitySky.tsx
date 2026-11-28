@@ -9,10 +9,12 @@ import {
   HemisphereLight,
   Material,
   Mesh,
+  MeshBasicMaterial,
   SRGBColorSpace,
   Vector3,
 } from "three";
 import { HAZE, setHaze } from "./CityOutskirts";
+import { skyUniforms } from "./skyTint";
 import type { Weather } from "../../weather";
 
 /** 이번 프레임의 밤 강조(0–1). 빛 번짐·창빛이 읽는다. */
@@ -80,16 +82,25 @@ const NIGHT = {
   glow: 1,
 };
 // 16시 값이 기존 도시의 고정 조명과 같다.
+// 해 뜨고 지는 무렵은 단계를 촘촘히 둔다: 블루 아워 → 여명(분홍) → 골든 아워(금빛) → 낮,
+// 낮 → 골든 아워 → 해넘이(붉음) → 보랏빛 → 블루 아워 → 밤. 노을 무렵 하늘빛(sky)은 일부러 차갑게 두어
+// 직사광(금·주황)과 그림자(청록·보라)가 서로 대비되게 한다.
 export const SKY_KEYS: Key[] = [
   { at: 0, ...NIGHT },
-  { at: 4.2, ...NIGHT },
-  { at: 5.3, haze: "#5b6574", sun: "#d6b9b4", sunI: 0.9, sky: "#a9b2c2", ground: "#323a3a", hemiI: 0.75, ambient: 0.18, glow: 0.6 },
-  { at: 7, haze: "#8a9286", sun: "#f0dcb4", sunI: 2.0, sky: "#d7ddc4", ground: "#404b3e", hemiI: 1.15, ambient: 0.27, glow: 0.1 },
+  { at: 4.0, ...NIGHT },
+  { at: 4.8, haze: "#3a4763", sun: "#9db0dc", sunI: 0.75, sky: "#7e90bb", ground: "#222a39", hemiI: 0.6, ambient: 0.16, glow: 0.85 },
+  { at: 5.5, haze: "#8c8698", sun: "#ffa07c", sunI: 2.0, sky: "#a8b6da", ground: "#4e4044", hemiI: 1.05, ambient: 0.2, glow: 0.5 },
+  { at: 6.3, haze: "#aeaaa0", sun: "#ffc47e", sunI: 3.3, sky: "#b0c0de", ground: "#5e4e3c", hemiI: 1.3, ambient: 0.25, glow: 0.15 },
+  { at: 7.8, haze: "#8a9286", sun: "#f0dcb4", sunI: 2.2, sky: "#d7ddc4", ground: "#404b3e", hemiI: 1.15, ambient: 0.27, glow: 0.05 },
   { at: 12.5, haze: "#97a191", sun: "#fff3dc", sunI: 2.7, sky: "#e2e7d0", ground: "#47523f", hemiI: 1.4, ambient: 0.32, glow: 0 },
   { at: 16, haze: HAZE, sun: "#ecd5ab", sunI: 2.4, sky: "#d7ddc4", ground: "#404b3e", hemiI: 1.3, ambient: 0.3, glow: 0 },
-  { at: 18.6, haze: "#b08060", sun: "#f08a4b", sunI: 1.7, sky: "#d9b79a", ground: "#4a3e35", hemiI: 0.85, ambient: 0.22, glow: 0.35 },
-  { at: 19.9, haze: "#3d3749", sun: "#9a7aa0", sunI: 0.6, sky: "#7a6f8e", ground: "#1d1a22", hemiI: 0.45, ambient: 0.14, glow: 0.8 },
-  { at: 21.2, ...NIGHT },
+  { at: 17.6, haze: "#a19a7a", sun: "#f8cf96", sunI: 2.2, sky: "#c6cdc4", ground: "#454638", hemiI: 1.1, ambient: 0.26, glow: 0 },
+  { at: 18.6, haze: "#a8979a", sun: "#ff9a4c", sunI: 3.4, sky: "#a8b4d4", ground: "#624a38", hemiI: 1.3, ambient: 0.24, glow: 0.25 },
+  { at: 19.1, haze: "#8e7682", sun: "#ff6a3a", sunI: 2.6, sky: "#9290bc", ground: "#4e3234", hemiI: 1.05, ambient: 0.19, glow: 0.5 },
+  { at: 19.6, haze: "#5f4a5e", sun: "#e8604a", sunI: 1.7, sky: "#7c78a4", ground: "#35252c", hemiI: 0.68, ambient: 0.16, glow: 0.68 },
+  { at: 20.1, haze: "#4a3b56", sun: "#a07aa8", sunI: 0.8, sky: "#6f6a92", ground: "#1f1a25", hemiI: 0.5, ambient: 0.14, glow: 0.85 },
+  { at: 20.6, haze: "#2b3654", sun: "#8ea6dc", sunI: 0.7, sky: "#7286b4", ground: "#1d2333", hemiI: 0.55, ambient: 0.15, glow: 0.95 },
+  { at: 21.4, ...NIGHT },
   { at: 24, ...NIGHT },
 ];
 const rgb = (hex: string) => {
@@ -122,9 +133,26 @@ export function skyAt(clock: number) {
     glow: mix(a.glow, b.glow, s),
   };
 }
-// 해는 4.6–19.6시에 동(+x)→서, 그 밖에는 달이 서→동으로 돈다. 바꿔 드는 순간 같은 지평선에 있어 빛이 튀지 않는다.
+// 해는 4.6–19.6시에 동(+x, 카메라 뒤 오른쪽)→서(화면 위쪽 먼 곳)로 간다. 그래서 해돋이는 건물 앞면을
+// 비추는 순광, 해넘이는 마주 보는 역광이 된다. 그 밖에는 달이 서→동으로 돈다. 바꿔 드는 순간 같은
+// 지평선에 있어 빛이 튀지 않는다. 지평선 가까이(약 6°)까지 내려가 뜨고 질 때 그림자가 길게 늘어진다.
 const SUN_UP = 4.6,
-  SUN_DOWN = 19.6;
+  SUN_DOWN = 19.6,
+  HORIZON = 0.09;
+const bump = (c: number, at: number, width: number) =>
+  Math.exp(-(((c - at) / width) ** 2));
+/** 해돋이·해넘이의 세기(0–1): 먼 하늘빛 연출이 이 값을 따른다 */
+export function twilight(clock: number) {
+  const c = ((clock % 24) + 24) % 24;
+  return { dawn: bump(c, 5.9, 0.95), dusk: bump(c, 19.0, 0.95) };
+}
+// 먼 하늘빛: 해 쪽(glow)과 반대쪽 그늘(shade)의 색
+const DAWN_GLOW = rgb("#ffbf8a"),
+  DAWN_SHADE = rgb("#4f5f8c"),
+  DUSK_GLOW = rgb("#ff7a3c"),
+  DUSK_SHADE = rgb("#46487a"),
+  NIGHT_GLOW = rgb("#93a8cf"),
+  NIGHT_SHADE = rgb("#161d2e");
 export function lightDirection(clock: number, out = new Vector3()) {
   const c = ((clock % 24) + 24) % 24,
     day = c >= SUN_UP && c < SUN_DOWN,
@@ -134,7 +162,7 @@ export function lightDirection(clock: number, out = new Vector3()) {
   return out
     .set(
       day ? Math.cos(angle) : -Math.cos(angle),
-      Math.max(Math.sin(angle), 0.22) * 1.3,
+      Math.max(Math.sin(angle), HORIZON) * 1.3,
       0.45,
     )
     .normalize();
@@ -156,6 +184,7 @@ export default function CitySky({
   const { scene } = useThree(),
     sun = useRef<DirectionalLight>(null),
     cloudSun = useRef<DirectionalLight>(null),
+    backdrop = useRef<MeshBasicMaterial>(null),
     hemi = useRef<HemisphereLight>(null),
     ambient = useRef<AmbientLight>(null),
     shown = useRef<number | null>(null),
@@ -192,18 +221,57 @@ export default function CitySky({
       scene.background.setRGB(...sky.haze, SRGBColorSpace);
     if (scene.fog instanceof Fog) {
       scene.fog.color.setRGB(...sky.haze, SRGBColorSpace);
-      scene.fog.near = sky.fogNear;
-      scene.fog.far = sky.fogFar;
+      // 노을 무렵엔 안개를 조금 걷어 도시는 또렷하게, 먼 곳만 노을빛으로 물든다.
+      const { dawn, dusk } = twilight(shown.current),
+        clear = Math.max(dawn, dusk);
+      scene.fog.near = sky.fogNear + 22 * clear;
+      scene.fog.far = sky.fogFar + 25 * clear;
     }
     setHaze(...sky.haze);
+    if (backdrop.current) backdrop.current.color.setRGB(...sky.haze, SRGBColorSpace);
     // 햇빛을 두 갈래로 나눈다: 건물 그림자용(1-k)과 구름 그림자용(k). 구름 아래는 k만큼만 어두워져
     // 매끈하고 옅은 그림자가 된다(디더링 노이즈 없음).
     const k = Math.max(0, Math.min(0.6, cloudShadow * 0.5));
     lightDirection(shown.current, direction.current);
+    // 먼 땅·안개의 방향 색: 해 뜨고 질 무렵 크게, 낮엔 살짝, 밤엔 달 쪽이 은은하게.
+    {
+      const { dawn, dusk } = twilight(shown.current),
+        night = Math.max(0, sky.glow - Math.max(dawn, dusk)),
+        haze = sky.haze,
+        wx = weather.intensity,
+        damp =
+          weather.kind === "rain"
+            ? 1 - 0.75 * wx
+            : weather.kind === "mist"
+              ? 1 - 0.6 * wx
+              : weather.kind === "dust"
+                ? 1 - 0.2 * wx
+                : 1;
+      const glow = haze.map((v, i) => {
+        let c = mix(v, 1, 0.25);
+        c = mix(c, NIGHT_GLOW[i], night * 0.5);
+        c = mix(c, DAWN_GLOW[i], dawn);
+        return mix(c, DUSK_GLOW[i], dusk);
+      }) as [number, number, number];
+      const shade = haze.map((v, i) => {
+        let c = v * 0.78;
+        c = mix(c, NIGHT_SHADE[i], night * 0.6);
+        c = mix(c, DAWN_SHADE[i], dawn);
+        return mix(c, DUSK_SHADE[i], dusk);
+      }) as [number, number, number];
+      skyUniforms.skySunDir.value.set(direction.current.x, 0, direction.current.z);
+      skyUniforms.skySunColor.value.set(...glow);
+      skyUniforms.skyShadeColor.value.set(...shade);
+      skyUniforms.skySunAmount.value =
+        Math.min(1, 0.14 + 0.18 * night + 0.9 * Math.max(dawn, dusk)) * damp;
+    }
     if (sun.current) {
       sun.current.position.copy(direction.current).multiplyScalar(110);
       sun.current.color.setRGB(...sky.sun, SRGBColorSpace);
       sun.current.intensity = sky.sunI * (1 - k);
+      // 낮게 깔린 빛에서 그림자 얼룩이 생기지 않게 기울기만큼 보정
+      sun.current.shadow.normalBias =
+        0.08 + 0.1 * (1 - Math.min(1, direction.current.y / 0.6));
     }
     if (cloudSun.current) {
       cloudSun.current.position.copy(direction.current).multiplyScalar(140);
@@ -249,6 +317,11 @@ export default function CitySky({
       <fog attach="fog" args={[HAZE, 85, 230]} />
       <hemisphereLight ref={hemi} args={["#d7ddc4", "#404b3e", 1.3]} />
       <ambientLight ref={ambient} intensity={0.3} />
+      {/* 땅 바깥 배경: 안개와 같은 방향 색을 받는 넓은 바닥(하늘이 보이지 않는 시점이라 이것이 하늘 노릇) */}
+      <mesh rotation-x={-Math.PI / 2} position-y={-2} renderOrder={-10}>
+        <circleGeometry args={[1600, 48]} />
+        <meshBasicMaterial ref={backdrop} color={HAZE} depthWrite={false} toneMapped={false} />
+      </mesh>
       <directionalLight
         ref={sun}
         castShadow

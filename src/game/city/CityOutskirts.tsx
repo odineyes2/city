@@ -10,6 +10,7 @@ import {
   Vector3,
 } from "three";
 import { noise, type BoxItem } from "./CityGeometry";
+import { skyUniforms } from "./skyTint";
 
 // 배경·안개·가장자리 페이드가 모두 이 색으로 모인다. 땅 끝이 선이 아니라 연무로 사라지게 한다.
 export const HAZE = "#8c9384";
@@ -42,7 +43,7 @@ type CompilingShader = {
 // 표준 재질 마지막 단계(톤매핑·색공간 변환 뒤)에서 월드 거리만큼 배경색으로 섞는다.
 // 배경 클리어 색과 같은 sRGB 값으로 섞으므로 끝에서는 배경과 정확히 같은 색이 된다.
 function applyEdgeFade(shader: CompilingShader) {
-  Object.assign(shader.uniforms, fadeUniforms);
+  Object.assign(shader.uniforms, fadeUniforms, skyUniforms);
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nvarying vec3 vFadeWorld;")
     .replace(
@@ -66,7 +67,12 @@ varying vec3 vFadeWorld;`,
     .replace(
       "#include <fog_fragment>",
       `float fadeDistance = length(vFadeWorld.xz * vec2(1.0, ${FADE_Z.toFixed(2)}));
-gl_FragColor.rgb = mix(gl_FragColor.rgb, uFadeColor, smoothstep(uFadeNear, uFadeFar, fadeDistance));
+#ifdef USE_FOG
+vec3 fadeColor = skyTint(uFadeColor, vFadeWorld);
+#else
+vec3 fadeColor = uFadeColor;
+#endif
+gl_FragColor.rgb = mix(gl_FragColor.rgb, fadeColor, smoothstep(uFadeNear, uFadeFar, fadeDistance));
 #include <fog_fragment>`,
     );
 }

@@ -74,10 +74,16 @@ export default function GameShell({
   const safeSelected = game.buildings.some((b) => b.id === selected)
     ? selected
     : game.buildings[0].id;
-  const presentation = useMemo(
-    () => presentGame(game, safeSelected),
-    [game, safeSelected],
-  );
+  // 주소의 ?time=0~24 로 화면 시각만 고정해 해돋이·해넘이 연출을 미리 본다(게임 진행과 무관).
+  const [previewTime] = useState(() => {
+    const query = new URLSearchParams(window.location.search),
+      t = Number(query.get("time"));
+    return query.has("time") && t >= 0 && t < 24 ? t : null;
+  });
+  const presentation = useMemo(() => {
+    const p = presentGame(game, safeSelected);
+    return previewTime === null ? p : { ...p, dayTime: previewTime };
+  }, [game, safeSelected, previewTime]);
   const ui = useRef({
     campaign: game.campaignId,
     session: createViewSession(),
