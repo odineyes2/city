@@ -16,6 +16,8 @@ import CityBuilding from "./CityBuilding";
 import CityMegaTower from "./CityMegaTower";
 import CityCamera, { type CameraIntent } from "./CityCamera";
 import CityEffects from "./CityEffects";
+import CityLightShafts from "./CityLightShafts";
+import CityGlints from "./CityGlints";
 import type { ViewSession } from "../ViewSession";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import {
@@ -132,6 +134,18 @@ export default function CityScene({
           home={presentation.city[0].position}
           paused={presentation.paused || !active}
           onOpen={onVisitor}
+        />
+      )}
+      {!grid && (
+        <CityLightShafts
+          weather={presentation.weather}
+          paused={presentation.paused || !active}
+        />
+      )}
+      {!grid && (
+        <CityGlints
+          weather={presentation.weather}
+          paused={presentation.paused || !active}
         />
       )}
       {!grid && (

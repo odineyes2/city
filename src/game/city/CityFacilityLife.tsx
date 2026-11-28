@@ -3,7 +3,7 @@
 // 발전 시설은 기존 풍차·연기를 쓴다. 일시정지하면 멈춘다.
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, Group, MeshBasicMaterial } from "three";
+import { AdditiveBlending, Color, Group, MeshBasicMaterial, SRGBColorSpace } from "three";
 import type { Facility } from "../../model";
 import { Block, Cylinder, noise } from "./CityGeometry";
 import { glowTexture } from "./CityGlow";
@@ -29,6 +29,8 @@ function useAdditive(color: string, textured = true) {
 }
 const faceCamera: [number, number, number] = [-0.6, 0.7, 0];
 
+const STEAM = "#eef3ef",
+  sunTint = new Color();
 /** 정수: 옥상 배기구에서 피어오르는 수증기 */
 function Steam({ y, paused, seed }: { y: number; paused: boolean; seed: number }) {
   const group = useRef<Group>(null),
@@ -47,6 +49,10 @@ function Steam({ y, paused, seed }: { y: number; paused: boolean; seed: number }
       c.scale.setScalar(0.35 + k * 1.3);
     });
     material.opacity = 0.32 * (1 - 0.4 * skyState.glow);
+    // 해 뜨고 질 무렵 수증기가 햇빛을 받아 노을빛으로 물든다.
+    material.color
+      .set(STEAM)
+      .lerp(sunTint.setRGB(...skyState.sun, SRGBColorSpace), 0.65 * skyState.twilight);
   });
   return (
     <group ref={group}>

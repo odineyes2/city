@@ -17,8 +17,17 @@ import { HAZE, setHaze } from "./CityOutskirts";
 import { skyUniforms } from "./skyTint";
 import type { Weather } from "../../weather";
 
-/** 이번 프레임의 밤 강조(0–1). 빛 번짐·창빛이 읽는다. */
-export const skyState = { glow: 0 };
+/** 이번 프레임의 하늘 상태. 빛 번짐·창빛(glow), 빛줄기·유리 반짝임·연기 색(twilight·sun·sunDir)이 읽는다. */
+export const skyState = {
+  /** 밤 강조(0–1) */
+  glow: 0,
+  /** 해돋이·해넘이 연출 세기(0–1, 날씨로 줄어든다) */
+  twilight: 0,
+  /** 햇빛 색(출력 sRGB 0–1) */
+  sun: [1, 0.85, 0.65] as [number, number, number],
+  /** 빛이 오는 방향(단위 벡터) */
+  sunDir: new Vector3(1, 0.5, 0.45),
+};
 type Sky = ReturnType<typeof skyAt> & { fogNear: number; fogFar: number };
 const tint = (
   c: [number, number, number],
@@ -264,6 +273,9 @@ export default function CitySky({
       skyUniforms.skyShadeColor.value.set(...shade);
       skyUniforms.skySunAmount.value =
         Math.min(1, 0.14 + 0.18 * night + 0.9 * Math.max(dawn, dusk)) * damp;
+      skyState.twilight = Math.max(dawn, dusk) * damp;
+      skyState.sun = sky.sun;
+      skyState.sunDir.copy(direction.current);
     }
     if (sun.current) {
       sun.current.position.copy(direction.current).multiplyScalar(110);

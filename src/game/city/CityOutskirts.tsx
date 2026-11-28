@@ -258,6 +258,10 @@ function buildOutskirts() {
   return items;
 }
 
+let outskirtsCache: BoxItem[] | null = null;
+/** 외곽 폐허 상자 목록(한 번만 만든다). 유리 반짝임도 같은 건물 면을 쓴다. */
+export const outskirtsItems = () => (outskirtsCache ??= buildOutskirts());
+
 function makeSmogTexture(seed: number) {
   const size = 512,
     half = size / 2,
@@ -290,6 +294,23 @@ function makeSmogTexture(seed: number) {
   g.fillStyle = mask;
   g.fillRect(0, 0, size, size);
   return new CanvasTexture(canvas);
+}
+
+// 스모그는 해 쪽일수록 햇빛을 받아 노을빛으로 달아오른다(해 뜨고 질 무렵 가장 진하게).
+function applySmogGlow(shader: CompilingShader) {
+  Object.assign(shader.uniforms, skyUniforms);
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <fog_fragment>",
+    `#ifdef USE_FOG
+{
+  vec3 smogWorld = transpose(mat3(viewMatrix)) * (vFogView - viewMatrix[3].xyz);
+  float toward = dot(normalize(smogWorld.xz + vec2(1e-4)), normalize(skySunDir.xz + vec2(1e-5)));
+  float lit = smoothstep(-0.2, 1.0, toward);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, skySunColor * 1.1, skySunAmount * lit * lit * 0.85);
+}
+#endif
+#include <fog_fragment>`,
+  );
 }
 
 const SMOG_LAYERS = [
@@ -334,6 +355,7 @@ function Smog({ paused }: { paused: boolean }) {
             opacity={layer.opacity}
             depthWrite={false}
             toneMapped={false}
+            onBeforeCompile={applySmogGlow}
           />
         </mesh>
       ))}
@@ -349,7 +371,7 @@ export default function CityOutskirts({
   /** 그리드 보기: 외곽 건물·스모그를 빼고 땅만 */
   simple?: boolean;
 }) {
-  const items = useMemo(buildOutskirts, []);
+  const items = useMemo(outskirtsItems, []);
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>

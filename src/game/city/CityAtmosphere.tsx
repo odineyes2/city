@@ -165,10 +165,10 @@ function birdGeometry() {
   g.computeVertexNormals();
   return g;
 }
-/** 새는 낮(6–18.5시)에 맑거나 안개 낀 날에만 난다. */
+/** 새는 해 뜰 녘부터 해 질 녘까지(5.4–19.8시) 맑거나 안개 낀 날에만 난다. 노을 앞을 지나는 검은 윤곽이 된다. */
 export const birdsFly = (dayTime: number, weather: Weather) =>
-  dayTime >= 6 &&
-  dayTime < 18.5 &&
+  dayTime >= 5.4 &&
+  dayTime < 19.8 &&
   !(weather.kind === "rain" && weather.intensity > 0.2) &&
   !(weather.kind === "dust" && weather.intensity > 0.2);
 
