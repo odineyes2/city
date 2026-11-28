@@ -1,0 +1,79 @@
+// 유리벽 무대: 흐린 유리 너머로 도시가 보이고, 그 위에 로그인·시작 카드가 뜬다.
+// leaving이 되면 카드가 먼저 사라지고 → 게임 도시가 그려질 때까지 기다렸다가 →
+// 유리의 흐림이 걷히며 → 게임 UI가 등장하고 → 무대 전체가 사라진다.
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import type { GameState } from "../model";
+
+const CityBackdrop = lazy(() => import("./CityBackdrop"));
+
+type Step = "glass" | "wait" | "clear" | "fade";
+
+export default function GlassStage({
+  backdrop,
+  leaving,
+  onReveal,
+  onGone,
+  children,
+}: {
+  backdrop: GameState;
+  leaving: boolean;
+  /** 유리가 걷히는 순간: 게임 UI를 등장시킨다 */
+  onReveal: () => void;
+  /** 무대가 완전히 사라졌다 */
+  onGone: () => void;
+  children: ReactNode;
+}) {
+  const [step, setStep] = useState<Step>("glass");
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!leaving) {
+      setStep("glass");
+      return;
+    }
+    setStep("wait");
+    let cancelled = false;
+    const timers: number[] = [];
+    const later = (ms: number, run: () => void) =>
+      timers.push(window.setTimeout(() => !cancelled && run(), ms));
+    const lift = () => {
+      setStep("clear");
+      later(1100, () => {
+        onReveal();
+        setStep("fade");
+        later(750, onGone);
+      });
+    };
+    // 게임 쪽 도시 캔버스가 생기고 첫 장면을 그릴 때까지 기다린다(최대 8초).
+    const started = performance.now();
+    const poll = () => {
+      if (document.querySelector(".world-shell .city-canvas canvas"))
+        later(600, lift);
+      else if (performance.now() - started > 8000) lift();
+      else later(100, poll);
+    };
+    later(350, poll);
+    return () => {
+      cancelled = true;
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+    // onReveal·onGone은 매 렌더 새로 오지만 전환은 leaving이 바뀔 때만 다시 시작한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving]);
+  return (
+    <div className="glass-stage" data-step={step} aria-hidden={leaving || undefined}>
+      <div className="glass-city" data-ready={ready}>
+        <Suspense fallback={null}>
+          <CityBackdrop
+            game={backdrop}
+            settle={step !== "glass"}
+            onReady={() => setReady(true)}
+          />
+        </Suspense>
+      </div>
+      <div className="glass-wall" aria-hidden />
+      <div className="glass-content" inert={leaving || undefined}>
+        {children}
+      </div>
+    </div>
+  );
+}

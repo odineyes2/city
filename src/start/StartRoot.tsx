@@ -1,7 +1,9 @@
 // 게임 입구: 불러오는 중 → 로그인(nightshift 회원) → 시작 화면(이어하기·새 게임·로그아웃)
 // → 새 게임 마법사(맵 → 지도자 프로필 → 부하 2명 뽑기) → 게임 → "시작 화면으로"로 다시 시작 화면.
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GameState } from "../model";
+import { newGame } from "../data";
+import GlassStage from "./GlassStage";
 import {
   clearLegacySaves,
   deleteSave,
@@ -23,6 +25,8 @@ const App = lazy(() => import("../App"));
 
 interface SaveSummary {
   raw: string;
+  /** 유리벽 뒤 배경으로만 쓰는 저장 상태(진행 계산 없음) */
+  state: GameState;
   leader: string;
   hour: number;
   people: number;
@@ -34,6 +38,7 @@ function summarize(raw: string | null): SaveSummary | null {
     const s = decodeSave(raw);
     return {
       raw,
+      state: s,
       leader: s.people.find((p) => p.id === s.leader)?.name ?? "지도자",
       hour: s.hour,
       people: s.people.filter((p) => p.alive).length,
@@ -52,6 +57,22 @@ export default function StartRoot() {
   const [save, setSave] = useState<SaveSummary | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
   const [error, setError] = useState("");
+  // 유리벽 무대(시작 화면 내내 켜져 있고, 게임에 들어갈 때 걷힌다)와 게임 UI 등장 단계
+  const [glass, setGlass] = useState(true);
+  const [entry, setEntry] = useState<"hold" | "reveal" | "done">("done");
+  const demo = useMemo(() => newGame(727, 0, "backdrop"), []);
+  const play = (g: GameState) => {
+    setGame(g);
+    setEntry("hold");
+    setGlass(true);
+    setPhase("game");
+  };
+  useEffect(() => {
+    if (entry !== "reveal") return;
+    // 등장 연출이 끝나면 표식을 지워, 나중에 다시 생기는 UI가 연출을 반복하지 않게 한다.
+    const t = window.setTimeout(() => setEntry("done"), 1800);
+    return () => window.clearTimeout(t);
+  }, [entry]);
 
   const enter = async (u: CityUser) => {
     setUser(u);
@@ -66,6 +87,48 @@ export default function StartRoot() {
     );
   }, []);
 
+  // 게임에 들어가는 동안에도 마지막 카드를 남겨 두어 유리 위에서 사라지게 한다.
+  const lastCard = useRef<ReactNode>(null);
+  if (phase !== "game") lastCard.current = renderCard();
+  return (
+    <>
+      {phase === "game" && game && (
+        <div className="game-entry" data-entry={entry}>
+          <Suspense
+            fallback={
+              <div className="start-screen">
+                <p className="start-loading" role="status">도시를 불러오는 중…</p>
+              </div>
+            }
+          >
+            <App
+              key={game.campaignId}
+              start={game}
+              onExit={(g) => {
+                setSave(summarize(JSON.stringify(g)));
+                setGame(null);
+                setEntry("done");
+                setGlass(true);
+                setPhase("title");
+              }}
+            />
+          </Suspense>
+        </div>
+      )}
+      {glass && (
+        <GlassStage
+          backdrop={game ?? save?.state ?? demo}
+          leaving={phase === "game"}
+          onReveal={() => setEntry("reveal")}
+          onGone={() => setGlass(false)}
+        >
+          {lastCard.current}
+        </GlassStage>
+      )}
+    </>
+  );
+
+  function renderCard(): ReactNode {
   if (phase === "loading")
     return (
       <div className="start-screen">
@@ -79,30 +142,9 @@ export default function StartRoot() {
         onCancel={() => setPhase("title")}
         onStart={async (g) => {
           await putSave(g);
-          setGame(g);
-          setPhase("game");
+          play(g);
         }}
       />
-    );
-  if (phase === "game" && game)
-    return (
-      <Suspense
-        fallback={
-          <div className="start-screen">
-            <p className="start-loading" role="status">도시를 불러오는 중…</p>
-          </div>
-        }
-      >
-        <App
-          key={game.campaignId}
-          start={game}
-          onExit={(g) => {
-            setSave(summarize(JSON.stringify(g)));
-            setGame(null);
-            setPhase("title");
-          }}
-        />
-      </Suspense>
     );
   return (
     <div className="start-screen">
@@ -119,8 +161,7 @@ export default function StartRoot() {
             className="start-primary"
             onClick={() => {
               try {
-                setGame(openSave(save.raw));
-                setPhase("game");
+                play(openSave(save.raw));
               } catch {
                 setError("저장을 열지 못했습니다. 새 게임을 시작하세요.");
               }
@@ -169,6 +210,7 @@ export default function StartRoot() {
       </div>
     </div>
   );
+  }
 }
 
 function AuthScreen({ onLogin }: { onLogin: (u: CityUser) => void }) {
