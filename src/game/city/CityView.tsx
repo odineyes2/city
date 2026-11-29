@@ -21,6 +21,8 @@ import {
 import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import CityScene from "./CityScene";
+import LandmarkCard from "./LandmarkCard";
+import { landmarkById, type LandmarkId } from "./landmarks";
 import CityGridLegend from "./CityGridLegend";
 import BuildingPortrait from "./BuildingPortrait";
 import ResidentPortrait from "../building/ResidentPortrait";
@@ -87,9 +89,16 @@ export default function CityView({
     });
   const gesture = useRef(new PointerGesture());
   const [selectionVisible, setSelectionVisible] = useState(true);
+  // 외곽 구조물(댐 등)을 고르면 건물 대신 구조물 카드를 띄운다. 건물을 고르면 풀린다.
+  const [landmark, setLandmark] = useState<LandmarkId | null>(null);
+  const selectLandmark = useCallback((id: LandmarkId) => {
+    setSelectionVisible(true);
+    setLandmark(id);
+  }, []);
   // 같은 건물을 다시 눌러도 카드를 연다. 선택 ID는 카메라·관리 화면에서 계속 쓴다.
   const selectBuilding = useCallback((id: number) => {
     setSelectionVisible(true);
+    setLandmark(null);
     onSelect(id);
   }, [onSelect]);
   // 건물 메뉴: PC는 우클릭(오른쪽 버튼을 끌지 않고 뗌), 휴대폰은 길게 누르기(0.55초, 움직이지 않음).
@@ -316,6 +325,7 @@ export default function CityView({
               onPointerMissed={(e) => {
                 if (active && e.type === "click" && e.button === 0 && !gesture.current.dragged) {
                   setSelectionVisible(false);
+                  setLandmark(null);
                   setMenu(null);
                 }
               }}
@@ -333,6 +343,8 @@ export default function CityView({
                 events={playing}
                 visitors={game.visitors}
                 onVisitor={onOpenVisitor}
+                landmark={landmark}
+                onLandmark={selectLandmark}
               />
             </Canvas>
           </div>
@@ -472,7 +484,8 @@ export default function CityView({
         </div>
       </details>
       </div>
-      {selectionVisible && <section className="city-selection" aria-label="선택한 건물">
+      {selectionVisible && landmarkById(landmark) && <LandmarkCard landmark={landmarkById(landmark)!} />}
+      {selectionVisible && !landmark && <section className="city-selection" aria-label="선택한 건물">
         <div className="selection-hero">
           {/* WebGL이 없으면 초상 없이 하늘색 배경만 둔다. */}
           {supported ? (

@@ -692,3 +692,53 @@
   white-space: nowrap;
   color: #d9c37f;
 }
+
+/* 외곽 구조물 카드: 건물 카드와 같은 틀, 초상 대신 노을빛 배경에 아이콘 */
+.landmark-hero {
+  display: grid;
+  place-items: center;
+  color: #e9d9ae;
+  background:
+    radial-gradient(ellipse at 30% 20%, #c9a46a55, transparent 65%),
+    linear-gradient(180deg, #3b4a4a, #1e3227);
+}
+.landmark-hero > svg {
+  margin-bottom: 26px;
+  opacity: 0.85;
+}
+.landmark-summary {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #cdd3c4;
+}
+.landmark-facts {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.landmark-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.landmark-facts dt {
+  color: #9aa79a;
+}
+.landmark-facts dd {
+  margin: 0;
+  text-align: right;
+}
+/* 기능 칸: 잠겨 있음(버튼은 숨김) */
+.landmark-actions {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px dashed #7f8c7a66;
+  border-radius: 6px;
+  opacity: 0.6;
+}
+.landmark-actions p {
+  margin: 0;
+  font-size: 12px;
+  color: #aab5a6;
+}

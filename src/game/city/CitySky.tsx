@@ -314,6 +314,7 @@ export default function CitySky({
           !material ||
           Array.isArray(material) ||
           !material.emissive ||
+          material.userData.noGlow ||
           material.emissiveIntensity === undefined ||
           material.emissive.r + material.emissive.g + material.emissive.b === 0
         )

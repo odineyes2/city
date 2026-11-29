@@ -17,6 +17,8 @@ import CityMegaTower from "./CityMegaTower";
 import CityCamera, { type CameraIntent } from "./CityCamera";
 import CityEffects from "./CityEffects";
 import CityLightShafts from "./CityLightShafts";
+import CityLandmarks from "./CityLandmarks";
+import { landmarkById, type LandmarkId } from "./landmarks";
 import CityGoldenWindows from "./CityGoldenWindows";
 import type { ViewSession } from "../ViewSession";
 import type { GamePresentation } from "../presentation/GamePresentation";
@@ -39,6 +41,8 @@ export default function CityScene({
   events = [],
   visitors = [],
   onVisitor,
+  landmark = null,
+  onLandmark,
 }: {
   presentation: GamePresentation;
   selected: number;
@@ -56,6 +60,9 @@ export default function CityScene({
   /** 합류를 기다리며 쉘터 주변을 걷는 방문자 */
   visitors?: Visitor[];
   onVisitor?: (id: string) => void;
+  /** 선택한 외곽 구조물(댐 등). 있으면 카메라 중심도 그쪽 */
+  landmark?: LandmarkId | null;
+  onLandmark?: (id: LandmarkId) => void;
 }) {
   const { gl } = useThree(),
     meter = useMemo(() => new FrameMeter("three"), []);
@@ -98,6 +105,7 @@ export default function CityScene({
       )}
       <CityOutskirts paused={presentation.paused || !active} simple={grid} />
       <CityTerrain simple={grid} />
+      {!grid && <CityLandmarks selected={landmark} onSelect={onLandmark} />}
       {grid && (
         <CityGridOverlay
           buildings={presentation.city}
@@ -168,7 +176,7 @@ export default function CityScene({
       />
       <CityCamera
         intent={intent}
-        focus={selectedBuilding.position}
+        focus={landmarkById(landmark)?.focus ?? selectedBuilding.position}
         session={session}
         active={active}
       />
