@@ -1,8 +1,10 @@
-/* 안내 메시지 창(브라우저 confirm 대신 쓰는 게임 전용 창): 가운데 위 아이콘, 아래는 취소·확인 반반 */
+/* 게임 전용 안내 메시지 창(src/MessageDialog.tsx): 가운데 위 아이콘, 아래는 취소·확인 반반(하나면 꽉 찬 한 줄).
+   새 메시지 창은 이 모양을 그대로 쓴다. 색은 --tone 하나로 바꾼다(기본 금색, danger 붉은색). */
 .ac-dialog-backdrop {
   position: fixed;
   inset: 0;
   z-index: 1000;
+  pointer-events: auto;
   display: grid;
   place-items: center;
   padding: 20px;
@@ -73,6 +75,27 @@
   font-size: 12.5px;
   color: #d5cfb8;
 }
+.ac-dialog-extra {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 12px 22px 0;
+}
+.ac-dialog-extra button {
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  color: #c9bd93;
+  font: 500 13px "Noto Sans KR", "Malgun Gothic", sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #c9bd9366;
+  cursor: pointer;
+}
+.ac-dialog-extra button:hover {
+  color: #f0e6c2;
+}
 .ac-dialog-actions {
   display: flex;
   margin-top: 24px;
@@ -100,6 +123,12 @@
 }
 .ac-dialog-confirm:hover {
   filter: brightness(1.08);
+}
+.ac-dialog-actions button:disabled,
+.ac-dialog-extra button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  filter: none;
 }
 .ac-dialog-actions button:focus-visible {
   outline: 2px solid #f0eadb;

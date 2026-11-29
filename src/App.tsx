@@ -1,4 +1,5 @@
 import { constructionText } from "./construction";
+import MessageDialog from "./MessageDialog";
 import GameShell from "./game/GameShell";
 import { restoreQuote } from "./buildings";
 import { formatClock } from "./daytime";
@@ -1467,17 +1468,14 @@ export default function App({
           </button>
         </div>
       )}
-      {(help || reset || game.pendingSuccession || game.ended) && (
+      {help && (
         <div className="modal-overlay">
           <section
             className="modal"
             role="dialog"
             aria-modal="true"
-            aria-label={
-              help ? "플레이 가이드" : reset ? "새 게임" : "공동체의 미래"
-            }
+            aria-label="플레이 가이드"
           >
-            {help ? (
               <>
                 <button
                   className="modal-close"
@@ -1527,76 +1525,50 @@ export default function App({
                   공동체로 돌아가기
                 </button>
               </>
-            ) : reset ? (
-              <>
-                <h2>새로운 공동체를 시작할까요?</h2>
-                <p>
-                  지금 진행을 저장하고 시작 화면으로 돌아갑니다. 거기서 새 게임을
-                  시작하면 이 기록을 덮어씁니다. 먼저 파일로 내보낼 수 있습니다.
-                </p>
-                <div className="modal-actions">
-                  <button onClick={exportSave}>파일 내보내기</button>
-                  <button onClick={() => setReset(false)}>취소</button>
-                  <button
-                    className="primary-button"
-                    onClick={() => {
-                      setReset(false);
-                      void exitToTitle();
-                    }}
-                  >
-                    시작 화면으로
-                  </button>
-                </div>
-              </>
-            ) : game.ended ? (
-              <>
-                <Flag size={40} />
-                <h2>이 공동체의 기록을 마칩니다.</h2>
-                <p>
-                  {time(game.hour)} · 생존 주민 {people.length}명 · 지배 건물{" "}
-                  {owned(game).length}곳
-                </p>
-                <div className="modal-actions">
-                  <button onClick={exportSave}>기록 내보내기</button>
-                  <button onClick={load}>저장 불러오기</button>
-                  <button
-                    className="primary-button"
-                    onClick={() => {
-                      void exitToTitle();
-                    }}
-                  >
-                    새로운 여정
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <Crown size={38} />
-                <span className="eyebrow">THE COMMUNITY MUST DECIDE</span>
-                <h2>{leader.name}의 뒤를 이어.</h2>
-                <p>
-                  지도자가 사망했습니다. 시간은 멈췄습니다.{" "}
-                  {people.find((p) => p.id === game.successor)?.name ??
-                    "사기가 가장 높은 생존자"}
-                  에게 공동체를 맡기거나 이 여정을 끝낼 수 있습니다.
-                </p>
-                <div className="modal-actions">
-                  <button onClick={() => act({ type: "end" })}>
-                    여정 종료
-                  </button>
-                  <button
-                    className="primary-button"
-                    disabled={!people.length}
-                    onClick={() => act({ type: "succeed" })}
-                  >
-                    후계자로 계속
-                  </button>
-                </div>
-              </>
-            )}
           </section>
         </div>
       )}
+      {!help && reset ? (
+        <MessageDialog
+          icon="door"
+          title="새로운 공동체를 시작할까요?"
+          message="지금 진행을 저장하고 시작 화면으로 돌아갑니다. 거기서 새 게임을 시작하면 이 기록을 덮어씁니다."
+          extra={[{ label: "먼저 파일로 내보내기", onClick: exportSave }]}
+          onDismiss={() => setReset(false)}
+          cancel={{ label: "취소", onClick: () => setReset(false) }}
+          confirm={{
+            label: "시작 화면으로",
+            onClick: () => {
+              setReset(false);
+              void exitToTitle();
+            },
+          }}
+        />
+      ) : !help && game.ended ? (
+        <MessageDialog
+          icon="flag"
+          title="이 공동체의 기록을 마칩니다."
+          message="여정이 끝났습니다. 기록을 남기거나 새로운 여정을 떠나세요."
+          detail={`${time(game.hour)} · 생존 주민 ${people.length}명 · 지배 건물 ${owned(game).length}곳`}
+          extra={[{ label: "기록 내보내기", onClick: exportSave }]}
+          cancel={{ label: "저장 불러오기", onClick: load }}
+          confirm={{ label: "새로운 여정", onClick: () => void exitToTitle() }}
+        />
+      ) : !help && game.pendingSuccession ? (
+        <MessageDialog
+          icon="crown"
+          title={`${leader.name}의 뒤를 이어.`}
+          message={`지도자가 사망했습니다. 시간은 멈췄습니다. ${
+            people.find((p) => p.id === game.successor)?.name ?? "사기가 가장 높은 생존자"
+          }에게 공동체를 맡기거나 이 여정을 끝낼 수 있습니다.`}
+          cancel={{ label: "여정 종료", onClick: () => act({ type: "end" }) }}
+          confirm={{
+            label: "후계자로 계속",
+            disabled: !people.length,
+            onClick: () => act({ type: "succeed" }),
+          }}
+        />
+      ) : null}
     </div>
     </GameShell>
   );

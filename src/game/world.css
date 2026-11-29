@@ -188,21 +188,6 @@
   color: #c0c8b1;
   line-height: 1.8;
 }
-.world-decision {
-  position: absolute;
-  inset: 0;
-  background: #0b130bcc;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 20px;
-  backdrop-filter: blur(6px);
-}
-.world-decision button {
-  padding: 12px 24px;
-}
 @media (max-width: 900px) {
   .world-hud {
     left: 15px;

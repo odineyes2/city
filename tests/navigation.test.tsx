@@ -214,3 +214,28 @@ it("도시 DOM을 유지하며 Escape로 닫고 원래 열기 버튼에 포커�
   expect(screen.getByText("도시 건물 선택")).toBe(node);
   expect(document.activeElement).toBe(opener);
 });
+
+describe("게임 전용 안내 창", () => {
+  it("계승 결정이 필요하면 도시 화면에 안내 창을 띄우고 버튼 하나로 관리로 보낸다", () => {
+    const game = { ...newGame(727, 1000), pendingSuccession: true };
+    render(
+      <GameShell
+        game={game}
+        act={() => {}}
+        step={() => {}}
+        selected={0}
+        onSelect={() => {}}
+        notice=""
+        saveError={false}
+      >
+        <p>운영실</p>
+      </GameShell>,
+    );
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.textContent).toContain("지도자 계승 결정 대기");
+    expect(within(dialog).getAllByRole("button")).toHaveLength(1);
+    fireEvent.keyDown(window, { key: "Escape" }); // 꼭 골라야 하는 창은 Esc로 닫히지 않는다
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "관리에서 확인" }));
+    expect(document.querySelector("[data-game-view]")?.getAttribute("data-game-view")).toBe("management");
+  });
+});

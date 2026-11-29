@@ -11,3 +11,4 @@
 - `.env`와 키·자격 증명을 커밋하거나 로그에 출력하지 않는다. 원본 기획은 `PROJECT_SPEC.md`, 플레이 안내와 현재 한계는 `README.md`에 보관한다.
 
 - v3 공간 화면은 `src/game/`에 둔다. `GameShell`은 기존 App의 상태/시간/저장을 공유하고 `presentation/GamePresentation.ts`만 읽기 전용 투영을 계산한다. v3.2의 도시는 상시 마운트하며 오버레이에서는 입력 차단·frameloop=never로 유지하고 앱 종료 시 정리한다. Pixi 내부는 오버레이 종료 시 GPU/리스너/루프를 정리한다. 주민의 임시 위치 캐시는 표시 계층에만 두고 저장 버전 2에는 추가하지 않는다. 최신 검증 범위와 성능은 `docs/V3_2_DEVELOPMENT.md`에 기록한다.
+- 묻거나 알리는 창(확인·경고·결정)은 모두 `src/MessageDialog.tsx`를 쓴다: 가운데 위 아이콘, 아래 취소·확인 반반, 위험한 일은 붉은색. 브라우저 alert·confirm·prompt와 새 창 디자인 금지. 규칙과 기준 시안은 `docs/design/MESSAGE_DIALOG.md`.

@@ -19,7 +19,7 @@ import {
 import { decodeSave } from "../save";
 import { formatClock } from "../daytime";
 import NewGameWizard from "./NewGameWizard";
-import ConfirmDialog from "../ConfirmDialog";
+import MessageDialog from "../MessageDialog";
 import "./start.css";
 
 const App = lazy(() => import("../App"));
@@ -208,7 +208,7 @@ export default function StartRoot() {
         {error && <p className="start-error">{error}</p>}
       </div>
       {ask && save && (
-        <ConfirmDialog
+        <MessageDialog
           icon={ask === "new" ? "restart" : "trash"}
           tone={ask === "new" ? "normal" : "danger"}
           title={ask === "new" ? "새 게임을 시작할까요?" : "저장 기록을 지울까요?"}
@@ -228,16 +228,19 @@ export default function StartRoot() {
             )
           }
           detail={`${save.leader}의 공동체 · ${formatClock(save.hour)} · ${save.people}명`}
-          confirmLabel={ask === "new" ? "새로 시작" : "지우기"}
-          onCancel={() => setAsk(null)}
-          onConfirm={async () => {
-            const what = ask;
-            setAsk(null);
-            if (what === "new") setPhase("wizard");
-            else {
-              await deleteSave().catch(() => {});
-              setSave(null);
-            }
+          onDismiss={() => setAsk(null)}
+          cancel={{ label: "취소", onClick: () => setAsk(null) }}
+          confirm={{
+            label: ask === "new" ? "새로 시작" : "지우기",
+            onClick: async () => {
+              const what = ask;
+              setAsk(null);
+              if (what === "new") setPhase("wizard");
+              else {
+                await deleteSave().catch(() => {});
+                setSave(null);
+              }
+            },
           }}
         />
       )}

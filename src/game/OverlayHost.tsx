@@ -56,7 +56,9 @@ export default function OverlayHost({
     if (type === "none") return;
     const host = ref.current!;
     const scope = () =>
-      [...host.querySelectorAll<HTMLElement>('.modal-overlay [role="dialog"]')]
+      [...host.querySelectorAll<HTMLElement>(
+          '.modal-overlay [role="dialog"], .ac-dialog-backdrop [role="alertdialog"]',
+        )]
         .filter((e) => e.getClientRects().length)
         .at(-1) ?? host;
     const buttons = (root: HTMLElement) =>

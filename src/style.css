@@ -1530,19 +1530,6 @@ footer b {
   border: 0;
   color: #9db38b;
 }
-.modal-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 25px;
-}
-.modal-actions button {
-  padding: 11px 15px;
-  font-size: 12px;
-}
-.modal-actions .primary-button {
-  width: auto;
-  margin-left: auto;
-}
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -2123,13 +2110,6 @@ footer b {
   .modal li {
     font-size: 12px;
   }
-  .modal-actions {
-    flex-wrap: wrap;
-  }
-  .modal-actions button {
-    font-size: 11px;
-    padding: 9px 11px;
-  }
   .toast {
     bottom: 15px;
     padding: 13px;
@@ -2463,13 +2443,6 @@ footer b {
   }
   .summary-grid {
     grid-template-columns: 1fr;
-  }
-  .modal-actions {
-    flex-direction: column;
-  }
-  .modal-actions .primary-button {
-    width: 100%;
-    margin-left: 0;
   }
 }
 /* 건물 칸 목록과 칸 개발 */

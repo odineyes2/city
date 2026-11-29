@@ -25,6 +25,7 @@ import "./world.css";
 import "./glass.css";
 import { Flag, House, Map as MapIcon, Users } from "lucide-react";
 import GuideDialogue from "./guide/GuideDialogue";
+import MessageDialog from "../MessageDialog";
 const CityView = lazy(() => import("./city/CityView"));
 const BuildingView = lazy(() => import("./building/BuildingView"));
 export interface WorldProps {
@@ -304,15 +305,12 @@ export default function GameShell({
           </details>
         )}
         {active && (game.ended || game.pendingSuccession) && (
-          <div className="world-decision">
-            <h2>
-              {game.pendingSuccession
-                ? "지도자 계승 결정 대기"
-                : "공동체 여정 종료"}
-            </h2>
-            <p>시간이 중단되었습니다. 운영실에서 다음 결정을 확인하세요.</p>
-            <button onClick={() => go("management")}>관리에서 확인</button>
-          </div>
+          <MessageDialog
+            icon={game.pendingSuccession ? "crown" : "flag"}
+            title={game.pendingSuccession ? "지도자 계승 결정 대기" : "공동체 여정 종료"}
+            message="시간이 중단되었습니다. 운영실에서 다음 결정을 확인하세요."
+            confirm={{ label: "관리에서 확인", onClick: () => go("management") }}
+          />
         )}
       </OverlayHost>
     </div>
