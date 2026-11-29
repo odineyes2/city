@@ -6,6 +6,7 @@ import StartRoot from "../src/start/StartRoot";
 import NewGameWizard from "../src/start/NewGameWizard";
 import type { GameState } from "../src/model";
 import { LEADER_NAMES } from "../src/origins";
+import { newGame, serialize } from "../src/engine";
 
 afterEach(() => {
   cleanup();
@@ -15,19 +16,71 @@ const json = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
 describe("시작 화면", () => {
-  it("지도자 이름칸 옆 랜덤 이름 버튼은 고른 성별에 맞는 이름을 채운다", () => {
+  it("지도자 주사위 버튼은 이름·성별·외모·역할·출신을 한꺼번에 무작위로 정한다", () => {
     render(<NewGameWizard onCancel={() => {}} onStart={async () => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "다음 →" }));
-    fireEvent.click(screen.getByRole("button", { name: "남성" }));
     const input = screen.getByPlaceholderText("지도자 이름") as HTMLInputElement;
-    fireEvent.click(screen.getByRole("button", { name: /랜덤 이름/ }));
-    const first = input.value;
-    expect(LEADER_NAMES.male).toContain(first);
-    fireEvent.click(screen.getByRole("button", { name: /랜덤 이름/ }));
-    expect(input.value).not.toBe(first);
-    fireEvent.click(screen.getByRole("button", { name: "여성" }));
-    fireEvent.click(screen.getByRole("button", { name: /랜덤 이름/ }));
-    expect(LEADER_NAMES.female).toContain(input.value);
+    const pressed = () =>
+      screen
+        .getAllByRole("button")
+        .filter((b) => b.getAttribute("aria-pressed") === "true")
+        .map((b) => b.textContent)
+        .join("|");
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "지도자 무작위로 정하기" }));
+      const gender = screen.getByRole("button", { name: "남성" }).getAttribute("aria-pressed") === "true" ? "male" : "female";
+      expect(LEADER_NAMES[gender]).toContain(input.value);
+      seen.add(pressed());
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it("저장이 있을 때 새 게임·지우기는 게임 전용 안내 창으로 묻는다", async () => {
+    const calls: string[] = [];
+    const raw = serialize(newGame());
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push(`${init?.method ?? "GET"} ${url}`);
+        if (url === "/api/auth/me") return json({ user: { id: 7, username: "haneul" } });
+        if (url === "/api/save") return json(init?.method === "DELETE" ? {} : { save: raw });
+        return json({}, 404);
+      }),
+    );
+    const confirm = vi.fn(() => true);
+    vi.stubGlobal("confirm", confirm);
+    render(<StartRoot />);
+    fireEvent.click(await screen.findByRole("button", { name: "새 게임" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.textContent).toContain("새 게임을 시작할까요?");
+    expect(dialog.textContent).toMatch(/의 공동체 · .* · 10명/);
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "저장 기록 지우기" }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "저장 기록 지우기" }));
+    fireEvent.click(screen.getByRole("button", { name: "지우기" }));
+    await waitFor(() => expect(calls).toContain("DELETE /api/save"));
+    await waitFor(() => expect(screen.queryByText("이어하기")).toBeNull());
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("안내 창에서 새로 시작을 누르면 마법사로 간다", async () => {
+    const raw = serialize(newGame());
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url === "/api/auth/me") return json({ user: { id: 7, username: "haneul" } });
+        if (url === "/api/save") return json({ save: raw });
+        return json({}, 404);
+      }),
+    );
+    render(<StartRoot />);
+    fireEvent.click(await screen.findByRole("button", { name: "새 게임" }));
+    fireEvent.click(screen.getByRole("button", { name: "새로 시작" }));
+    await screen.findByText("맵 선택");
   });
 
   it("로그인 전에는 로그인 화면, 로그인하면 시작 화면(새 게임)을 보여 준다", async () => {

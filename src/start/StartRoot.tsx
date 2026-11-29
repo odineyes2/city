@@ -19,6 +19,7 @@ import {
 import { decodeSave } from "../save";
 import { formatClock } from "../daytime";
 import NewGameWizard from "./NewGameWizard";
+import ConfirmDialog from "../ConfirmDialog";
 import "./start.css";
 
 const App = lazy(() => import("../App"));
@@ -56,6 +57,8 @@ export default function StartRoot() {
   const [user, setUser] = useState<CityUser | null>(null);
   const [save, setSave] = useState<SaveSummary | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
+  /** 열려 있는 안내 창: 새 게임(덮어쓰기)·저장 기록 지우기 */
+  const [ask, setAsk] = useState<"new" | "delete" | null>(null);
   const [error, setError] = useState("");
   // 유리벽 무대(시작 화면 내내 켜져 있고, 게임에 들어갈 때 걷힌다)와 게임 UI 등장 단계
   const [glass, setGlass] = useState(true);
@@ -177,8 +180,8 @@ export default function StartRoot() {
         <button
           className={save ? "start-secondary" : "start-primary"}
           onClick={() => {
-            if (save && !window.confirm("새 게임을 시작하면 지금 저장된 공동체 기록을 덮어씁니다. 계속할까요?")) return;
-            setPhase("wizard");
+            if (save) setAsk("new");
+            else setPhase("wizard");
           }}
         >
           새 게임
@@ -186,11 +189,7 @@ export default function StartRoot() {
         {save && (
           <button
             className="start-link danger"
-            onClick={async () => {
-              if (!window.confirm("저장된 공동체 기록을 지울까요? 되돌릴 수 없습니다.")) return;
-              await deleteSave().catch(() => {});
-              setSave(null);
-            }}
+            onClick={() => setAsk("delete")}
           >
             저장 기록 지우기
           </button>
@@ -208,6 +207,40 @@ export default function StartRoot() {
         </button>
         {error && <p className="start-error">{error}</p>}
       </div>
+      {ask && save && (
+        <ConfirmDialog
+          icon={ask === "new" ? "restart" : "trash"}
+          tone={ask === "new" ? "normal" : "danger"}
+          title={ask === "new" ? "새 게임을 시작할까요?" : "저장 기록을 지울까요?"}
+          message={
+            ask === "new" ? (
+              <>
+                지금 저장된 공동체 기록을 덮어씁니다.
+                <br />
+                덮어쓴 기록은 되돌릴 수 없습니다.
+              </>
+            ) : (
+              <>
+                공동체 기록이 서버에서 사라집니다.
+                <br />
+                되돌릴 수 없습니다.
+              </>
+            )
+          }
+          detail={`${save.leader}의 공동체 · ${formatClock(save.hour)} · ${save.people}명`}
+          confirmLabel={ask === "new" ? "새로 시작" : "지우기"}
+          onCancel={() => setAsk(null)}
+          onConfirm={async () => {
+            const what = ask;
+            setAsk(null);
+            if (what === "new") setPhase("wizard");
+            else {
+              await deleteSave().catch(() => {});
+              setSave(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
   }

@@ -1,0 +1,124 @@
+/* 안내 메시지 창(브라우저 confirm 대신 쓰는 게임 전용 창): 가운데 위 아이콘, 아래는 취소·확인 반반 */
+.ac-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #050806b8;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: ac-dialog-fade 0.16s ease-out;
+}
+.ac-dialog {
+  --tone: #cfb27b;
+  --tone-ink: #19140a;
+  width: min(340px, 100%);
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
+  background:
+    radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--tone) 16%, transparent), transparent 62%),
+    linear-gradient(180deg, #1c2520, #131a16);
+  box-shadow:
+    0 24px 70px #000c,
+    inset 0 1px 0 #ffffff0d;
+  color: #dfe5da;
+  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  text-align: center;
+  animation: ac-dialog-pop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.ac-dialog.danger {
+  --tone: #e0795c;
+  --tone-ink: #1d0d08;
+}
+.ac-dialog-icon {
+  width: 60px;
+  height: 60px;
+  margin: 28px auto 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--tone) 22%, transparent);
+}
+.ac-dialog-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.ac-dialog h2 {
+  margin: 0 22px 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #f0eadb;
+  letter-spacing: -0.2px;
+}
+.ac-dialog p {
+  margin: 0 24px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #aebbab;
+  word-break: keep-all;
+}
+.ac-dialog-detail {
+  margin: 14px 22px 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #0d1210;
+  border: 1px solid #2a352e;
+  font-size: 12.5px;
+  color: #d5cfb8;
+}
+.ac-dialog-actions {
+  display: flex;
+  margin-top: 24px;
+  border-top: 1px solid #2c3830;
+}
+.ac-dialog-actions button {
+  flex: 1 1 50%;
+  min-height: 56px;
+  border: 0;
+  font: 700 15px "Noto Sans KR", "Malgun Gothic", sans-serif;
+  cursor: pointer;
+  transition: filter 0.12s, background 0.12s;
+}
+.ac-dialog-cancel {
+  background: transparent;
+  color: #b9c6b4;
+  border-right: 1px solid #2c3830 !important;
+}
+.ac-dialog-cancel:hover {
+  background: #ffffff08;
+}
+.ac-dialog-confirm {
+  background: var(--tone);
+  color: var(--tone-ink);
+}
+.ac-dialog-confirm:hover {
+  filter: brightness(1.08);
+}
+.ac-dialog-actions button:focus-visible {
+  outline: 2px solid #f0eadb;
+  outline-offset: -4px;
+}
+@keyframes ac-dialog-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ac-dialog-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-dialog-backdrop,
+  .ac-dialog {
+    animation: none;
+  }
+}

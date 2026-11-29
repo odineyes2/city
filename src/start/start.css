@@ -717,14 +717,24 @@
 }
 .wizard-random-name {
   flex: none;
-  padding: 0 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: #141b17;
   color: #dfe5da;
   font-size: 13px;
   cursor: pointer;
-  white-space: nowrap;
+}
+.wizard-random-name svg {
+  width: 22px;
+  height: 22px;
+}
+.wizard-random-name:active svg {
+  transform: rotate(90deg);
+  transition: transform 0.15s;
 }
 .wizard-random-name:hover {
   border-color: var(--gold);

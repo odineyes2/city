@@ -85,6 +85,16 @@ export default function NewGameWizard({
     setGender(g);
     setLook((l) => ({ ...l, style: HAIR_STYLES[g].includes(l.style as never) ? l.style : HAIR_STYLES[g][0] }));
   };
+  /** 지도자를 한꺼번에 무작위로: 성별·이름·머리 모양·피부·머리색·역할·출신 배경 */
+  const randomizeLeader = () => {
+    const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+    const g = pick(["female", "male"] as const);
+    setGender(g);
+    setName(randomLeaderName(g, [name.trim(), ...followers.map((f) => f.name)]));
+    setLook({ skin: Math.floor(Math.random() * SKINS.length), hair: Math.floor(Math.random() * HAIRS.length), style: pick(HAIR_STYLES[g]) });
+    setRole(pick(ROLES));
+    setBackground(pick(Object.keys(BACKGROUNDS) as BackgroundId[]));
+  };
   const reroll = (i: number) =>
     setFollowers((list) =>
       list.map((f, k) => (k === i ? rollFollower([leaderName, ...list.filter((_, j) => j !== i).map((x) => x.name)]) : f)),
@@ -162,10 +172,18 @@ export default function NewGameWizard({
                   <button
                     type="button"
                     className="wizard-random-name"
-                    title="성별에 맞는 이름을 무작위로 짓습니다"
-                    onClick={() => setName(randomLeaderName(gender, [name.trim(), ...followers.map((f) => f.name)]))}
+                    aria-label="지도자 무작위로 정하기"
+                    title="이름·성별·외모·역할·출신 배경을 한꺼번에 무작위로 정합니다"
+                    onClick={randomizeLeader}
                   >
-                    🎲 랜덤 이름
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
+                      <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+                      <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
+                      <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
+                      <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+                      <circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
+                      <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
+                    </svg>
                   </button>
                 </div>
               </div>
