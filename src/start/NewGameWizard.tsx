@@ -7,6 +7,7 @@ import {
   DEFAULT_MAP,
   HAIR_STYLES,
   MAPS,
+  randomLeaderName,
   rollFollower,
   TRAITS,
   type FollowerDraft,
@@ -148,10 +149,26 @@ export default function NewGameWizard({
               </small>
             </div>
             <div className="wizard-form">
-              <label className="wizard-field">
-                이름
-                <input value={name} maxLength={12} placeholder="지도자 이름" onChange={(e) => setName(e.target.value)} />
-              </label>
+              <div className="wizard-field">
+                <label htmlFor="leader-name">이름</label>
+                <div className="wizard-name-row">
+                  <input
+                    id="leader-name"
+                    value={name}
+                    maxLength={12}
+                    placeholder="지도자 이름"
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="wizard-random-name"
+                    title="성별에 맞는 이름을 무작위로 짓습니다"
+                    onClick={() => setName(randomLeaderName(gender, [name.trim(), ...followers.map((f) => f.name)]))}
+                  >
+                    🎲 랜덤 이름
+                  </button>
+                </div>
+              </div>
               <div className="wizard-field">
                 성별
                 <div className="wizard-chips">

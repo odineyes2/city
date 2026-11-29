@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import StartRoot from "../src/start/StartRoot";
 import NewGameWizard from "../src/start/NewGameWizard";
 import type { GameState } from "../src/model";
+import { LEADER_NAMES } from "../src/origins";
 
 afterEach(() => {
   cleanup();
@@ -14,6 +15,21 @@ const json = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
 describe("시작 화면", () => {
+  it("지도자 이름칸 옆 랜덤 이름 버튼은 고른 성별에 맞는 이름을 채운다", () => {
+    render(<NewGameWizard onCancel={() => {}} onStart={async () => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "다음 →" }));
+    fireEvent.click(screen.getByRole("button", { name: "남성" }));
+    const input = screen.getByPlaceholderText("지도자 이름") as HTMLInputElement;
+    fireEvent.click(screen.getByRole("button", { name: /랜덤 이름/ }));
+    const first = input.value;
+    expect(LEADER_NAMES.male).toContain(first);
+    fireEvent.click(screen.getByRole("button", { name: /랜덤 이름/ }));
+    expect(input.value).not.toBe(first);
+    fireEvent.click(screen.getByRole("button", { name: "여성" }));
+    fireEvent.click(screen.getByRole("button", { name: /랜덤 이름/ }));
+    expect(LEADER_NAMES.female).toContain(input.value);
+  });
+
   it("로그인 전에는 로그인 화면, 로그인하면 시작 화면(새 게임)을 보여 준다", async () => {
     const calls: string[] = [];
     vi.stubGlobal(

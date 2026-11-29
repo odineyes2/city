@@ -706,3 +706,27 @@
     animation: none;
   }
 }
+/* 지도자 이름칸 옆 랜덤 이름 버튼 */
+.wizard-name-row {
+  display: flex;
+  gap: 6px;
+}
+.wizard-name-row input {
+  flex: 1;
+  min-width: 0;
+}
+.wizard-random-name {
+  flex: none;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #141b17;
+  color: #dfe5da;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wizard-random-name:hover {
+  border-color: var(--gold);
+  color: #f0e6c2;
+}

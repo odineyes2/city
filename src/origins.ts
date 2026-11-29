@@ -57,6 +57,18 @@ export const FOLLOWER_NAMES: [string, Gender][] = [
   ["여름", "female"], ["한결", "male"], ["다솜", "female"], ["우진", "male"], ["소이", "female"],
   ["강산", "male"], ["아라", "female"], ["누리", "male"], ["예린", "female"], ["준호", "male"],
 ];
+/** 지도자 이름 후보(부하·방문자 이름과 겹치지 않게 따로 둔다) */
+export const LEADER_NAMES: Record<Gender, string[]> = {
+  female: ["서하", "유나", "채원", "지안", "다인", "하은", "세아", "이나", "연우", "슬기", "단비", "초아", "마루", "온유", "라희"],
+  male: ["현우", "지훈", "도겸", "승민", "태윤", "진혁", "무진", "선우", "정원", "범석", "한빛", "이안", "규현", "동하", "석진"],
+};
+/** 무작위 지도자 이름: 고른 성별에 맞추고, 지금 이름과 쓰고 있는 이름은 피한다 */
+export function randomLeaderName(gender: Gender, avoid: string[] = [], random: () => number = Math.random) {
+  const all = LEADER_NAMES[gender],
+    pool = all.filter((n) => !avoid.includes(n));
+  const list = pool.length ? pool : all;
+  return list[Math.floor(random() * list.length)];
+}
 const ROLES: Role[] = ["farmer", "engineer", "scavenger", "guard"];
 export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
 export const HAIR_STYLES = { female: ["long", "ponytail", "bob"], male: ["short", "crop", "swept"] } as const;
