@@ -1,6 +1,6 @@
-import { memo, useMemo, useRef } from "react";
+import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { Group } from "three";
+import { AdditiveBlending, Color, Group, InstancedMesh, NormalBlending, Object3D } from "three";
 import type { CityBuildingPresentation } from "../presentation/GamePresentation";
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
 import { FLOOR_H, shapes } from "./CityShapes";
@@ -45,18 +45,22 @@ function CityBuilding({
     lights = useRef<Group>(null),
     flicker = useRef(0),
     owned = b.owned,
-    known = b.known;
+    known = b.known,
+    // 운영 중인 우리 건물만 "살아 있는" 색을 쓰고, 그 밖(멈춘 우리 건물·남의 건물·미확보)은 회색으로 바랜다.
+    live = owned && b.status === "operating";
   const tint = !known
-    ? "#505b51"
-    : owned
+    ? "#4a504b"
+    : live
       ? b.condition >= 99
-        ? "#a0a087"
-        : "#898b71"
-      : b.type === "clinic"
-        ? "#a19a81"
-        : b.type === "substation"
-          ? "#737e70"
-          : "#7c806d";
+        ? "#b2a988"
+        : "#9a9274"
+      : owned
+        ? "#7c7e75"
+        : b.type === "clinic"
+          ? "#77756c"
+          : b.type === "substation"
+            ? "#646a64"
+            : "#6b6e67";
   const windows = useMemo(() => {
     const result: BoxItem[] = [];
     const floors = storeys;
@@ -73,8 +77,12 @@ function CityBuilding({
           b.active && noise(col + floor * 9 + b.id) < b.powerSupply * 0.62
             ? "#d0b983"
             : noise(col + floor + b.id) > 0.5
-              ? "#37473e"
-              : "#4d5d51";
+              ? live
+                ? "#37473e"
+                : "#2a312d"
+              : live
+                ? "#4d5d51"
+                : "#363d38";
         result.push({
           position: [
             -w / 2 + 1.1 + col * 1.7,
@@ -96,7 +104,7 @@ function CityBuilding({
           });
       }
     return result;
-  }, [b.id, b.active, b.powerSupply, b.condition, w, h, d]);
+  }, [b.id, b.active, b.powerSupply, b.condition, live, w, h, d]);
   const litWindows = useMemo(
     () => windows.filter((i) => i.color === "#d0b983"),
     [windows],
@@ -110,9 +118,9 @@ function CityBuilding({
       Array.from({ length: storeys }, (_, i) => ({
         position: [0, 0.7 + i * FLOOR_H, 0] as [number, number, number],
         scale: [w + 0.18, 0.16, d + 0.18] as [number, number, number],
-        color: "#646b5a",
+        color: live ? "#646b5a" : "#575a55",
       })),
-    [w, h, d],
+    [w, h, d, live],
   );
   const select = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -182,8 +190,10 @@ function CityBuilding({
       <Block
         at={[0, 0.36, 0]}
         size={[w + 0.8, 0.45, d + 0.8]}
-        color="#747967"
+        color={live ? "#7a7f6b" : "#5f625c"}
       />
+      {/* 발밑 테두리: 운영 중이면 은은한 청록 빛, 멈춘 우리 건물이면 흐린 점선 */}
+      {owned && <StatusOutline w={w + 1.7} d={d + 1.7} live={live} />}
       {!open && b.condition >= 99 && (
         <Block at={[0, baseH * 0.5, 0]} size={[w, baseH, d]} color={tint} />
       )}
@@ -193,7 +203,7 @@ function CityBuilding({
           <Block
             at={[0, baseH + extra * 0.5, 0]}
             size={[w, extra, d]}
-            color="#b1af96"
+            color={live ? "#bbb699" : "#8a8a80"}
           />
           <Block
             at={[0, baseH, 0]}
@@ -336,7 +346,8 @@ function CityBuilding({
       {!open && <BoxBatch items={darkWindows} />}
       {/* 켜진 창과 빛 번짐. 전력이 모자라면 이 묶음 전체가 깜빡인다. */}
       <group ref={lights}>
-        {!open && <BoxBatch items={litWindows} emissive="#9c7540" />}
+        {/* 낮에도 켜진 창이 보이도록 조금 더 밝게 */}
+        {!open && <BoxBatch items={litWindows} emissive="#c48c48" />}
         {!open && litWindows.length > 0 && (
           <>
             <Glow
@@ -649,6 +660,75 @@ function CityBuilding({
     </group>
   );
 }
+const OUTLINE_Y = 0.63,
+  OUTLINE_W = 0.3,
+  DASH = 1.1,
+  GAP = 0.75;
+/** 건물 발밑의 사각 테두리. 운영 중: 이어진 청록 빛 띠 / 멈춤: 흐린 회색 점선 */
+function StatusOutline({ w, d, live }: { w: number; d: number; live: boolean }) {
+  const ref = useRef<InstancedMesh>(null);
+  const pieces = useMemo(() => {
+    const list: { x: number; z: number; sx: number; sz: number }[] = [];
+    const side = (length: number, along: "x" | "z", offset: number) => {
+      if (live) {
+        list.push(
+          along === "x"
+            ? { x: 0, z: offset, sx: length, sz: OUTLINE_W }
+            : { x: offset, z: 0, sx: OUTLINE_W, sz: length },
+        );
+        return;
+      }
+      const count = Math.max(2, Math.floor((length + GAP) / (DASH + GAP))),
+        step = length / count;
+      for (let i = 0; i < count; i++) {
+        const c = -length / 2 + step * (i + 0.5);
+        list.push(
+          along === "x"
+            ? { x: c, z: offset, sx: step - GAP, sz: OUTLINE_W }
+            : { x: offset, z: c, sx: OUTLINE_W, sz: step - GAP },
+        );
+      }
+    };
+    side(w + OUTLINE_W, "x", d / 2);
+    side(w + OUTLINE_W, "x", -d / 2);
+    side(d - OUTLINE_W, "z", w / 2);
+    side(d - OUTLINE_W, "z", -w / 2);
+    return list;
+  }, [w, d, live]);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const o = new Object3D();
+    pieces.forEach((p, i) => {
+      o.position.set(p.x, OUTLINE_Y, p.z);
+      o.scale.set(p.sx, 0.06, p.sz);
+      o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [pieces]);
+  const color = useMemo(() => new Color(live ? "#6fe0bd" : "#9aa29a"), [live]);
+  return (
+    <instancedMesh
+      key={pieces.length}
+      ref={ref}
+      args={[undefined, undefined, pieces.length]}
+      raycast={() => null}
+    >
+      <boxGeometry />
+      <meshBasicMaterial
+        color={color}
+        transparent
+        opacity={live ? 0.75 : 0.45}
+        blending={live ? AdditiveBlending : NormalBlending}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </instancedMesh>
+  );
+}
+
 export default memo(
   CityBuilding,
   (a, b) =>
