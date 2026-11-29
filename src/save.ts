@@ -11,7 +11,7 @@ import {
   roomQuote,
   roomSlots,
 } from "./buildings";
-import { GROWTH } from "./config";
+import { CONSTRUCTION, GROWTH } from "./config";
 import { genderFor } from "./data";
 import { BACKGROUNDS, MAPS, TRAITS } from "./origins";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
@@ -103,6 +103,9 @@ export function decodeSave(raw: string): GameState {
     if (p.home === undefined) p.home = null;
     if (p.trait === undefined) p.trait = null;
     if (p.look === undefined) p.look = null;
+    // 시공 숙련 이전의 저장: 기술자는 0.5, 그 밖은 0에서 시작
+    if (p.construction === undefined)
+      p.construction = p.role === "engineer" ? 0.5 : 0;
   });
   // 시작 화면 이전의 저장: 기본맵 1, 출신 배경 없음. 방문자 특성은 없음으로 둔다.
   if (s.mapId === undefined) s.mapId = "basic-1";
@@ -116,6 +119,8 @@ export function decodeSave(raw: string): GameState {
   if (Array.isArray(s.visitors))
     s.visitors.forEach((v) => {
       if (v && typeof v === "object" && v.trait === undefined) v.trait = null;
+      if (v && typeof v === "object" && v.construction === undefined)
+        v.construction = v.role === "engineer" ? 0.5 : 0;
     });
   const traitOk = (t: unknown) => t === null || (typeof t === "string" && t in TRAITS);
   const lookOk = (l: unknown) =>
@@ -148,6 +153,7 @@ export function decodeSave(raw: string): GameState {
           (v.gender === "female" || v.gender === "male") &&
           roles.includes(v.role) &&
           num(v.skill, 0.1, 10) &&
+          num(v.construction, 0, CONSTRUCTION.maxLevel) &&
           traitOk(v.trait) &&
           text(v.story, 500) &&
           num(v.arrived, 0, 1e9) &&
@@ -163,6 +169,7 @@ export function decodeSave(raw: string): GameState {
         roles.includes(p.role) &&
         (p.gender === "female" || p.gender === "male") &&
         num(p.skill, 0.1, 10) &&
+        num(p.construction, 0, CONSTRUCTION.maxLevel) &&
         [p.morale, p.health, p.hunger, p.thirst, p.injury].every((v) =>
           num(v, 0, 100),
         ) &&
@@ -527,6 +534,9 @@ export function decodeSave(raw: string): GameState {
           (b.project.target === null ||
             b.allowedFacilities.includes(b.project.target)) &&
           (b.project.kind === "merge" || b.project.annex === undefined) &&
+          (b.project.foreman === undefined ||
+            (b.project.kind === "expand" &&
+              integer(b.project.foreman, 0, CONSTRUCTION.maxLevel))) &&
           (b.project.kind !== "expand" || b.level < complexMaxLevel(s, b)) &&
           num(b.project.workRequired, 1, 1e5) &&
           num(b.project.paidMaterials, 0, 1e6) &&

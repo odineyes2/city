@@ -128,6 +128,23 @@ export const JOBS = {
   mergeCatchUpMs: 4 * 60_000,
   mergeCrew: 6,
 };
+// 시공 숙련: 굴착·증축의 현장 책임자 조건. 소수점 아래는 다음 단계까지의 경험이다(1.4 = 숙련 1, 다음까지 40%).
+export const CONSTRUCTION = {
+  /** 숙련 상한 */
+  maxLevel: 5,
+  /** 공사를 마칠 때 인원 각자가 얻는 경험(숙련 0 기준) */
+  gain: { room: 0.25, convert: 0.25, restore: 0.35, merge: 0.5, expand: 0.4 },
+  /** 증축·굴착은 목표 단계마다 경험이 더 붙는다 */
+  expandGainPerLevel: 0.1,
+  /** 숙련이 1 오를 때마다 경험이 이만큼 나뉜다(1 + slow×숙련) */
+  slow: 0.5,
+  /** 기술자 역할의 경험 배수 */
+  engineerBonus: 1.5,
+  /** 손재주 특성의 경험 배수 */
+  handyBonus: 1.25,
+  /** 기술자 방문자가 시공 숙련을 갖고 올 확률 */
+  visitorChance: 0.35,
+};
 // 찾아오는 방문자: 12시간마다 확률로 오고, 12시간 안에 답하지 않으면 떠난다.
 export const VISIT = {
   every: 12,

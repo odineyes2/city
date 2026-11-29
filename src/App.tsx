@@ -1,3 +1,4 @@
+import { constructionText } from "./construction";
 import GameShell from "./game/GameShell";
 import { restoreQuote } from "./buildings";
 import { formatClock } from "./daytime";
@@ -929,7 +930,7 @@ export default function App({
                         </strong>
                         <small>
                           {p.alive ? (flow.jobs[p.id] ?? p.task) : "사망"} ·
-                          숙련 {p.skill.toFixed(1)}
+                          숙련 {p.skill.toFixed(1)} · {constructionText(p)}
                         </small>
                         <div className="needs">
                           건강 {Math.round(p.health)} · 사기{" "}

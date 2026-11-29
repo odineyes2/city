@@ -1,6 +1,7 @@
 // 방문자 결정 카드: 초상화·역할·숙련·사연과 합류시키기/돌려보내기. 닫기(×)는 결정을 미루는 것이다
 // (그 사람은 계속 기다리며 지도 위를 걷고, 오른쪽 위 "합류 대기"에서 다시 열 수 있다).
 // 답하지 않은 채 머무를 시간이 지나면 자연히 돌려보낸 것으로 처리된다.
+import { constructionLevel } from "../../construction";
 import type { Command, GameState } from "../../model";
 import { ROLE_NAMES } from "../../data";
 import { TRAITS } from "../../origins";
@@ -39,7 +40,7 @@ export default function VisitorCard({
         <h3>
           {v.name}
           <small>
-            {ROLE_NAMES[v.role]} · {v.gender === "female" ? "여성" : "남성"} · 숙련 {v.skill.toFixed(1)}
+            {ROLE_NAMES[v.role]} · {v.gender === "female" ? "여성" : "남성"} · 숙련 {v.skill.toFixed(1)} · 시공 {constructionLevel(v)}
           </small>
         </h3>
         <p>{v.story}</p>

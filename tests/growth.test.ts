@@ -262,6 +262,7 @@ describe("폐허에서 메가빌딩으로", () => {
     setLevel(s, [1, 2], GROWTH.skyscraperLevel - 1);
     const before = s.factions.map((f) => f.relation);
     s.resources.materials = 400;
+    s.people[3].construction = 4; // 마천루 증축의 현장 책임자
     s = finish(run(s, { type: "expand", building: 1 }), 1);
     expect(s.buildings[1].level).toBe(GROWTH.skyscraperLevel);
     expect(growthStage(s.buildings[1].level)).toBe("마천루");

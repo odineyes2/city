@@ -1,5 +1,6 @@
 // 주민 프로필 카드 본문: 위쪽 가득 초상화 + 이름·역할·성별·숙련·사기 + 작업장·생활실 + 건강 + 할 일.
 // 건물 내부 정보 칸과 현황판 명단이 같은 카드를 쓴다(게임 상태에서 바로 그린다).
+import { constructionText } from "../../construction";
 import type { Command, GameState } from "../../model";
 import { economy } from "../../economy";
 import { BACKGROUNDS, TRAITS } from "../../origins";
@@ -63,7 +64,7 @@ export default function ResidentProfile({
       <h2>{p.name}</h2>
       <p className="resident-meta">
         {ROLE_TITLES[p.role]} · {p.gender === "female" ? "여성" : "남성"} · 숙련{" "}
-        {p.skill.toFixed(1)} · 사기 {Math.round(p.morale)}
+        {p.skill.toFixed(1)} · {constructionText(p)} · 사기 {Math.round(p.morale)}
       </p>
       {p.trait && (
         <p className={`resident-trait ${TRAITS[p.trait].good ? "good" : "bad"}`}>

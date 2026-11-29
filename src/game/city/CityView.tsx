@@ -1,3 +1,4 @@
+import { constructionLevel } from "../../construction";
 import {
   Component,
   useCallback,
@@ -452,6 +453,7 @@ export default function CityView({
                   <b>{v.name}</b>
                   <small>
                     {ROLE_NAMES[v.role]} · 숙련 {v.skill.toFixed(1)}
+                    {constructionLevel(v) > 0 && ` · 시공 ${constructionLevel(v)}`}
                   </small>
                 </span>
                 <small>{Math.max(0, v.leaves - game.hour)}시간</small>

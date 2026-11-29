@@ -26,6 +26,8 @@ export interface Project extends Partial<JobCrew> {
   paidMaterials: number;
   /** merge 전용: 본관에 흡수할 이웃 건물 id */
   annex?: number;
+  /** expand 전용: 공사 인원 중 누군가 갖춰야 하는 시공 숙련(없거나 0이면 조건 없음) */
+  foreman?: number;
 }
 export type Role = "farmer" | "engineer" | "scavenger" | "guard";
 export type Gender = "female" | "male";
@@ -63,6 +65,8 @@ export interface Visitor {
   role: Role;
   trait: TraitId | null;
   skill: number;
+  /** 시공 숙련(소수점 아래는 다음 단계까지의 경험) */
+  construction: number;
   story: string;
   arrived: number;
   leaves: number;
@@ -77,6 +81,8 @@ export interface Person {
   /** 직접 고른 외모(없으면 아이디로 정해진 외모) */
   look: ResidentLookChoice | null;
   skill: number;
+  /** 시공 숙련: 굴착·증축 현장 책임자 조건. 소수점 아래는 다음 단계까지의 경험 */
+  construction: number;
   morale: number;
   health: number;
   hunger: number;

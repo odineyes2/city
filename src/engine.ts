@@ -34,7 +34,15 @@ import {
   ACTIONS,
   WORK_NAMES,
   VISIT,
+  CONSTRUCTION,
 } from "./config";
+import {
+  addConstruction,
+  constructionLevel,
+  expandRequirement,
+  hasForeman,
+  startingConstruction,
+} from "./construction";
 import {
   adjacent,
   complexMain,
@@ -57,6 +65,7 @@ import {
 import { economy, workerEfficiency } from "./economy";
 import {
   crewFactor,
+  crewPeople,
   findJob,
   formatDuration,
   listJobs,
@@ -123,6 +132,11 @@ function makeVisitor(s: GameState): Visitor {
     gender: pick?.[1] ?? (arrivals % 2 ? "male" : "female"),
     role,
     skill: Math.round((0.9 + random(s) * 0.5) * 10) / 10,
+    // 기술자 방문자는 가끔 시공 숙련 1~2를 갖고 온다
+    construction:
+      role === "engineer" && random(s) < CONSTRUCTION.visitorChance
+        ? 1 + Math.floor(random(s) * 2)
+        : startingConstruction(role),
     story: stories[Math.floor(random(s) * stories.length)],
     trait: TRAIT_IDS[Math.floor(random(s) * TRAIT_IDS.length)],
     arrived: s.hour,
@@ -372,6 +386,12 @@ export function advance(
 
 /** 다 된 공사를 마무리한다(칸이면 시설 완공, 건물이면 복구·증축·병합 반영). */
 function finishJob(s: GameState, ref: JobRef) {
+  // 마칠 때 붙어 있던 인원은 시공 경험을 얻는다
+  for (const p of crewPeople(s, ref.job)) {
+    const up = addConstruction(p, ref.kind, ref.building.level + 1);
+    if (up !== null)
+      log(s, `${p.name} 시공 숙련 ${up} 달성. 더 깊이 파고 더 높이 올리는 공사를 이끌 수 있습니다.`, "work", true);
+  }
   if (ref.kind === "room" && ref.room !== undefined) {
     const b = ref.building,
       room = b.rooms[ref.room],
@@ -475,6 +495,8 @@ function pickCrew(
   s: GameState,
   wanted: string[] | undefined,
   max: number,
+  /** 현장 책임자에게 필요한 시공 숙련(자동 선택이면 한 명은 갖춘 사람으로 고른다) */
+  need = 0,
 ): string[] | string {
   if (wanted === undefined) {
     const busy = new Set(listJobs(s).flatMap((j) => j.job.crew ?? []));
@@ -487,7 +509,12 @@ function pickCrew(
           b.skill - a.skill ||
           a.id.localeCompare(b.id),
       );
-    return free.slice(0, Math.min(2, max)).map((p) => p.id);
+    const picked = free.slice(0, Math.min(2, max));
+    if (need > 0 && !hasForeman(picked, need)) {
+      const foreman = free.find((p) => constructionLevel(p) >= need);
+      if (foreman) picked.splice(picked.length ? picked.length - 1 : 0, 1, foreman);
+    }
+    return picked.map((p) => p.id);
   }
   if (!Array.isArray(wanted) || wanted.some((id) => typeof id !== "string"))
     return "작업 인원이 올바르지 않습니다.";
@@ -608,6 +635,7 @@ function execute(source: GameState, command: Command): Result {
         trait: v.trait,
         look: null,
         skill: v.skill,
+        construction: v.construction,
         morale: 70,
         health: 100,
         hunger: 0,
@@ -659,6 +687,9 @@ function execute(source: GameState, command: Command): Result {
     if (!ref) return fail("진행 중인 공사가 없습니다.");
     const crew = pickCrew(s, command.people, jobCrewLimit(s, ref));
     if (typeof crew === "string") return fail(crew);
+    const need = (ref.job as { foreman?: number }).foreman ?? 0;
+    if (crew.length && !hasForeman(crewPeople(s, { crew }), need))
+      return fail(`이 공사에는 시공 숙련 ${need} 이상인 현장 책임자가 인원에 있어야 합니다.`);
     claimCrew(s, crew);
     ref.job.crew = crew;
     log(
@@ -950,12 +981,20 @@ function execute(source: GameState, command: Command): Result {
         return fail(
           `최대 ${complexMaxLevel(s, main)}단계입니다.${complexMembers(s, main).length < GROWTH.maxComplex ? " 이웃 블록을 병합하면 더 높이 올릴 수 있습니다." : ""}`,
         );
-      const quote = expandQuote(s, main);
+      const quote = expandQuote(s, main),
+        need = expandRequirement(main.level + 1),
+        floor = main.id === 0 ? `지하 ${main.level}층 굴착` : `${main.level + 1}단계 증축`;
+      if (need > 0 && !living(s).some((p) => constructionLevel(p) >= need))
+        return fail(
+          `${floor}에는 시공 숙련 ${need} 이상인 현장 책임자가 필요합니다. 칸 개발·복구·증축에 참여하면 숙련이 오릅니다.`,
+        );
       if (s.resources.materials < quote.materials)
         return fail(`증축 자재 ${quote.materials} 필요`);
-      const crew = pickCrew(s, command.crew, quote.crew);
+      const crew = pickCrew(s, command.crew, quote.crew, need);
       if (typeof crew === "string") return fail(crew);
       if (!crew.length) return fail("작업 인원을 1명 이상 배정하세요.");
+      if (!hasForeman(crewPeople(s, { crew }), need))
+        return fail(`${floor}에는 시공 숙련 ${need} 이상인 주민이 인원에 있어야 합니다.`);
       s.resources.materials -= quote.materials;
       main.status = "restoring";
       main.progress = 0;
@@ -964,6 +1003,7 @@ function execute(source: GameState, command: Command): Result {
         target: null,
         workRequired: quote.work,
         paidMaterials: quote.materials,
+        ...(need > 0 ? { foreman: need } : {}),
       };
       startJob(s, main.project, crew, quote.ms, now);
       log(
@@ -1086,6 +1126,12 @@ export function jobCrewLimit(s: GameState, ref: JobRef) {
   if (ref.kind === "merge") return mergeQuote(s, b).crew;
   return restoreQuote(b).crew;
 }
+/** 공사를 시작하는 명령에 필요한 현장 책임자의 시공 숙련(증축·굴착만, 그 밖에는 0) */
+export function jobForemanNeed(s: GameState, command: Command) {
+  if (command.type !== "expand") return 0;
+  const b = s.buildings[command.building];
+  return b ? expandRequirement(complexMain(s, b).level + 1) : 0;
+}
 /** 공사를 시작하는 명령의 1명 기준 시간과 배정 한도(공사 명령이 아니면 null) */
 export function jobQuote(s: GameState, command: Command) {
   const b = "building" in command ? s.buildings[command.building] : undefined;
@@ -1143,7 +1189,8 @@ export function actionInfo(s: GameState, command: Command) {
                   (x) => "target" in command && x.id === command.target,
                 ),
               );
-      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)} · 공사 중 생산 중단`;
+      const need = jobForemanNeed(s, command);
+      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)}${need ? ` · 시공 ${need} 책임자 필요` : ""} · 공사 중 생산 중단`;
     }
   }
   return { allowed: !result.error, reason: result.error ?? "", cost };

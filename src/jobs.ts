@@ -1,6 +1,7 @@
 // 실제 시간 공사: 배정 인원·남은 시간 계산과 정산. 진행은 저장된 progress + 경과 시간으로 계산한다.
 import { JOBS } from "./config";
 import { repairFactor } from "./origins";
+import { hasForeman } from "./construction";
 import type { Building, GameState, JobCrew, Project, RoomBuild } from "./model";
 
 /** n명이 붙으면 1명보다 몇 배 빠른가 */
@@ -55,7 +56,7 @@ export function findJob(s: GameState, building: number, room?: number) {
 /** 주민이 지금 배정된 공사 */
 export const jobOf = (s: GameState, person: string) =>
   listJobs(s).find((j) => j.job.crew?.includes(person));
-export const crewPeople = (s: GameState, job: JobRef["job"]) =>
+export const crewPeople = (s: GameState, job: { crew?: string[] }) =>
   (job.crew ?? [])
     .map((id) => s.people.find((p) => p.id === id && p.alive))
     .filter((p): p is GameState["people"][number] => !!p);
@@ -63,6 +64,8 @@ export const crewPeople = (s: GameState, job: JobRef["job"]) =>
 export function jobRate(s: GameState, job: JobRef["job"], crew = crewPeople(s, job)) {
   if (!s.clock.speed || s.ended || s.pendingSuccession || !job.durationMs) return 0;
   if (!crew.length) return 0;
+  // 현장 책임자(필요한 시공 숙련을 갖춘 주민)가 빠지면 멈춘다
+  if (!hasForeman(crew, (job as { foreman?: number }).foreman ?? 0)) return 0;
   const skill =
     crew.reduce((n, p) => n + repairFactor(p, s.background), 0) / crew.length;
   return (crewFactor(crew.length) * skill) / job.durationMs;

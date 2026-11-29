@@ -1,3 +1,4 @@
+import { startingConstruction } from "./construction";
 import type { BackgroundId, Facility, GameState, Gender, Resource, ResidentLookChoice, Role } from "./model";
 import { DEFAULT_MAP, type FollowerDraft, type MapId } from "./origins";
 /** 처음 주민 10명의 성별(p0–p9 순서). 바꾸려면 이 목록만 고친다. */
@@ -148,6 +149,7 @@ export function createCampaign(options: {
       gender: l.gender,
       role: l.role,
       skill: 1.2,
+      construction: startingConstruction(l.role, l.background === "engineer"),
       trait: null,
       look: { ...l.look },
     },
@@ -158,6 +160,7 @@ export function createCampaign(options: {
       gender: f.gender,
       role: f.role,
       skill: f.skill,
+      construction: startingConstruction(f.role),
       trait: f.trait,
       look: { ...f.look },
     })),
@@ -247,6 +250,7 @@ export function newGame(
       trait: null,
       look: null,
       skill: 1 + (i % 3) * 0.2,
+      construction: startingConstruction(roles[i]),
       morale: 78,
       health: 100,
       hunger: 0,

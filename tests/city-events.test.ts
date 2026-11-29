@@ -73,6 +73,7 @@ describe("지도 순간 사건", () => {
       fillRooms(s.buildings[id]);
     }
     s.resources.materials = 400;
+    s.people[3].construction = 4; // 마천루 증축의 현장 책임자
     s = run(s, { type: "expand", building: 1 });
     const prev = s,
       n = finishWork(prev);

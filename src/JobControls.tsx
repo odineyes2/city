@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { Command, GameState } from "./model";
-import { actionInfo, jobCrewLimit, jobQuote, living } from "./engine";
+import { actionInfo, jobCrewLimit, jobForemanNeed, jobQuote, living } from "./engine";
+import { constructionLevel, hasForeman } from "./construction";
 import { workerEfficiency } from "./economy";
 import { ROLE_NAMES } from "./data";
 import {
@@ -36,19 +37,23 @@ const JOB_NAMES = {
   merge: "연결동 공사",
 };
 
-/** 놀고 있는(다른 공사에 없는) 건강한 주민을 기술자부터 고른다 */
-function suggestCrew(game: GameState, limit: number) {
+/** 놀고 있는(다른 공사에 없는) 건강한 주민을 기술자부터 고른다. 책임자가 필요하면 한 명은 갖춘 사람으로. */
+function suggestCrew(game: GameState, limit: number, need = 0) {
   const busy = new Set(listJobs(game).flatMap((j) => j.job.crew ?? []));
-  return living(game)
+  const free = living(game)
     .filter((p) => !busy.has(p.id) && workerEfficiency(p) > 0)
     .sort(
       (a, b) =>
         Number(!!a.assignment) - Number(!!b.assignment) ||
         Number(b.role === "engineer") - Number(a.role === "engineer") ||
         b.skill - a.skill,
-    )
-    .slice(0, Math.min(2, limit))
-    .map((p) => p.id);
+    );
+  const picked = free.slice(0, Math.min(2, limit));
+  if (need > 0 && !hasForeman(picked, need)) {
+    const foreman = free.find((p) => constructionLevel(p) >= need);
+    if (foreman) picked.splice(picked.length ? picked.length - 1 : 0, 1, foreman);
+  }
+  return picked.map((p) => p.id);
 }
 
 export function CrewPicker({
@@ -58,6 +63,7 @@ export function CrewPicker({
   limit,
   ms,
   self,
+  need = 0,
 }: {
   game: GameState;
   selected: string[];
@@ -65,12 +71,23 @@ export function CrewPicker({
   limit: number;
   /** 1명 기준 시간 */
   ms: number;
+  /** 현장 책임자에게 필요한 시공 숙련(0이면 조건 없음) */
+  need?: number;
   /** 지금 고치는 공사(그 공사 인원은 '다른 공사'로 표시하지 않는다) */
   self?: { building: number; room?: number };
 }) {
-  const n = selected.length;
+  const n = selected.length,
+    foremanOk = hasForeman(
+      living(game).filter((p) => selected.includes(p.id)),
+      need,
+    );
   return (
     <div className="crew-picker">
+      {need > 0 && (
+        <div className={`crew-foreman ${foremanOk ? "" : "negative"}`}>
+          현장 책임자: 시공 숙련 {need} 이상 1명 {foremanOk ? "✓" : "필요"}
+        </div>
+      )}
       <div className="crew-picker-head">
         <span>
           작업 인원 <b>{n}</b>/{limit}명
@@ -113,6 +130,11 @@ export function CrewPicker({
                 <small>
                   {ROLE_NAMES[p.role]}
                   {" · "}
+                  <span className={need > 0 && constructionLevel(p) >= need ? "crew-foreman-ok" : ""}>
+                    시공 {constructionLevel(p)}
+                    {need > 0 && constructionLevel(p) >= need ? " 책임자" : ""}
+                  </span>
+                  {" · "}
                   {elsewhere
                     ? `다른 공사 중(${other.building.name}) → 옮김`
                     : hurt
@@ -148,6 +170,7 @@ export function JobButton({
   compact?: boolean;
 }) {
   const quote = jobQuote(game, command),
+    need = jobForemanNeed(game, command),
     [crew, setCrew] = useState<string[] | null>(null);
   if (!quote) return null;
   const preview = actionInfo(game, command);
@@ -158,7 +181,7 @@ export function JobButton({
           className={primary ? "primary-button" : "secondary-button"}
           title={preview.reason || preview.cost}
           disabled={!preview.allowed && !preview.reason.includes("인원")}
-          onClick={() => setCrew(suggestCrew(game, quote.crew))}
+          onClick={() => setCrew(suggestCrew(game, quote.crew, need))}
         >
           {children}
         </button>
@@ -180,6 +203,7 @@ export function JobButton({
         onChange={setCrew}
         limit={quote.crew}
         ms={quote.ms}
+        need={need}
       />
       <div className="job-start-actions">
         <button
@@ -226,6 +250,8 @@ export function JobProgress({
     left = remainingMs(game, ref, now),
     crew = crewPeople(game, ref.job),
     limit = jobCrewLimit(game, ref),
+    need = (ref.job as { foreman?: number }).foreman ?? 0,
+    noForeman = crew.length > 0 && !hasForeman(crew, need),
     paused = !game.clock.speed,
     name =
       ref.building.id === 0 && ref.kind === "expand" ? "굴착" : JOB_NAMES[ref.kind],
@@ -235,10 +261,12 @@ export function JobProgress({
       <div className="job-progress-head">
         <span>{name}</span>
         <b>{Math.floor(progress)}%</b>
-        <strong className={crew.length && !paused ? "" : "warning"}>
+        <strong className={crew.length && !paused && !noForeman ? "" : "warning"}>
           {!crew.length
             ? "인원 없음 · 멈춤"
-            : paused
+            : noForeman
+              ? `시공 ${need} 책임자 없음 · 멈춤`
+              : paused
               ? "일시정지"
               : `남은 시간 ${formatDuration(left)}`}
         </strong>
@@ -272,6 +300,7 @@ export function JobProgress({
             limit={limit}
             ms={ref.job.durationMs ?? 0}
             self={{ building, room }}
+            need={need}
           />
           <div className="job-start-actions">
             <button
