@@ -1,0 +1,257 @@
+/* 칸 개척·재개발 큰 창: ① 시설 그림 카드 → ② 인원 */
+.fp-backdrop {
+  z-index: 120;
+  padding: 16px;
+}
+.fp {
+  display: flex;
+  flex-direction: column;
+  width: min(980px, 100%);
+  max-height: calc(100dvh - 32px);
+  background: #15241e;
+  border: 1px solid #82916b88;
+  border-radius: 10px;
+  box-shadow: 0 20px 60px #000a;
+  color: #e3e6cf;
+  overflow: hidden;
+}
+.fp-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #69785c55;
+}
+.fp-kicker {
+  font: 10px monospace;
+  letter-spacing: 2px;
+  color: #8da483;
+}
+.fp-head h2 {
+  margin: 2px 0 0;
+  font-size: 20px;
+}
+.fp-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: #7f8f78;
+}
+.fp-steps li {
+  padding: 5px 10px;
+  border: 1px solid #4b5d42;
+  border-radius: 999px;
+}
+.fp-steps li.on {
+  border-color: #b5bd83;
+  color: #e3e6cf;
+}
+.fp-steps button {
+  all: unset;
+  cursor: pointer;
+}
+.fp-steps button:disabled {
+  cursor: default;
+}
+.fp-steps li.done {
+  color: #b5bd83;
+}
+.fp-close {
+  display: flex;
+  padding: 6px;
+  background: none;
+  border: 0;
+  color: #c5c9b0;
+}
+.fp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+.fp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  text-align: left;
+  background: #1c2e26;
+  border: 1px solid #4b5d42;
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+}
+.fp-card:hover:not(:disabled) {
+  border-color: #8fae7d;
+}
+.fp-card.on {
+  border-color: #d0cb96;
+  box-shadow: 0 0 0 2px #d0cb9655;
+  background: #233a2f;
+}
+.fp-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.fp-art {
+  position: relative;
+  aspect-ratio: 300 / 136;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #101c17;
+}
+.fp-art img,
+.fp-art-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fp-live {
+  position: absolute;
+  inset: 0;
+}
+.fp-live canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.fp-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  background: #0d1611dd;
+  border-radius: 4px;
+  color: #d8d3b3;
+}
+.fp-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.fp-meta b {
+  font-size: 14px;
+}
+.fp-meta span {
+  font-size: 11px;
+  color: #a9b49c;
+  white-space: nowrap;
+}
+.fp-meta span.good {
+  color: #b9d48f;
+}
+.fp-meta span.bad {
+  color: #d99a7c;
+}
+.fp-desc {
+  font-size: 11px;
+  color: #a9b49c;
+}
+.fp-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid #69785c55;
+}
+.fp-foot p {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+  color: #c5c9b0;
+}
+.fp-foot p.negative {
+  color: #e0a080;
+}
+.fp-actions {
+  display: flex;
+  gap: 8px;
+}
+.fp-actions button {
+  width: auto;
+  white-space: nowrap;
+}
+.fp-crew {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+.fp-chosen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fp-chosen > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fp-chosen small {
+  font-size: 12px;
+  color: #a9b49c;
+}
+@media (max-width: 760px) {
+  .fp-backdrop {
+    padding: 8px;
+  }
+  .fp {
+    max-height: calc(100dvh - 16px);
+  }
+  .fp-head {
+    flex-wrap: wrap;
+    padding: 12px 14px 10px;
+    gap: 8px;
+  }
+  .fp-steps {
+    order: 3;
+    width: 100%;
+    margin: 0;
+  }
+  .fp-close {
+    margin-left: auto;
+  }
+  .fp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .fp-card {
+    padding: 6px;
+  }
+  .fp-meta {
+    flex-direction: column;
+    gap: 0;
+  }
+  .fp-meta b {
+    font-size: 13px;
+  }
+  .fp-crew {
+    grid-template-columns: 1fr;
+    padding: 12px 14px;
+  }
+  .fp-chosen {
+    flex-direction: row;
+    align-items: center;
+  }
+  .fp-chosen .fp-art {
+    width: 140px;
+    flex: none;
+  }
+  .fp-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 14px 12px;
+  }
+  .fp-actions button {
+    flex: 1;
+  }
+}

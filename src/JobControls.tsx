@@ -38,7 +38,7 @@ const JOB_NAMES = {
 };
 
 /** 놀고 있는(다른 공사에 없는) 건강한 주민을 기술자부터 고른다. 책임자가 필요하면 한 명은 갖춘 사람으로. */
-function suggestCrew(game: GameState, limit: number, need = 0) {
+export function suggestCrew(game: GameState, limit: number, need = 0) {
   const busy = new Set(listJobs(game).flatMap((j) => j.job.crew ?? []));
   const free = living(game)
     .filter((p) => !busy.has(p.id) && workerEfficiency(p) > 0)

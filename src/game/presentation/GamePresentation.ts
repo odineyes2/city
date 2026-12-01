@@ -186,7 +186,7 @@ const kindForArea: Record<WorkArea, RoomKind> = {
   repair: "repair",
   guard: "security",
 };
-const kindForFacility: Record<Facility, RoomKind> = {
+export const kindForFacility: Record<Facility, RoomKind> = {
   farm: "hydro",
   pump: "pump",
   generator: "generator",
@@ -560,7 +560,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         : 0;
     } else if (r) {
       output = home
-        ? "무너진 암석이 막고 있습니다 · 인원을 배정해 치우고 시설을 지으세요"
+        ? "무너진 암석이 막고 있습니다 · 개척하면 잔해를 치우고 시설을 짓습니다"
         : "잔해 더미가 막고 있습니다 · 인원을 배정해 치우고 시설을 지으세요";
     } else if (room.kind === "locked") {
       output = home

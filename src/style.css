@@ -2490,15 +2490,9 @@ footer b {
   cursor: pointer;
   padding: 0;
 }
-.room-picker {
+/* 빈 칸의 개척 버튼: 누르면 큰 창에서 시설 그림을 고른다 */
+.room-develop {
   margin-top: 8px;
-}
-.room-picker select {
-  width: 100%;
-  font-size: 12px;
-}
-.room-picker .action-help {
-  margin-top: 6px;
 }
 .interior-inspector .room-row {
   margin-top: 10px;

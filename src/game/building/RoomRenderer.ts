@@ -439,6 +439,42 @@ export class RoomRenderer {
         });
     } else if (this.layout.kind === "repair") {
       g.circle(169, 68, 15).fill({ color: 0xe3c886, alpha: a * 0.2 });
+    } else if (this.layout.kind === "hydro") {
+      // 관에서 떨어지는 물방울과 재배등의 은은한 깜빡임
+      for (let i = 0; i < 6; i++) {
+        const x = 78 + i * 38,
+          y = 42 + ((this.phase * 22 + i * 11) % 28);
+        g.circle(x, y, 1.6).fill({ color: 0xa9dccf, alpha: 0.75 });
+      }
+      g.rect(54, 41, 232, 30).fill({ color: 0xd8e6a8, alpha: 0.03 + a * 0.04 });
+    } else if (this.layout.kind === "workshop") {
+      // 연마기(192,73)에서 튀는 불꽃
+      for (let i = 0; i < 6; i++) {
+        const t = (this.phase * 2.4 + i / 6) % 1,
+          ang = -2.6 + i * 0.35;
+        g.circle(196 + Math.cos(ang) * t * 26, 74 + Math.sin(ang) * t * 22 + t * t * 18, 1.4).fill({
+          color: 0xf2cf7a,
+          alpha: 1 - t,
+        });
+      }
+      g.circle(196, 74, 6).fill({ color: 0xf2cf7a, alpha: a * 0.35 });
+    } else if (this.layout.kind === "housing") {
+      // 컵에서 오르는 김과 따뜻한 등불
+      for (let i = 0; i < 3; i++) {
+        const t = (this.phase * 0.6 + i / 3) % 1;
+        g.circle(270 + Math.sin(t * 6 + i) * 3, 56 - t * 22, 2 + t * 2).fill({
+          color: 0xe6e2cf,
+          alpha: 0.35 * (1 - t),
+        });
+      }
+      g.circle(150, 60, 34).fill({ color: 0xf0d79a, alpha: 0.04 + a * 0.03 });
+    } else if (this.layout.kind === "security") {
+      // 감시 화면의 주사선과 깜빡이는 경보등
+      for (let i = 0; i < 2; i++) {
+        const y = 63 + ((this.phase * 14 + i * 9) % 20);
+        g.rect(89 + i * 52, y, 36, 2).fill({ color: 0xc8e6c0, alpha: 0.5 });
+      }
+      g.circle(61, 37, 3).fill({ color: 0xe0705a, alpha: Math.sin(this.phase * 5) > 0 ? 0.9 : 0.15 });
     }
   }
 }

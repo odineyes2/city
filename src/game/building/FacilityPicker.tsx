@@ -1,0 +1,376 @@
+// 칸 개척·재개발: 큰 창에서 ① 지을 시설을 그림으로 고르고 ② 공사 인원을 정해 착수한다.
+// 시설 그림은 건물 단면과 같은 RoomRenderer로 그린다. 정지 그림 6장을 한 번 찍어 두고,
+// 고른 카드 하나만 실제로 움직이는 캔버스를 얹는다(휴대폰 부담을 줄이려고).
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Application, Container, Rectangle } from "pixi.js";
+import { ChevronLeft, X } from "lucide-react";
+import type { Building, Command, Facility, GameState } from "../../model";
+import { FACILITIES } from "../../data";
+import { roomQuote } from "../../buildings";
+import { actionInfo, jobQuote } from "../../engine";
+import { formatDuration } from "../../jobs";
+import { CrewPicker, suggestCrew } from "../../JobControls";
+import { kindForFacility } from "../presentation/GamePresentation";
+import type { RoomPresentation } from "../presentation/GamePresentation";
+import { RoomRenderer } from "./RoomRenderer";
+import "./facility-picker.css";
+
+type Act = (command: Command) => void;
+const ORDER = Object.keys(FACILITIES) as Facility[];
+const W = 300,
+  H = 136;
+
+function previewRoom(f: Facility) {
+  const kind = kindForFacility[f],
+    data: RoomPresentation = {
+      id: `preview:${f}`,
+      kind,
+      label: "",
+      active: true,
+      workers: ["preview"],
+      output: "",
+      warning: "",
+      progress: null,
+      powerSupply: 1,
+      activity: 1,
+      restored: true,
+      slot: null,
+    };
+  return new RoomRenderer(
+    {
+      id: data.id,
+      floor: 0,
+      kind,
+      label: "",
+      x: 0,
+      y: 0,
+      width: W,
+      height: H,
+      work: { x: 150, y: 112 },
+    },
+    data,
+    () => {},
+  );
+}
+
+/** 시설 그림 6장(정지)과 고른 시설을 움직이는 작은 Pixi 화면 하나 */
+function useFacilityArt(selected: Facility | null) {
+  const [images, setImages] = useState<Partial<Record<Facility, string>>>({}),
+    app = useRef<Application | null>(null),
+    live = useRef<{ stage: Container; room: RoomRenderer | null }>({
+      stage: new Container(),
+      room: null,
+    }),
+    [ready, setReady] = useState(false),
+    [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const a = new Application();
+    void a
+      .init({
+        width: W,
+        height: H,
+        preference: "webgl",
+        background: 0x15241e,
+        antialias: true,
+        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        autoDensity: true,
+      })
+      .then(async () => {
+        if (cancelled) {
+          a.destroy(true, { children: true });
+          return;
+        }
+        app.current = a;
+        const shots: Partial<Record<Facility, string>> = {};
+        for (const f of ORDER) {
+          const r = previewRoom(f);
+          a.stage.addChild(r.container);
+          try {
+            shots[f] = await a.renderer.extract.base64({
+              target: r.container,
+              frame: new Rectangle(0, 0, W, H),
+              resolution: 1.5,
+            });
+          } catch {
+            // 그림을 못 찍어도 이름·수치로 고를 수 있다
+          }
+          a.stage.removeChild(r.container);
+          r.container.destroy({ children: true });
+          if (cancelled) return;
+        }
+        setImages(shots);
+        a.stage.addChild(live.current.stage);
+        a.ticker.add((t) => live.current.room?.tick(Math.min(0.08, t.deltaMS / 1000), false));
+        setCanvas(a.canvas);
+        setReady(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (app.current) {
+        app.current.destroy(true, { children: true });
+        app.current = null;
+      }
+    };
+  }, []);
+  // 고른 시설이 바뀌면 움직이는 화면의 방을 바꾼다
+  useEffect(() => {
+    if (!ready) return;
+    const l = live.current;
+    if (l.room) {
+      l.stage.removeChild(l.room.container);
+      l.room.container.destroy({ children: true });
+      l.room = null;
+    }
+    if (selected) {
+      l.room = previewRoom(selected);
+      l.stage.addChild(l.room.container);
+    }
+  }, [selected, ready]);
+  return { images, canvas };
+}
+
+/** 고른 카드 안에 움직이는 캔버스를 붙인다 */
+function LiveSlot({ canvas }: { canvas: HTMLCanvasElement | null }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (canvas && ref.current) ref.current.appendChild(canvas);
+  }, [canvas]);
+  return <div className="fp-live" ref={ref} aria-hidden />;
+}
+
+export default function FacilityPicker({
+  game,
+  act,
+  building: b,
+  index,
+  label,
+  onClose,
+}: {
+  game: GameState;
+  act: Act;
+  building: Building;
+  index: number;
+  label: string;
+  onClose: () => void;
+}) {
+  const room = b.rooms[index],
+    rebuild = !!room?.facility,
+    [selected, setSelected] = useState<Facility | null>(null),
+    [crew, setCrew] = useState<string[] | null>(null),
+    { images, canvas } = useFacilityArt(selected),
+    anchor = useRef<HTMLSpanElement>(null),
+    [host, setHost] = useState<HTMLElement | null>(null),
+    close = useRef(onClose);
+  close.current = onClose;
+  // 오버레이(모달) 바탕에 붙인다. 오버레이가 없으면(운영실 등) 문서 맨 위에.
+  useEffect(() => {
+    setHost(anchor.current?.closest<HTMLElement>(".overlay-host") ?? document.body);
+  }, []);
+  // Esc: 인원 단계면 시설 고르기로, 아니면 닫기. 오버레이보다 먼저 받아 건물 창이 같이 닫히지 않게 한다.
+  const step = useRef(crew);
+  step.current = crew;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (step.current) setCrew(null);
+      else close.current();
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, []);
+  if (!room) return null;
+  const command = (f: Facility, people?: string[]): Command =>
+    ({
+      type: "room",
+      building: b.id,
+      room: index,
+      facility: f,
+      ...(people ? { crew: people } : {}),
+    }) as Command;
+  const choose = (f: Facility) => {
+    if (selected === f) next();
+    else setSelected(f);
+  };
+  const next = () => {
+    if (!selected) return;
+    const q = jobQuote(game, command(selected));
+    if (q) setCrew(suggestCrew(game, q.crew, 0));
+  };
+  const selectedInfo = selected ? actionInfo(game, command(selected)) : null,
+    quote = selected ? jobQuote(game, command(selected)) : null,
+    full = selected && crew ? command(selected, crew) : null,
+    fullInfo = full ? actionInfo(game, full) : null;
+
+  const body = (
+    <div
+      className="modal-overlay fp-backdrop"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <section
+        className="fp"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="fp-title"
+      >
+        <header className="fp-head">
+          <div>
+            <span className="fp-kicker">
+              {b.name} · {label}
+            </span>
+            <h2 id="fp-title">{rebuild ? "재개발" : "개척"}</h2>
+          </div>
+          <ol className="fp-steps" aria-label="단계">
+            <li className={crew ? "done" : "on"}>
+              <button disabled={!crew} onClick={() => setCrew(null)}>
+                ① 시설 고르기
+              </button>
+            </li>
+            <li className={crew ? "on" : ""}>② 인원 정하기</li>
+          </ol>
+          <button className="fp-close" aria-label="닫기" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </header>
+
+        {!crew ? (
+          <>
+            <div className="fp-grid" role="listbox" aria-label="지을 시설">
+              {ORDER.map((f) => {
+                const info = FACILITIES[f],
+                  blocked = !b.allowedFacilities.includes(f),
+                  current = room.facility === f,
+                  disabled = blocked || current,
+                  fit = b.suitability[f],
+                  q = roomQuote(b, index, f),
+                  on = selected === f;
+                return (
+                  <button
+                    key={f}
+                    role="option"
+                    aria-selected={on}
+                    className={`fp-card ${on ? "on" : ""}`}
+                    disabled={disabled}
+                    onClick={() => choose(f)}
+                  >
+                    <div className="fp-art">
+                      {images[f] ? <img src={images[f]} alt="" /> : <div className="fp-art-empty" />}
+                      {on && <LiveSlot canvas={canvas} />}
+                      {disabled && (
+                        <span className="fp-badge">
+                          {current ? "현재 시설" : "이 건물엔 설치 불가"}
+                        </span>
+                      )}
+                    </div>
+                    <div className="fp-meta">
+                      <b>{info.name}</b>
+                      {!blocked && (
+                        <span className={fit > 1 ? "good" : fit < 1 ? "bad" : ""}>
+                          적합 ×{fit.toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+                    <small className="fp-desc">
+                      {info.resource
+                        ? `숙련 1 주민 1명 ${(info.amount * fit).toFixed(2)}/h · `
+                        : ""}
+                      자재 {q.materials}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+            <footer className="fp-foot">
+              <p className={selectedInfo && !selectedInfo.allowed && !selectedInfo.reason.includes("인원") ? "negative" : ""}>
+                {selected
+                  ? `${FACILITIES[selected].description} · ${
+                      selectedInfo?.allowed || selectedInfo?.reason.includes("인원")
+                        ? selectedInfo?.cost
+                        : selectedInfo?.reason
+                    }`
+                  : "지을 시설을 고르세요. 고른 카드를 한 번 더 누르면 바로 다음 단계로 넘어갑니다."}
+              </p>
+              <div className="fp-actions">
+                <button className="secondary-button" onClick={onClose}>
+                  취소
+                </button>
+                <button
+                  className="primary-button"
+                  disabled={
+                    !selected ||
+                    !quote ||
+                    game.ended ||
+                    game.pendingSuccession ||
+                    (!!selectedInfo && !selectedInfo.allowed && !selectedInfo.reason.includes("인원"))
+                  }
+                  onClick={next}
+                >
+                  다음 · 인원 정하기
+                </button>
+              </div>
+            </footer>
+          </>
+        ) : (
+          selected &&
+          quote && (
+            <>
+              <div className="fp-crew">
+                <div className="fp-chosen">
+                  <div className="fp-art small">
+                    {images[selected] && <img src={images[selected]} alt="" />}
+                    <LiveSlot canvas={canvas} />
+                  </div>
+                  <div>
+                    <b>{FACILITIES[selected].name}</b>
+                    <small>{FACILITIES[selected].description}</small>
+                    <small>
+                      1명 {formatDuration(quote.ms)} · 자재 {roomQuote(b, index, selected).materials}
+                    </small>
+                  </div>
+                </div>
+                <CrewPicker
+                  game={game}
+                  selected={crew}
+                  onChange={setCrew}
+                  limit={quote.crew}
+                  ms={quote.ms}
+                />
+              </div>
+              <footer className="fp-foot">
+                <p className={fullInfo?.allowed ? "" : "negative"}>
+                  {fullInfo?.allowed ? fullInfo.cost : fullInfo?.reason}
+                </p>
+                <div className="fp-actions">
+                  <button className="secondary-button" onClick={() => setCrew(null)}>
+                    <ChevronLeft size={14} /> 시설 다시 고르기
+                  </button>
+                  <button
+                    className="primary-button"
+                    disabled={!fullInfo?.allowed}
+                    onClick={() => {
+                      if (!full) return;
+                      act(full);
+                      onClose();
+                    }}
+                  >
+                    착수
+                  </button>
+                </div>
+              </footer>
+            </>
+          )
+        )}
+      </section>
+    </div>
+  );
+  return (
+    <>
+      <span ref={anchor} hidden />
+      {host && createPortal(body, host)}
+    </>
+  );
+}

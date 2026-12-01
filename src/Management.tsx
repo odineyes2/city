@@ -1,6 +1,8 @@
 // 기존 화면에 붙이는 우선순위·원장·건물 정보. 표시값은 엔진의 동일 예측을 사용한다.
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { ReactNode } from "react";
+// 시설 그림(Pixi)을 쓰므로 열 때만 불러온다
+const FacilityPicker = lazy(() => import("./game/building/FacilityPicker"));
 import type {
   Building,
   Command,
@@ -318,7 +320,6 @@ export function RoomControls({
           worker={
             flows.find((f) => f.building === m.id && f.room === index)?.worker
           }
-          defaultOpen={!collapsed}
         />
       ))}
     </div>
@@ -331,7 +332,6 @@ export function RoomRow({
   index,
   label,
   worker,
-  defaultOpen = true,
 }: {
   game: GameState;
   act: Act;
@@ -339,16 +339,10 @@ export function RoomRow({
   index: number;
   label: string;
   worker?: string | null;
-  /** 빈 칸의 개발 고르기를 처음부터 펼쳐 둘지 */
-  defaultOpen?: boolean;
 }) {
   const room = b.rooms[index],
-    [target, setTarget] = useState<Facility>(
-      b.allowedFacilities.find((f) => f !== room.facility) ??
-        b.allowedFacilities[0],
-    ),
-    [open, setOpen] = useState(defaultOpen && !room.facility && !room.build);
-  const quote = roomQuote(b, index, target);
+    // 개척·재개발 큰 창(① 시설 그림 고르기 → ② 인원)
+    [picking, setPicking] = useState(false);
   return (
     <div className={`room-row ${room.facility ? "built" : "empty"}`}>
       <div className="room-row-head">
@@ -364,63 +358,39 @@ export function RoomRow({
                 }`
               : "개척 가능 공간"}
         </span>
-        {!room.build && (
+        {!room.build && room.facility && (
           <button
             className="link-button"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
+            disabled={game.ended || game.pendingSuccession}
+            onClick={() => setPicking(true)}
           >
-            {open ? "접기 ▴" : room.facility ? "재개발 ▾" : "개발 ▾"}
+            재개발
           </button>
         )}
       </div>
       {room.build && (
         <JobProgress game={game} act={act} building={b.id} room={index} />
       )}
-      {!room.build && open && (
-        <div className="room-picker">
-          <select
-            aria-label={`${label} 시설`}
-            value={target}
-            disabled={game.ended || game.pendingSuccession}
-            onChange={(e) => setTarget(e.target.value as Facility)}
-          >
-            {Object.entries(FACILITIES).map(([key, f]) => (
-              <option
-                key={key}
-                value={key}
-                disabled={
-                  !b.allowedFacilities.includes(key as Facility) ||
-                  key === room.facility
-                }
-              >
-                {f.name}{" "}
-                {b.allowedFacilities.includes(key as Facility)
-                  ? `· 적합 ×${b.suitability[key as Facility].toFixed(2)}`
-                  : "· 설치 불가"}
-              </option>
-            ))}
-          </select>
-          <p className="action-help">
-            {FACILITIES[target].description}
-            {FACILITIES[target].resource &&
-              ` · 숙련 1 주민 1명 ${(FACILITIES[target].amount * quote.fit).toFixed(2)}/h`}
-          </p>
-          <JobButton
-            key={target}
+      {!room.build && !room.facility && (
+        <button
+          className="primary-button room-develop"
+          disabled={game.ended || game.pendingSuccession}
+          onClick={() => setPicking(true)}
+        >
+          개척
+        </button>
+      )}
+      {picking && !room.build && (
+        <Suspense fallback={null}>
+          <FacilityPicker
             game={game}
             act={act}
-            primary={!room.facility}
-            command={{
-              type: "room",
-              building: b.id,
-              room: index,
-              facility: target,
-            }}
-          >
-            {room.facility ? "재개발 · 인원 정하기" : "잔해 치우고 개발 · 인원 정하기"}
-          </JobButton>
-        </div>
+            building={b}
+            index={index}
+            label={label}
+            onClose={() => setPicking(false)}
+          />
+        </Suspense>
       )}
     </div>
   );
