@@ -4,7 +4,7 @@ import { diffEvents } from "../src/game/city/cityEvents";
 import { fillRooms } from "../src/buildings";
 import { GROWTH } from "../src/config";
 import type { Command, GameState } from "../src/model";
-import { finishWork, operate } from "./rooms-helpers";
+import { finishWork, operate, withPump } from "./rooms-helpers";
 
 const run = (s: GameState, c: Command) => {
   const r = dispatch(s, c);
@@ -55,7 +55,7 @@ describe("지도 순간 사건", () => {
     s = finish(s, 1);
     // 공사는 실제 시간으로 끝난다: 완공 전후를 비교한다
     expect(diffEvents(before, s)).toContainEqual({ kind: "complete", building: 1, label: "복구 완료" });
-    s = run(s, { type: "room", building: 1, room: 0, facility: "farm" });
+    s = run(withPump(s), { type: "room", building: 1, room: 0, facility: "farm" });
     before = s;
     const n = finishWork(before);
     expect(
@@ -104,7 +104,7 @@ describe("공사 진행 표시", () => {
     const idle = run(s, { type: "crew", building: 1, people: [] });
     expect(presentGame(idle).city[1].crew).toBe(false);
     // 칸 공사: 두 칸을 걸면 첫 칸의 진행률을 보인다(두 칸은 동시에 진행)
-    s = operate(s, 1, [null, null]);
+    s = withPump(operate(s, 1, [null, null]));
     s = run(s, { type: "room", building: 1, room: 0, facility: "farm" });
     s = run(s, { type: "room", building: 1, room: 1, facility: "pump" });
     s = finishWork(s, 20_000);

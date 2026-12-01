@@ -28,6 +28,12 @@ export function operate(
   syncFacility(b);
   return s;
 }
+/** 수경 농장의 선행 조건: 쉘터 마지막 칸에 완공된 정수 시설을 둔다(농장 공사 자체를 보는 테스트용). */
+export function withPump(s: GameState) {
+  const shelter = s.buildings[0];
+  shelter.rooms[shelter.rooms.length - 1] = { facility: "pump", build: null };
+  return s;
+}
 /** 실제 칸 개발 명령으로 빈 칸(또는 지정한 칸)을 짓고 완공될 때까지 시간을 보낸다. */
 export function develop(
   s: GameState,

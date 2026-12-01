@@ -3,7 +3,7 @@ import { newGame, tickWork } from "../src/engine";
 import { expandQuote, restoreQuote, roomQuote } from "../src/buildings";
 import { crewFactor, findJob, remainingMs } from "../src/jobs";
 import { JOBS } from "../src/config";
-import { operate, run } from "./rooms-helpers";
+import { operate, run, withPump } from "./rooms-helpers";
 
 describe("실제 시간 공사", () => {
   it("가장 빠른 공사도 최대 인원으로 30초 이상, 인원이 늘수록 빨라진다", () => {
@@ -31,7 +31,7 @@ describe("실제 시간 공사", () => {
     expect(late.crew).toBeGreaterThan(mid.crew);
   });
   it("공사는 게임 배속이 아니라 실제 시간으로 끝나고, 일시정지 중에는 멈춘다", () => {
-    let s = operate(newGame(), 1, [null, null]);
+    let s = withPump(operate(newGame(), 1, [null, null]));
     s.clock.speed = 1;
     const t0 = 1_000_000;
     s = run(s, { type: "room", building: 1, room: 0, facility: "farm", crew: ["p1"], at: t0 });

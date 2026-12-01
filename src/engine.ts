@@ -947,6 +947,8 @@ function execute(source: GameState, command: Command): Result {
       if (room.build) return fail("이미 공사 중인 칸입니다.");
       if (room.facility === command.facility)
         return fail("이미 같은 시설입니다.");
+      const locked = facilityPrerequisite(s, b.id, index, command.facility);
+      if (locked) return fail(locked);
       const quote = roomQuote(b, index, command.facility);
       if (s.resources.materials < quote.materials)
         return fail(`칸 개발 자재 ${quote.materials} 필요`);
@@ -1133,6 +1135,29 @@ export function jobForemanNeed(s: GameState, command: Command) {
   return b ? expandRequirement(complexMain(s, b).level + 1) : 0;
 }
 /** 공사를 시작하는 명령의 1명 기준 시간과 배정 한도(공사 명령이 아니면 null) */
+/**
+ * 시설 선행 조건. 지을 수 없으면 이유, 지을 수 있으면 null.
+ * 수경 농장은 물을 대야 하므로 우리 건물 어딘가에 완공된 정수 시설이 1개 있어야 한다
+ * (지금 이 칸을 바꾸는 경우 이 칸의 정수 시설은 세지 않는다).
+ */
+export function facilityPrerequisite(
+  s: GameState,
+  building: number,
+  room: number,
+  facility: Facility,
+): string | null {
+  if (facility !== "farm") return null;
+  const hasPump = s.buildings.some(
+    (b) =>
+      b.owner === "player" &&
+      b.status === "operating" &&
+      b.rooms.some(
+        (r, i) =>
+          r.facility === "pump" && !r.build && !(b.id === building && i === room),
+      ),
+  );
+  return hasPump ? null : "정수 시설을 먼저 1개 지어야 수경 농장을 지을 수 있습니다.";
+}
 export function jobQuote(s: GameState, command: Command) {
   const b = "building" in command ? s.buildings[command.building] : undefined;
   if (!b) return null;

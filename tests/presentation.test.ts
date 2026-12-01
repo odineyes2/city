@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { newGame, dispatch, advance } from "../src/engine";
 import { presentGame } from "../src/game/presentation/GamePresentation";
 import { createBuildingLayout } from "../src/game/building/BuildingLayout";
-import { develop, finishWork } from "./rooms-helpers";
+import { develop, finishWork, withPump } from "./rooms-helpers";
 const freeze = (value: object) => {
   Object.freeze(value);
   Object.values(value).forEach((v) => {
@@ -47,7 +47,7 @@ describe("시각화 투영", () => {
       0, 1,
     ]);
     expect(fresh.rooms.some((r) => r.kind === "locked")).toBe(true);
-    s = develop(s, 1, "farm");
+    s = develop(withPump(s), 1, "farm");
     const built = presentGame(s, 1).interior;
     expect(built.rooms.filter((r) => r.kind === "hydro")).toHaveLength(2);
     expect(built.layoutKey).not.toBe(fresh.layoutKey);

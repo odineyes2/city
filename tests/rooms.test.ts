@@ -11,7 +11,7 @@ import {
 } from "../src/engine";
 import { decodeSave } from "../src/save";
 import { ECONOMY, ROOMS } from "../src/config";
-import { develop, finishWork, operate, run } from "./rooms-helpers";
+import { develop, finishWork, operate, run, withPump } from "./rooms-helpers";
 
 describe("건물 칸", () => {
   it("확보한 건물은 시설 지정 없이 복구하고, 끝나면 빈 칸 2개만 생긴다", () => {
@@ -32,7 +32,7 @@ describe("건물 칸", () => {
   });
 
   it("칸마다 시설을 정하고 인원을 배정해 동시에 짓는다", () => {
-    let s = operate(newGame(), 1, [null, null]);
+    let s = withPump(operate(newGame(), 1, [null, null]));
     s = run(s, { type: "room", building: 1, room: 0, facility: "farm" });
     s = run(s, { type: "room", building: 1, room: 1, facility: "workshop" });
     expect(economy(s).builders).toHaveLength(4);
@@ -52,7 +52,7 @@ describe("건물 칸", () => {
   });
 
   it("짓지 못하는 경우는 이유와 함께 거절하고 상태를 그대로 둔다", () => {
-    const s = operate(newGame(), 3, [null, null]); // 공동 주택: 발전 불가
+    const s = withPump(operate(newGame(), 3, [null, null])); // 공동 주택: 발전 불가
     const fail = (room: number, facility: "generator" | "farm") =>
       dispatch(s, { type: "room", building: 3, room, facility }).error;
     expect(fail(0, "generator")).toBe("이 건물에 둘 수 없는 시설입니다.");
@@ -66,12 +66,33 @@ describe("건물 칸", () => {
     ).toMatch(/복구를 마친/);
   });
 
+  it("수경 농장은 완공된 정수 시설이 있어야 짓는다(바꾸는 칸 자신은 세지 않음)", () => {
+    const s = operate(newGame(), 5, [null, "pump"]); // 골목 정비소: 모든 시설 가능
+    const farm = (room: number) =>
+      dispatch(s, { type: "room", building: 5, room, facility: "farm" }).error;
+    expect(farm(0)).toBeUndefined();
+    expect(farm(1)).toMatch(/정수 시설을 먼저/);
+    s.buildings[5].rooms[1].build = { target: "workshop", progress: 0, workRequired: 50, paidMaterials: 8 };
+    expect(farm(0)).toMatch(/정수 시설을 먼저/);
+  });
+
+  it("수경 농장은 완공된 정수 시설이 있어야 짓는다(바꾸는 칸 자신은 세지 않음)", () => {
+    const s = operate(newGame(), 5, [null, "pump"]); // 골목 정비소: 모든 시설 가능
+    const farm = (room: number) =>
+      dispatch(s, { type: "room", building: 5, room, facility: "farm" }).error;
+    expect(farm(0)).toBeUndefined();
+    expect(farm(1)).toMatch(/정수 시설을 먼저/);
+    s.buildings[5].rooms[1].build = { target: "workshop", progress: 0, workRequired: 50, paidMaterials: 8 };
+    expect(farm(0)).toMatch(/정수 시설을 먼저/);
+  });
+
   it("쉘터도 지상 출입층의 빈 칸 2개에서 시작해 칸을 개발한다", () => {
     const s = newGame();
     expect(s.buildings[0].rooms).toEqual([
       { facility: null, build: null },
       { facility: null, build: null },
     ]);
+    withPump(s);
     const r = dispatch(s, { type: "room", building: 0, room: 0, facility: "farm" });
     expect(r.error).toBeUndefined();
     expect(r.state.buildings[0].rooms[0].build?.target).toBe("farm");

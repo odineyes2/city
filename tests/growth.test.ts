@@ -19,7 +19,7 @@ import {
 } from "../src/buildings";
 import { presentGame } from "../src/game/presentation/GamePresentation";
 import { fillRooms } from "../src/buildings";
-import { develop, finishWork, operate } from "./rooms-helpers";
+import { develop, finishWork, operate, withPump } from "./rooms-helpers";
 import { ECONOMY, GROWTH } from "../src/config";
 
 function run(s: GameState, command: Command) {
@@ -97,7 +97,7 @@ describe("건물 증축", () => {
     expect(capacity(s)).toBe(base + 2 * (base - ECONOMY.housing));
     s = own(s, [1]);
     setLevel(s, [1], 3);
-    s = develop(s, 1, "farm");
+    s = develop(withPump(s), 1, "farm");
     s.people.forEach((p) => (p.role = "farmer"));
     s = run(s, { type: "priority", area: "food", priority: 2 });
     expect(economy(s).facilities[1].workers).toHaveLength(6);

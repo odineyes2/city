@@ -8,7 +8,7 @@ import { ChevronLeft, X } from "lucide-react";
 import type { Building, Command, Facility, GameState } from "../../model";
 import { FACILITIES } from "../../data";
 import { roomQuote } from "../../buildings";
-import { actionInfo, jobQuote } from "../../engine";
+import { actionInfo, facilityPrerequisite, jobQuote } from "../../engine";
 import { formatDuration } from "../../jobs";
 import { CrewPicker, suggestCrew } from "../../JobControls";
 import { kindForFacility } from "../presentation/GamePresentation";
@@ -244,7 +244,8 @@ export default function FacilityPicker({
                 const info = FACILITIES[f],
                   blocked = !b.allowedFacilities.includes(f),
                   current = room.facility === f,
-                  disabled = blocked || current,
+                  prerequisite = facilityPrerequisite(game, b.id, index, f),
+                  disabled = blocked || current || !!prerequisite,
                   fit = b.suitability[f],
                   q = roomQuote(b, index, f),
                   on = selected === f;
@@ -262,7 +263,11 @@ export default function FacilityPicker({
                       {on && <LiveSlot canvas={canvas} />}
                       {disabled && (
                         <span className="fp-badge">
-                          {current ? "현재 시설" : "이 건물엔 설치 불가"}
+                          {current
+                            ? "현재 시설"
+                            : blocked
+                              ? "이 건물엔 설치 불가"
+                              : "정수 시설 먼저 필요"}
                         </span>
                       )}
                     </div>

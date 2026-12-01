@@ -53,8 +53,9 @@ describe("정착지 시뮬레이션", () => {
   it("탐색·협상·복구·이주·귀족 교섭으로 새 게임부터 남작이 된다", () => {
     let s = newGame();
     for (const [id, facility] of [
-      [1, "farm"],
+      // 수경 농장은 정수 시설이 있어야 지을 수 있다.
       [5, "pump"],
+      [1, "farm"],
       [6, "housing"],
     ] as const) {
       if (s.buildings[id].status === "unknown")
