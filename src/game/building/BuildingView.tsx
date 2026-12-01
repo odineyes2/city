@@ -16,7 +16,56 @@ import { GrowthControls, RoomControls, RoomRow } from "../../Management";
 import ResidentProfile from "./ResidentProfile";
 import FloatingPanel, { type Point } from "../FloatingPanel";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
+import { CrewDialog } from "./FacilityPicker";
+import { JobProgress } from "../../JobControls";
+import { actionInfo } from "../../engine";
+import type { Building, Command, GameState } from "../../model";
 import "./building.css";
+
+/** 쉘터 암반 칸: 굴착 버튼(누르면 바로 인원 고르기) 또는 진행 중인 굴착 */
+function DigControl({
+  game,
+  act,
+  shelter,
+}: {
+  game: GameState;
+  act: (c: Command) => void;
+  shelter: Building;
+}) {
+  const [open, setOpen] = useState(false);
+  if (shelter.status === "restoring" && shelter.project?.kind === "expand")
+    return <JobProgress game={game} act={act} building={shelter.id} />;
+  const command: Command = { type: "expand", building: shelter.id },
+    info = actionInfo(game, command),
+    // 인원 문제는 인원 고르기에서 정한다
+    blocked = !info.allowed && !info.reason.includes("인원"),
+    title = `지하 ${shelter.level}층 암반 굴착`;
+  return (
+    <div className="action-control">
+      <button
+        className="primary-button room-develop"
+        disabled={blocked || game.ended || game.pendingSuccession}
+        onClick={() => setOpen(true)}
+      >
+        굴착 · 빈 칸 +2
+      </button>
+      <small className={blocked ? "action-help negative" : "action-help"}>
+        {blocked ? info.reason : info.cost}
+      </small>
+      {open && (
+        <CrewDialog
+          game={game}
+          act={act}
+          command={command}
+          kicker={`${shelter.name} · 굴착`}
+          title={title}
+          detail="굴착이 끝나면 이 층에 빈 칸 2개가 열립니다. 공사 중에는 쉘터 칸 시설이 멈춥니다(기초 작업은 계속)."
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
 export default function BuildingView({
   presentation,
   game,
@@ -343,6 +392,9 @@ export default function BuildingView({
                 )}
                 {selectedRoom.progress !== null && (
                   <progress max={100} value={selectedRoom.progress} />
+                )}
+                {selectedRoom.kind === "locked" && b.id === 0 && raw && controls && (
+                  <DigControl game={game} act={act} shelter={raw} />
                 )}
                 {selectedRoom.slot !== null &&
                   game.buildings[b.id]?.rooms[selectedRoom.slot] && (

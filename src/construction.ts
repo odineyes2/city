@@ -17,6 +17,10 @@ export function expandRequirement(next: number) {
   return CONSTRUCTION.maxLevel;
 }
 
+/** 쉘터 암반 굴착은 시공 숙련이 있는(1 이상) 주민만 참여할 수 있다 */
+export const DIG_MIN_LEVEL = 1;
+export const canDig = (p: Builder) => constructionLevel(p) >= DIG_MIN_LEVEL;
+
 /** 인원 중 숙련 need 이상인 사람이 있는가(need 0이면 언제나 참) */
 export const hasForeman = (crew: Builder[], need: number) =>
   need <= 0 || crew.some((p) => constructionLevel(p) >= need);

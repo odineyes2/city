@@ -8,7 +8,13 @@ import { ChevronLeft, X } from "lucide-react";
 import type { Building, Command, Facility, GameState } from "../../model";
 import { FACILITIES } from "../../data";
 import { roomQuote } from "../../buildings";
-import { actionInfo, facilityPrerequisite, jobQuote } from "../../engine";
+import {
+  actionInfo,
+  facilityPrerequisite,
+  jobEligibility,
+  jobForemanNeed,
+  jobQuote,
+} from "../../engine";
 import { formatDuration } from "../../jobs";
 import { CrewPicker, suggestCrew } from "../../JobControls";
 import { kindForFacility } from "../presentation/GamePresentation";
@@ -369,6 +375,116 @@ export default function FacilityPicker({
             </>
           )
         )}
+      </section>
+    </div>
+  );
+  return (
+    <>
+      <span ref={anchor} hidden />
+      {host && createPortal(body, host)}
+    </>
+  );
+}
+
+/**
+ * 시설 고르기 없이 바로 인원을 고르는 큰 창(쉘터 암반 굴착 등).
+ * 참여 조건(굴착은 시공 숙련자만)과 현장 책임자 조건을 그대로 보여 준다.
+ */
+export function CrewDialog({
+  game,
+  act,
+  command,
+  kicker,
+  title,
+  detail,
+  onClose,
+}: {
+  game: GameState;
+  act: Act;
+  command: Command;
+  kicker: string;
+  title: string;
+  detail?: string;
+  onClose: () => void;
+}) {
+  const quote = jobQuote(game, command),
+    need = jobForemanNeed(game, command),
+    rule = jobEligibility(game, command),
+    [crew, setCrew] = useState<string[]>(() =>
+      quote ? suggestCrew(game, quote.crew, need, rule?.test) : [],
+    ),
+    anchor = useRef<HTMLSpanElement>(null),
+    [host, setHost] = useState<HTMLElement | null>(null),
+    close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    setHost(anchor.current?.closest<HTMLElement>(".overlay-host") ?? document.body);
+  }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close.current();
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, []);
+  if (!quote) return null;
+  const full = { ...command, crew } as Command,
+    info = actionInfo(game, full);
+  const body = (
+    <div
+      className="modal-overlay fp-backdrop"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <section
+        className="fp fp-narrow"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="crew-dialog-title"
+      >
+        <header className="fp-head">
+          <div>
+            <span className="fp-kicker">{kicker}</span>
+            <h2 id="crew-dialog-title">{title}</h2>
+          </div>
+          <button className="fp-close" aria-label="닫기" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </header>
+        <div className="fp-crew single">
+          {detail && <p className="fp-detail">{detail}</p>}
+          <CrewPicker
+            game={game}
+            selected={crew}
+            onChange={setCrew}
+            limit={quote.crew}
+            ms={quote.ms}
+            need={need}
+            rule={rule}
+          />
+        </div>
+        <footer className="fp-foot">
+          <p className={info.allowed ? "" : "negative"}>
+            {info.allowed ? info.cost : info.reason}
+          </p>
+          <div className="fp-actions">
+            <button className="secondary-button" onClick={onClose}>
+              취소
+            </button>
+            <button
+              className="primary-button"
+              disabled={!info.allowed}
+              onClick={() => {
+                act(full);
+                onClose();
+              }}
+            >
+              착수
+            </button>
+          </div>
+        </footer>
       </section>
     </div>
   );

@@ -2,8 +2,16 @@
 // 공사는 실제 시간으로 진행한다. 인원이 많을수록 빨라지고, 공사마다 배정 한도가 있다.
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import type { Command, GameState } from "./model";
-import { actionInfo, jobCrewLimit, jobForemanNeed, jobQuote, living } from "./engine";
+import type { Command, GameState, Person } from "./model";
+import {
+  actionInfo,
+  jobCrewLimit,
+  jobEligibility,
+  jobForemanNeed,
+  jobQuote,
+  living,
+} from "./engine";
+export type CrewRule = NonNullable<ReturnType<typeof jobEligibility>>;
 import { constructionLevel, hasForeman } from "./construction";
 import { workerEfficiency } from "./economy";
 import { ROLE_NAMES } from "./data";
@@ -38,10 +46,15 @@ const JOB_NAMES = {
 };
 
 /** 놀고 있는(다른 공사에 없는) 건강한 주민을 기술자부터 고른다. 책임자가 필요하면 한 명은 갖춘 사람으로. */
-export function suggestCrew(game: GameState, limit: number, need = 0) {
+export function suggestCrew(
+  game: GameState,
+  limit: number,
+  need = 0,
+  eligible: (p: Person) => boolean = () => true,
+) {
   const busy = new Set(listJobs(game).flatMap((j) => j.job.crew ?? []));
   const free = living(game)
-    .filter((p) => !busy.has(p.id) && workerEfficiency(p) > 0)
+    .filter((p) => !busy.has(p.id) && workerEfficiency(p) > 0 && eligible(p))
     .sort(
       (a, b) =>
         Number(!!a.assignment) - Number(!!b.assignment) ||
@@ -64,6 +77,7 @@ export function CrewPicker({
   ms,
   self,
   need = 0,
+  rule,
 }: {
   game: GameState;
   selected: string[];
@@ -75,6 +89,8 @@ export function CrewPicker({
   need?: number;
   /** 지금 고치는 공사(그 공사 인원은 '다른 공사'로 표시하지 않는다) */
   self?: { building: number; room?: number };
+  /** 참여 조건(굴착은 시공 숙련자만). 조건에 안 맞는 주민은 고를 수 없다 */
+  rule?: CrewRule | null;
 }) {
   const n = selected.length,
     foremanOk = hasForeman(
@@ -101,8 +117,12 @@ export function CrewPicker({
           </span>
         ))}
       </div>
+      {rule && <div className="crew-rule">참여 조건: {rule.label}</div>}
       <ul>
-        {living(game).map((p) => {
+        {living(game)
+          // 조건에 맞는 주민을 위로
+          .sort((a, b) => (rule ? Number(rule.test(b)) - Number(rule.test(a)) : 0))
+          .map((p) => {
           const checked = selected.includes(p.id),
             other = jobOf(game, p.id),
             elsewhere =
@@ -112,14 +132,15 @@ export function CrewPicker({
                 other.building.id === self.building &&
                 (other.room ?? null) === (self.room ?? null)
               ),
-            hurt = workerEfficiency(p) === 0;
+            hurt = workerEfficiency(p) === 0,
+            barred = !!rule && !rule.test(p);
           return (
             <li key={p.id}>
-              <label className={checked ? "on" : ""}>
+              <label className={`${checked ? "on" : ""} ${barred ? "barred" : ""}`}>
                 <input
                   type="checkbox"
                   checked={checked}
-                  disabled={!checked && n >= limit}
+                  disabled={(!checked && n >= limit) || (barred && !checked)}
                   onChange={() =>
                     onChange(
                       checked ? selected.filter((id) => id !== p.id) : [...selected, p.id],
@@ -135,7 +156,9 @@ export function CrewPicker({
                     {need > 0 && constructionLevel(p) >= need ? " 책임자" : ""}
                   </span>
                   {" · "}
-                  {elsewhere
+                  {barred
+                    ? rule!.label
+                    : elsewhere
                     ? `다른 공사 중(${other.building.name}) → 옮김`
                     : hurt
                       ? "부상 · 회복 중"
@@ -171,6 +194,7 @@ export function JobButton({
 }) {
   const quote = jobQuote(game, command),
     need = jobForemanNeed(game, command),
+    rule = jobEligibility(game, command),
     [crew, setCrew] = useState<string[] | null>(null);
   if (!quote) return null;
   const preview = actionInfo(game, command);
@@ -181,7 +205,7 @@ export function JobButton({
           className={primary ? "primary-button" : "secondary-button"}
           title={preview.reason || preview.cost}
           disabled={!preview.allowed && !preview.reason.includes("인원")}
-          onClick={() => setCrew(suggestCrew(game, quote.crew, need))}
+          onClick={() => setCrew(suggestCrew(game, quote.crew, need, rule?.test))}
         >
           {children}
         </button>
@@ -204,6 +228,7 @@ export function JobButton({
         limit={quote.crew}
         ms={quote.ms}
         need={need}
+        rule={rule}
       />
       <div className="job-start-actions">
         <button
@@ -301,6 +326,11 @@ export function JobProgress({
             ms={ref.job.durationMs ?? 0}
             self={{ building, room }}
             need={need}
+            rule={
+              ref.kind === "expand"
+                ? jobEligibility(game, { type: "expand", building: ref.building.id })
+                : null
+            }
           />
           <div className="job-start-actions">
             <button

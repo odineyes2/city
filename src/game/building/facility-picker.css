@@ -184,6 +184,17 @@
   padding: 16px 20px;
   overflow-y: auto;
 }
+.fp-narrow {
+  width: min(560px, 100%);
+}
+.fp-crew.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fp-detail {
+  margin: 0;
+  font-size: 13px;
+  color: #c5c9b0;
+}
 .fp-chosen {
   display: flex;
   flex-direction: column;

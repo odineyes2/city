@@ -75,6 +75,7 @@ describe("건물 증축", () => {
     expect(dispatch(s, { type: "expand", building: 7 }).error).toMatch(
       /최대 2단계/,
     );
+    s.people[0].construction = 1; // 암반 굴착은 시공 숙련자만
     expect(dispatch(s, { type: "expand", building: 0 }).error).toBeUndefined();
     setLevel(s, [0], 5);
     expect(s.buildings[0].rooms).toHaveLength(10);

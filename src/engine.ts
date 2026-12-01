@@ -38,7 +38,9 @@ import {
 } from "./config";
 import {
   addConstruction,
+  canDig,
   constructionLevel,
+  DIG_MIN_LEVEL,
   expandRequirement,
   hasForeman,
   startingConstruction,
@@ -497,11 +499,14 @@ function pickCrew(
   max: number,
   /** 현장 책임자에게 필요한 시공 숙련(자동 선택이면 한 명은 갖춘 사람으로 고른다) */
   need = 0,
+  /** 이 공사에 참여할 수 있는 주민(굴착은 시공 숙련자만) */
+  eligible: (p: Person) => boolean = () => true,
+  ineligible = "이 공사에 배정할 수 없는 주민이 있습니다.",
 ): string[] | string {
   if (wanted === undefined) {
     const busy = new Set(listJobs(s).flatMap((j) => j.job.crew ?? []));
     const free = living(s)
-      .filter((p) => !busy.has(p.id) && workerEfficiency(p) > 0)
+      .filter((p) => !busy.has(p.id) && workerEfficiency(p) > 0 && eligible(p))
       .sort(
         (a, b) =>
           Number(!!a.assignment) - Number(!!b.assignment) ||
@@ -522,7 +527,26 @@ function pickCrew(
   if (ids.length > max) return `이 공사에는 최대 ${max}명까지 배정할 수 있습니다.`;
   if (ids.some((id) => !s.people.some((p) => p.id === id && p.alive)))
     return "배정할 수 없는 주민이 있습니다.";
+  if (ids.some((id) => !eligible(s.people.find((p) => p.id === id)!)))
+    return ineligible;
   return ids;
+}
+/**
+ * 공사에 참여할 수 있는 주민 조건. 조건이 없으면 null.
+ * 쉘터 암반 굴착(쉘터 증축)은 시공 숙련 1 이상인 주민만 한다.
+ */
+export function jobEligibility(
+  s: GameState,
+  command: Command,
+): { test: (p: Person) => boolean; label: string; reason: string } | null {
+  if (command.type !== "expand") return null;
+  const b = s.buildings[command.building];
+  if (!b || complexMain(s, b).id !== 0) return null;
+  return {
+    test: canDig,
+    label: `시공 ${DIG_MIN_LEVEL} 이상만`,
+    reason: `암반 굴착은 시공 숙련 ${DIG_MIN_LEVEL} 이상인 주민만 할 수 있습니다. 칸 개발·복구에 참여하면 숙련이 오릅니다.`,
+  };
 }
 /** 다른 공사에 있던 주민을 빼서 이 공사로 옮긴다 */
 function claimCrew(s: GameState, ids: string[]) {
@@ -685,7 +709,11 @@ function execute(source: GameState, command: Command): Result {
   if (command.type === "crew") {
     const ref = findJob(s, command.building, command.room);
     if (!ref) return fail("진행 중인 공사가 없습니다.");
-    const crew = pickCrew(s, command.people, jobCrewLimit(s, ref));
+    const rule =
+      ref.kind === "expand"
+        ? jobEligibility(s, { type: "expand", building: ref.building.id })
+        : null;
+    const crew = pickCrew(s, command.people, jobCrewLimit(s, ref), 0, rule?.test, rule?.reason);
     if (typeof crew === "string") return fail(crew);
     const need = (ref.job as { foreman?: number }).foreman ?? 0;
     if (crew.length && !hasForeman(crewPeople(s, { crew }), need))
@@ -990,9 +1018,11 @@ function execute(source: GameState, command: Command): Result {
         return fail(
           `${floor}에는 시공 숙련 ${need} 이상인 현장 책임자가 필요합니다. 칸 개발·복구·증축에 참여하면 숙련이 오릅니다.`,
         );
+      const rule = jobEligibility(s, command);
+      if (rule && !living(s).some(rule.test)) return fail(rule.reason);
       if (s.resources.materials < quote.materials)
         return fail(`증축 자재 ${quote.materials} 필요`);
-      const crew = pickCrew(s, command.crew, quote.crew, need);
+      const crew = pickCrew(s, command.crew, quote.crew, need, rule?.test, rule?.reason);
       if (typeof crew === "string") return fail(crew);
       if (!crew.length) return fail("작업 인원을 1명 이상 배정하세요.");
       if (!hasForeman(crewPeople(s, { crew }), need))
