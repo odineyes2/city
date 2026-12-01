@@ -6,12 +6,12 @@
 .building-view {
   background: #15241e;
 }
-/* 건물은 창 너비에 맞춰 고정하고 세로로만 스크롤한다. 캔버스는 화면 크기로 붙어 있다. */
+/* 건물은 창 너비에 맞춰 세로로 스크롤한다. Ctrl+휠·확대 버튼으로 키우면 가로 스크롤도 생긴다.
+   캔버스는 화면 크기로 붙어 있다. */
 .building-canvas {
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   outline: none;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: auto;
   overscroll-behavior: contain;
 }
 .building-canvas:focus-visible {
@@ -21,6 +21,7 @@
   display: block;
   position: sticky;
   top: 0;
+  left: 0;
 }
 .building-title {
   position: absolute;
@@ -211,9 +212,6 @@
   }
   .building-view .renderer-stats {
     bottom: 12px;
-  }
-  .interior-controls button:nth-child(n + 5):nth-child(-n + 8) {
-    display: none;
   }
 }
 @media (max-width: 540px) {

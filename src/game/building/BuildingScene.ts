@@ -30,6 +30,10 @@ export class BuildingScene {
   /** 세로 스크롤 높이를 만드는 빈 상자. 캔버스는 화면 크기로 고정(sticky)하고 이 상자로 스크롤한다. */
   private spacer = document.createElement("div");
   private disposed = false;
+  /** 창 너비 맞춤 대비 확대 배율. Ctrl+휠·확대 버튼으로 바꾼다. */
+  private zoom = 1;
+  static readonly MIN_ZOOM = 1;
+  static readonly MAX_ZOOM = 4;
   private motionTicks = 0;
   private reportElapsed = 0;
   constructor(
@@ -64,11 +68,13 @@ export class BuildingScene {
       this.bound();
     });
     this.resize.observe(host);
-    // 휠·터치·스크롤 막대 모두 브라우저 기본 세로 스크롤을 쓴다. 가로 이동·확대는 없다.
+    // 휠·터치·스크롤 막대는 브라우저 기본 스크롤을 쓴다. Ctrl+휠(트랙패드 핀치 포함)은 확대·축소.
+    // 확대하면 가로로도 넘치므로 가로 스크롤도 생긴다.
     app.renderer.events.autoPreventDefault = false;
-    app.canvas.style.touchAction = "pan-y";
+    app.canvas.style.touchAction = "pan-x pan-y";
     host.appendChild(this.spacer);
     host.addEventListener("scroll", this.scroll, { passive: true });
+    host.addEventListener("wheel", this.wheel, { passive: false });
     host.addEventListener("pointerdown", this.down);
     // 끄는 동안 커서가 단면 밖으로 나가도 계속 따라가도록 창 전체에서 받는다.
     window.addEventListener("pointermove", this.move);
@@ -78,6 +84,9 @@ export class BuildingScene {
     this.fit();
     const saved = viewState?.camera;
     if (saved) {
+      this.zoom = this.clampZoom(saved.zoom ?? 1);
+      this.resizeViewport();
+      host.scrollLeft = saved.x;
       host.scrollTop = saved.y;
       this.scroll();
     }
@@ -151,21 +160,63 @@ export class BuildingScene {
         .moveTo(0, 160 + i * 90)
         .lineTo(w, 130 + i * 90)
         .stroke({ color: 0x667554, width: 22, alpha: 0.045 });
-    // 건물 너비 = 창 너비(좌우 여백 없음). 높이는 그만큼 늘고 세로로 스크롤한다.
-    const scale = w / this.model.layout.width,
+    // 배율 1이면 건물 너비 = 창 너비(좌우 여백 없음). 확대하면 가로로도 넘쳐 가로 스크롤이 생긴다.
+    const scale = (w / this.model.layout.width) * this.zoom,
+      contentW = this.model.layout.width * scale,
       content = this.padTop + this.model.layout.height * scale + this.padBottom;
     this.world.scale.set(scale);
-    this.world.x = 0;
+    // 빈 상자는 캔버스(화면 높이) 아래에 붙으므로 높이는 넘치는 만큼만, 너비는 건물 전체만큼.
     this.spacer.style.height = `${Math.max(0, content - h)}px`;
+    this.spacer.style.width = this.zoom > 1 ? `${Math.ceil(contentW)}px` : "";
   };
   private scroll = () => {
     if (this.disposed) return;
+    this.world.x = -this.host.scrollLeft;
     this.world.y = this.padTop - this.host.scrollTop;
     this.rememberCamera();
   };
-  /** 맨 위로 */
-  fit = () => {
+  private clampZoom(z: number) {
+    return Math.min(BuildingScene.MAX_ZOOM, Math.max(BuildingScene.MIN_ZOOM, z));
+  }
+  /** 화면 안의 한 점(px, py)을 고정한 채 배율을 바꾼다. */
+  private zoomAt(next: number, px: number, py: number) {
+    next = this.clampZoom(next);
+    if (Math.abs(next - this.zoom) < 1e-3) return;
+    const s1 = this.world.scale.x,
+      wx = (this.host.scrollLeft + px) / s1,
+      wy = (this.host.scrollTop + py - this.padTop) / s1;
+    this.zoom = next;
     this.resizeViewport();
+    const s2 = this.world.scale.x;
+    this.host.scrollLeft = wx * s2 - px;
+    this.host.scrollTop = wy * s2 + this.padTop - py;
+    this.scroll();
+  }
+  private wheel = (e: WheelEvent) => {
+    // 그냥 휠은 기존처럼 스크롤. Ctrl+휠(트랙패드 핀치도 Ctrl+휠로 들어온다)만 확대·축소.
+    if (!e.ctrlKey || this.disposed) return;
+    e.preventDefault();
+    const rect = this.host.getBoundingClientRect(),
+      delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    this.zoomAt(
+      this.zoom * Math.exp(-delta * 0.0025),
+      e.clientX - rect.left,
+      e.clientY - rect.top,
+    );
+  };
+  /** 확대(+1)·축소(-1) 버튼: 화면 가운데를 기준으로 한 단계 */
+  zoomBy = (direction: 1 | -1) => {
+    this.zoomAt(
+      this.zoom * (direction > 0 ? 1.4 : 1 / 1.4),
+      this.host.clientWidth / 2,
+      this.host.clientHeight / 2,
+    );
+  };
+  /** 맨 위로(배율도 창 너비 맞춤으로 되돌린다) */
+  fit = () => {
+    this.zoom = 1;
+    this.resizeViewport();
+    this.host.scrollLeft = 0;
     this.host.scrollTop = 0;
     this.scroll();
   };
@@ -210,11 +261,12 @@ export class BuildingScene {
     this.scroll();
   }
   private rememberCamera() {
-    // 세로 스크롤 위치만 기억한다(가로는 항상 0, 크기는 창 너비가 정한다).
+    // 스크롤 위치와 확대 배율을 기억한다(크기의 기준은 창 너비).
     const camera = {
-      x: 0,
+      x: this.host.scrollLeft,
       y: this.host.scrollTop,
       scale: this.world.scale.x,
+      zoom: this.zoom,
     };
     if (this.viewState) this.viewState.camera = camera;
     this.host.dataset.camera = JSON.stringify(camera);
@@ -227,11 +279,12 @@ export class BuildingScene {
     this.last = { x: e.clientX, y: e.clientY };
     this.start = { ...this.last };
   };
-  // 왼쪽 버튼으로 잡고 끌면 위아래로 스크롤한다(마우스·펜). 터치는 브라우저 기본 스크롤을 쓴다.
+  // 왼쪽 버튼으로 잡고 끌면 스크롤한다(마우스·펜, 확대했으면 가로도). 터치는 브라우저 기본 스크롤을 쓴다.
   // 6px 넘게 움직였으면 방·주민 선택으로 치지 않는다(선택 콜백이 같은 거리를 본다).
   private move = (e: PointerEvent) => {
     if (!this.dragging) return;
-    const dy = e.clientY - this.last.y;
+    const dx = e.clientX - this.last.x,
+      dy = e.clientY - this.last.y;
     this.last = { x: e.clientX, y: e.clientY };
     if (
       this.dragTouch ||
@@ -239,6 +292,7 @@ export class BuildingScene {
     )
       return;
     this.host.classList.add("dragging");
+    this.host.scrollLeft -= dx;
     this.host.scrollTop -= dy;
   };
   private up = () => {
@@ -251,6 +305,7 @@ export class BuildingScene {
     for (const actor of this.actors.values()) actor.remember();
     this.resize.disconnect();
     this.host.removeEventListener("scroll", this.scroll);
+    this.host.removeEventListener("wheel", this.wheel);
     this.spacer.remove();
     this.host.removeEventListener("pointerdown", this.down);
     window.removeEventListener("pointermove", this.move);

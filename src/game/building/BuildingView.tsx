@@ -5,6 +5,8 @@ import {
   Hammer,
   ArrowUp,
   ArrowDown,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
@@ -154,10 +156,13 @@ export default function BuildingView({
         className="building-canvas"
         ref={host}
         tabIndex={0}
-        aria-label="건물 단면 · 위아래로 스크롤"
+        aria-label="건물 단면 · 위아래로 스크롤, Ctrl+휠로 확대"
         onKeyDown={(e) => {
-          // 화살표·PageUp/Down은 브라우저 기본 스크롤. F는 맨 위로.
-          if (e.key.toLowerCase() === "f") scene.current?.fit();
+          // 화살표·PageUp/Down은 브라우저 기본 스크롤. F는 맨 위로(배율 초기화), +/-는 확대·축소.
+          const k = e.key.toLowerCase();
+          if (k === "f") scene.current?.fit();
+          else if (k === "+" || k === "=") scene.current?.zoomBy(1);
+          else if (k === "-") scene.current?.zoomBy(-1);
         }}
       />
       <header className="building-title">
@@ -182,7 +187,7 @@ export default function BuildingView({
         </div>
       )}
       <div className="interior-controls" aria-label="건물 카메라 조작">
-        <button aria-label="맨 위로" title="맨 위로" onClick={() => scene.current?.fit()}>
+        <button aria-label="맨 위로" title="맨 위로 · 원래 크기" onClick={() => scene.current?.fit()}>
           <ChevronsUp size={16} />
         </button>
         <button
@@ -198,6 +203,20 @@ export default function BuildingView({
           onClick={() => scene.current?.scrollBy(1)}
         >
           <ArrowDown size={16} />
+        </button>
+        <button
+          aria-label="확대"
+          title="확대 (Ctrl+휠)"
+          onClick={() => scene.current?.zoomBy(1)}
+        >
+          <ZoomIn size={16} />
+        </button>
+        <button
+          aria-label="축소"
+          title="축소 (Ctrl+휠)"
+          onClick={() => scene.current?.zoomBy(-1)}
+        >
+          <ZoomOut size={16} />
         </button>
         {controls && (
           <button

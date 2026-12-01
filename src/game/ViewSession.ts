@@ -8,6 +8,8 @@ export interface InteriorCameraState {
   x: number;
   y: number;
   scale: number;
+  /** 창 너비 맞춤 대비 확대 배율(1 = 맞춤) */
+  zoom?: number;
 }
 export interface InteriorSession {
   camera?: InteriorCameraState;
