@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Application } from "pixi.js";
 import {
   ChevronsUp,
@@ -15,11 +15,11 @@ import type { WorldProps } from "../GameShell";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import { BuildingScene } from "./BuildingScene";
 import RendererStats from "../hud/RendererStats";
-import { GrowthControls, RoomControls, RoomRow } from "../../Management";
+import { GrowthControls, RoomControls } from "../../Management";
 import ResidentProfile from "./ResidentProfile";
 import FloatingPanel, { type Point } from "../FloatingPanel";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
-import { CrewDialog } from "./FacilityPicker";
+import FacilityPicker, { CrewDialog } from "./FacilityPicker";
 import { JobProgress } from "../../JobControls";
 import { actionInfo } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
@@ -37,8 +37,46 @@ import {
 import type { Building, Command, GameState } from "../../model";
 import "./building.css";
 
-/** 시설 단계와 업그레이드(설계도·부품 필요, 누르면 바로 인원 고르기) */
-function UpgradeControl({
+/**
+ * 칸 정보 창의 행동 블록(시안 A+C): 위 얇은 구분선 → 작은 제목(왼쪽)·한 줄 설명(오른쪽) → 버튼 → 비용 칩.
+ * 개척·굴착·업그레이드·공사 중이 모두 이 모양을 쓴다.
+ */
+function ActionBlock({
+  label,
+  sub,
+  chips,
+  negative = false,
+  children,
+}: {
+  label: string;
+  sub?: string;
+  /** 버튼 아래 비용·조건 칩(negative면 붉은 칩: 할 수 없는 이유) */
+  chips?: string[];
+  negative?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="room-action">
+      <div className="room-action-head">
+        <b>{label}</b>
+        {sub && <span>{sub}</span>}
+      </div>
+      {children}
+      {chips && chips.length > 0 && (
+        <div className={`room-action-chips ${negative ? "negative" : ""}`}>
+          {chips.map((c) => (
+            <span key={c}>{c}</span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+/** "자재 13 선납 · 1명 4분 ~ 4명 1분 18초 · …" 같은 안내를 칩으로 */
+const toChips = (text: string) => text.split(" · ").filter(Boolean);
+
+/** 건물 칸(슬롯)의 행동: 빈 칸은 개척, 지은 칸은 업그레이드(+재개발), 공사 중이면 진행 */
+function RoomActions({
   game,
   act,
   building: b,
@@ -49,48 +87,81 @@ function UpgradeControl({
   building: Building;
   index: number;
 }) {
-  const [open, setOpen] = useState(false),
+  const [picking, setPicking] = useState(false),
+    [upgrading, setUpgrading] = useState(false),
     room = b.rooms[index],
-    level = roomLevel(room),
-    facility = room.facility!,
+    locked = game.ended || game.pendingSuccession;
+  const picker = picking && (
+    <FacilityPicker
+      game={game}
+      act={act}
+      building={b}
+      index={index}
+      label={`${index + 1}번 칸`}
+      onClose={() => setPicking(false)}
+    />
+  );
+  if (room.build) {
+    const target = FACILITIES[room.build.target].name;
+    return (
+      <ActionBlock
+        label="공사 중"
+        sub={`${target} ${room.build.level ? `${room.build.level}단계 업그레이드` : room.facility ? "재개발" : "개발"}`}
+      >
+        <JobProgress game={game} act={act} building={b.id} room={index} />
+      </ActionBlock>
+    );
+  }
+  if (!room.facility)
+    return (
+      <ActionBlock label="개척" sub={`${index + 1}번 칸 · 잔해를 치우고 시설을 짓습니다`} chips={["비용은 시설을 고를 때"]}>
+        <button className="primary-button room-develop" disabled={locked} onClick={() => setPicking(true)}>
+          개척
+        </button>
+        {picker}
+      </ActionBlock>
+    );
+  const level = roomLevel(room),
+    facility = room.facility,
     quote = upgradeQuote(b, index),
     blocked = upgradeBlocker(game, b, index),
     short = quote
       ? game.resources.materials < quote.materials
         ? `자재 ${quote.materials} 필요`
         : game.parts < quote.parts
-          ? `부품 ${quote.parts} 필요(지금 ${game.parts})`
+          ? `부품 ${quote.parts} 필요 · 보유 ${game.parts}`
           : ""
       : "",
-    gain =
-      facility === "housing"
-        ? `수용 +${LEVELS.housing}`
-        : `효율 ×${levelOutput(level + 1).toFixed(1)}`;
+    gain = facility === "housing" ? `수용 +${LEVELS.housing}` : `효율 ×${levelOutput(level + 1).toFixed(1)}`;
   return (
-    <div className="room-upgrade">
-      <div className="room-upgrade-head">
-        <span>시설 단계</span>
-        <b>
-          {level}
-          <small> / {LEVELS.max}</small>
-        </b>
-      </div>
+    <ActionBlock
+      label="시설"
+      sub={`${FACILITIES[facility].name} · ${level}/${LEVELS.max}단계`}
+      negative={!!quote && (!!blocked || !!short)}
+      chips={
+        !quote
+          ? ["최고 단계"]
+          : blocked
+            ? [blocked]
+            : short
+              ? [short]
+              : [`자재 ${quote.materials}`, `부품 ${quote.parts} · 보유 ${game.parts}`, gain]
+      }
+    >
       {quote && (
-        <>
-          <button
-            className="secondary-button"
-            disabled={!!blocked || !!short || game.ended || game.pendingSuccession}
-            onClick={() => setOpen(true)}
-          >
-            {quote.next}단계로 업그레이드 · {gain}
-          </button>
-          <small className={blocked || short ? "action-help negative" : "action-help"}>
-            {blocked ?? short ?? ""}
-            {!blocked && !short && `자재 ${quote.materials} · 부품 ${quote.parts} (보유 ${game.parts})`}
-          </small>
-        </>
+        <button
+          className="primary-button room-develop"
+          disabled={!!blocked || !!short || locked}
+          onClick={() => setUpgrading(true)}
+        >
+          {quote.next}단계 업그레이드
+        </button>
       )}
-      {open && quote && (
+      <button className="link-button room-action-link" disabled={locked} onClick={() => setPicking(true)}>
+        다른 시설로 재개발
+      </button>
+      {picker}
+      {upgrading && quote && (
         <CrewDialog
           game={game}
           act={act}
@@ -98,10 +169,10 @@ function UpgradeControl({
           kicker={`${b.name} · ${index + 1}번 칸`}
           title={`${FACILITIES[facility].name} ${quote.next}단계 업그레이드`}
           detail={`끝나면 ${gain}. 공사 중에는 이 칸이 멈춥니다. 재개발하면 1단계로 돌아갑니다.`}
-          onClose={() => setOpen(false)}
+          onClose={() => setUpgrading(false)}
         />
       )}
-    </div>
+    </ActionBlock>
   );
 }
 
@@ -197,19 +268,12 @@ function DigControl({
   shelter: Building;
 }) {
   const [open, setOpen] = useState(false);
-  // 빈 칸의 '개척' 블록(RoomRow)과 같은 모양: 점선 상자 + 머리글 + 버튼 + 안내 한 줄
-  const head = (
-    <div className="room-row-head">
-      <b>지하 {shelter.level}층</b>
-      <span>암반 · 굴착하면 빈 칸 2개</span>
-    </div>
-  );
+  const sub = `지하 ${shelter.level}층 · 빈 칸 +2`;
   if (shelter.status === "restoring" && shelter.project?.kind === "expand")
     return (
-      <div className="room-row empty">
-        {head}
+      <ActionBlock label="굴착 중" sub={sub}>
         <JobProgress game={game} act={act} building={shelter.id} />
-      </div>
+      </ActionBlock>
     );
   const command: Command = { type: "expand", building: shelter.id },
     info = actionInfo(game, command),
@@ -217,8 +281,12 @@ function DigControl({
     blocked = !info.allowed && !info.reason.includes("인원"),
     title = `지하 ${shelter.level}층 암반 굴착`;
   return (
-    <div className="room-row empty">
-      {head}
+    <ActionBlock
+      label="굴착"
+      sub={sub}
+      negative={blocked}
+      chips={blocked ? [info.reason] : [...toChips(info.cost.replace(" 선납", "")), "공사 중 생산 중단"]}
+    >
       <button
         className="primary-button room-develop"
         disabled={blocked || game.ended || game.pendingSuccession}
@@ -226,9 +294,6 @@ function DigControl({
       >
         굴착
       </button>
-      <small className={blocked ? "action-help negative room-develop-note" : "action-help room-develop-note"}>
-        {blocked ? info.reason : info.cost}
-      </small>
       {open && (
         <CrewDialog
           game={game}
@@ -240,7 +305,7 @@ function DigControl({
           onClose={() => setOpen(false)}
         />
       )}
-    </div>
+    </ActionBlock>
   );
 }
 export default function BuildingView({
@@ -610,27 +675,21 @@ export default function BuildingView({
                 {selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot]?.facility && (
                   <AdjacencyList building={raw} index={selectedRoom.slot} />
                 )}
-                {selectedRoom.slot !== null &&
-                  raw?.rooms[selectedRoom.slot]?.facility &&
-                  !raw.rooms[selectedRoom.slot].build &&
-                  controls && <UpgradeControl game={game} act={act} building={raw} index={selectedRoom.slot} />}
-                {selectedRoom.progress !== null && (
+                {selectedRoom.progress !== null && !(selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot]?.build) && (
                   <progress max={100} value={selectedRoom.progress} />
                 )}
                 {selectedRoom.kind === "locked" && b.id === 0 && raw && controls && (
                   <DigControl game={game} act={act} shelter={raw} />
                 )}
-                {selectedRoom.slot !== null &&
-                  game.buildings[b.id]?.rooms[selectedRoom.slot] && (
-                    <RoomRow
-                      key={`${b.id}:${selectedRoom.slot}:${selectedRoom.kind}`}
-                      game={game}
-                      act={act}
-                      building={game.buildings[b.id]}
-                      index={selectedRoom.slot}
-                      label={`${selectedRoom.slot + 1}번 칸`}
-                    />
-                  )}
+                {selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot] && controls && (
+                  <RoomActions
+                    key={`${b.id}:${selectedRoom.slot}`}
+                    game={game}
+                    act={act}
+                    building={raw}
+                    index={selectedRoom.slot}
+                  />
+                )}
                 <small>
                   {selectedRoom.workers
                     .map((id) => {

@@ -376,6 +376,56 @@
   color: #f2c48a;
 }
 
+/* 칸 정보 행동 블록(개척·굴착·업그레이드·공사 중): 얇은 구분선 → 제목·설명 → 버튼 → 비용 칩 */
+.room-action {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.room-action-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.room-action-head b {
+  flex: none;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #d9c98f;
+}
+.room-action-head span {
+  font-size: 11px;
+  color: #a9b49c;
+  text-align: right;
+}
+.room-action .room-develop {
+  margin-top: 0;
+}
+.room-action-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.room-action-chips span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  color: #a9b49c;
+}
+.room-action-chips.negative span {
+  background: rgba(217, 115, 79, 0.16);
+  color: #f0b39a;
+}
+.room-action-link {
+  display: block;
+  margin: 8px 0 0 auto;
+  font-size: 11px;
+}
+
 /* 칸 정보: 시설 단계·업그레이드 */
 .room-upgrade {
   margin: 8px 0;

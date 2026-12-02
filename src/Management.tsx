@@ -378,19 +378,13 @@ export function RoomRow({
         <JobProgress game={game} act={act} building={b.id} room={index} />
       )}
       {!room.build && !room.facility && (
-        <>
-          <button
-            className="primary-button room-develop"
-            disabled={game.ended || game.pendingSuccession}
-            onClick={() => setPicking(true)}
-          >
-            개척
-          </button>
-          {/* 굴착 블록과 같은 모양: 버튼 아래 안내 한 줄 */}
-          <small className="action-help room-develop-note">
-            잔해를 치우고 시설을 짓습니다 · 누르면 지을 시설을 고릅니다
-          </small>
-        </>
+        <button
+          className="primary-button room-develop"
+          disabled={game.ended || game.pendingSuccession}
+          onClick={() => setPicking(true)}
+        >
+          개척
+        </button>
       )}
       {picking && !room.build && (
         <Suspense fallback={null}>
