@@ -21,7 +21,7 @@ import FloatingPanel, { type Point } from "../FloatingPanel";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import FacilityPicker, { CrewDialog } from "./FacilityPicker";
 import { JobProgress } from "../../JobControls";
-import { actionInfo } from "../../engine";
+import { actionInfo, roomWorkBlocker } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
 import { LEVELS, levelOutput, roomLevel, upgradeBlocker, upgradeQuote } from "../../progression";
 import { FACILITIES } from "../../data";
@@ -90,7 +90,9 @@ function RoomActions({
   const [picking, setPicking] = useState(false),
     [upgrading, setUpgrading] = useState(false),
     room = b.rooms[index],
-    locked = game.ended || game.pendingSuccession;
+    // 굴착·증축·병합 공사 중이면 칸 공사를 할 수 없다(이유를 붉은 칩으로)
+    notReady = roomWorkBlocker(game, b),
+    locked = game.ended || game.pendingSuccession || !!notReady;
   const picker = picking && (
     <FacilityPicker
       game={game}
@@ -114,7 +116,12 @@ function RoomActions({
   }
   if (!room.facility)
     return (
-      <ActionBlock label="개척" sub={`${index + 1}번 칸 · 잔해를 치우고 시설을 짓습니다`} chips={["비용은 시설을 고를 때"]}>
+      <ActionBlock
+        label="개척"
+        sub={`${index + 1}번 칸 · 잔해를 치우고 시설을 짓습니다`}
+        negative={!!notReady}
+        chips={[notReady ?? "비용은 시설을 고를 때"]}
+      >
         <button className="primary-button room-develop" disabled={locked} onClick={() => setPicking(true)}>
           개척
         </button>
@@ -137,9 +144,11 @@ function RoomActions({
     <ActionBlock
       label="시설"
       sub={`${FACILITIES[facility].name} · ${level}/${LEVELS.max}단계`}
-      negative={!!quote && (!!blocked || !!short)}
+      negative={!!notReady || (!!quote && (!!blocked || !!short))}
       chips={
-        !quote
+        notReady
+          ? [notReady]
+          : !quote
           ? ["최고 단계"]
           : blocked
             ? [blocked]

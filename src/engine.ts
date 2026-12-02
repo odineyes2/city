@@ -1040,8 +1040,8 @@ function execute(source: GameState, command: Command): Result {
         room = b.rooms[index];
       if (!(command.facility in FACILITIES))
         return fail("알 수 없는 시설입니다.");
-      if (b.owner !== "player" || b.status !== "operating")
-        return fail("복구를 마친 건물의 칸만 개발할 수 있습니다.");
+      const notReady = roomWorkBlocker(s, b);
+      if (notReady) return fail(notReady);
       if (!Number.isInteger(index) || !room)
         return fail("없는 칸입니다.");
       if (!b.allowedFacilities.includes(command.facility))
@@ -1074,8 +1074,8 @@ function execute(source: GameState, command: Command): Result {
     if (command.type === "upgrade") {
       const index = command.room,
         room = b.rooms[index];
-      if (b.owner !== "player" || b.status !== "operating")
-        return fail("복구를 마친 건물의 칸만 올릴 수 있습니다.");
+      const notReady = roomWorkBlocker(s, b);
+      if (notReady) return fail(notReady);
       if (!Number.isInteger(index) || !room) return fail("없는 칸입니다.");
       const blocked = upgradeBlocker(s, b, index);
       if (blocked) return fail(blocked);
@@ -1310,6 +1310,23 @@ export function jobForemanNeed(s: GameState, command: Command) {
   return b ? expandRequirement(complexMain(s, b).level + 1) : 0;
 }
 /** 공사를 시작하는 명령의 1명 기준 시간과 배정 한도(공사 명령이 아니면 null) */
+/**
+ * 지금 이 건물의 칸을 개발·재개발·업그레이드할 수 없는 이유(할 수 있으면 null).
+ * 굴착·증축·병합 공사 중에는 단지 칸 공사를 할 수 없다(공사가 끝나면 다시 된다).
+ */
+export function roomWorkBlocker(s: GameState, b: Building): string | null {
+  if (b.owner !== "player") return "우리 건물의 칸만 개발할 수 있습니다.";
+  const main = complexMain(s, b),
+    kind = main.project?.kind ?? (b.project?.kind as string | undefined);
+  if (main.status === "restoring" || b.status === "restoring") {
+    if (kind === "expand")
+      return `${main.id === 0 ? "굴착" : "증축"} 공사 중에는 칸을 개발할 수 없습니다. 공사가 끝나면 다시 할 수 있습니다.`;
+    if (kind === "merge") return "병합 공사 중에는 칸을 개발할 수 없습니다. 공사가 끝나면 다시 할 수 있습니다.";
+    return "건물 복구가 끝나야 칸을 개발할 수 있습니다.";
+  }
+  if (b.status !== "operating") return "건물을 확보하고 복구해야 칸을 개발할 수 있습니다.";
+  return null;
+}
 /**
  * 시설 선행 조건. 지을 수 없으면 이유, 지을 수 있으면 null.
  * 수경 농장은 물을 대야 하므로 우리 건물 어딘가에 완공된 정수 시설이 1개 있어야 한다

@@ -11,7 +11,7 @@ import type {
   Priority,
   WorkArea,
 } from "./model";
-import { actionInfo, economy } from "./engine";
+import { actionInfo, economy, roomWorkBlocker } from "./engine";
 import { FACILITIES, RESOURCE_NAMES } from "./data";
 import {
   BUILDING_TYPES,
@@ -343,6 +343,8 @@ export function RoomRow({
 }) {
   const room = b.rooms[index],
     trouble = incidentAt(game, b.id, index),
+    // 굴착·증축·병합 공사 중이면 칸 공사 버튼을 막고 이유를 보인다
+    notReady = roomWorkBlocker(game, b),
     // 개척·재개발 큰 창(① 시설 그림 고르기 → ② 인원)
     [picking, setPicking] = useState(false);
   return (
@@ -367,7 +369,8 @@ export function RoomRow({
         {!room.build && room.facility && (
           <button
             className="link-button"
-            disabled={game.ended || game.pendingSuccession}
+            disabled={game.ended || game.pendingSuccession || !!notReady}
+            title={notReady ?? undefined}
             onClick={() => setPicking(true)}
           >
             재개발
@@ -378,13 +381,16 @@ export function RoomRow({
         <JobProgress game={game} act={act} building={b.id} room={index} />
       )}
       {!room.build && !room.facility && (
-        <button
-          className="primary-button room-develop"
-          disabled={game.ended || game.pendingSuccession}
-          onClick={() => setPicking(true)}
-        >
-          개척
-        </button>
+        <>
+          <button
+            className="primary-button room-develop"
+            disabled={game.ended || game.pendingSuccession || !!notReady}
+            onClick={() => setPicking(true)}
+          >
+            개척
+          </button>
+          {notReady && <small className="action-help negative room-develop-note">{notReady}</small>}
+        </>
       )}
       {picking && !room.build && (
         <Suspense fallback={null}>

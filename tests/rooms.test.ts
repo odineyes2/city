@@ -63,7 +63,14 @@ describe("건물 칸", () => {
     expect(
       dispatch(secured, { type: "room", building: 1, room: 0, facility: "farm" })
         .error,
-    ).toMatch(/복구를 마친/);
+    ).toMatch(/복구해야/);
+    // 굴착·증축 공사 중에는 그 이유를 알려 준다
+    const digging = operate(newGame(), 1, [null, null]);
+    digging.buildings[1].status = "restoring";
+    digging.buildings[1].project = { kind: "expand", target: null, workRequired: 10, paidMaterials: 0 };
+    expect(
+      dispatch(digging, { type: "room", building: 1, room: 0, facility: "workshop" }).error,
+    ).toMatch(/증축 공사 중에는 칸을 개발할 수 없습니다/);
   });
 
   it("수경 농장은 완공된 정수 시설이 있어야 짓는다(바꾸는 칸 자신은 세지 않음)", () => {
