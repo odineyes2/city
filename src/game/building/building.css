@@ -426,6 +426,117 @@
   font-size: 11px;
 }
 
+/* 칸 정보: 칸 인원(거주·근무) — 원 안 프로필 이미지 + 이름·한 줄 + 작은 버튼 */
+.people-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.people-row + .people-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.people-face {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.room-people .people-face .resident-portrait,
+.people-picker .people-face .resident-portrait {
+  width: 40px;
+  height: auto;
+  margin-top: 1px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.people-slot {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.25);
+}
+.people-who {
+  flex: 1;
+  min-width: 0;
+}
+.people-who b {
+  display: block;
+  font-size: 13px;
+}
+.people-who small {
+  display: block;
+  font-size: 11px;
+  color: #a9b49c;
+  line-height: 1.45;
+}
+.people-who .good {
+  color: #c9e2a0;
+}
+.people-who .bad {
+  color: #f0b39a;
+}
+.people-mini {
+  flex: none;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 11px;
+  color: #a9b49c;
+  cursor: pointer;
+}
+.people-mini:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  color: #e3e6cf;
+}
+.people-pick {
+  flex: none;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: #9db884;
+  color: #15241a;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.people-pick:disabled,
+.people-mini:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.people-picker {
+  margin-top: 8px;
+  padding: 4px 10px 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.people-picker-title {
+  padding: 5px 0 2px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #d9c98f;
+}
+.people-picker .off {
+  opacity: 0.45;
+}
+.people-picker-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-top: 4px;
+}
+
 /* 칸 정보: 시설 단계·업그레이드 */
 .room-upgrade {
   margin: 8px 0;

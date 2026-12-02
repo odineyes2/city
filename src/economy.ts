@@ -1,7 +1,7 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { FACILITIES } from "./data";
 import { adjacencyFactor } from "./adjacency";
-import { levelOutput, roomLevel } from "./progression";
+import { guardSeats, levelOutput, roomLevel } from "./progression";
 import { INCIDENT_NAMES, incidentAt, incidentFactor, roomDown } from "./incidents";
 import { foodFactor, outputFactor } from "./origins";
 import { listJobs } from "./jobs";
@@ -64,6 +64,8 @@ export interface RoomFlow {
   room: number;
   facility: Facility;
   worker: string | null;
+  /** 첫 근무자 말고 더 선 사람(방위 초소는 단계만큼 경비가 선다) */
+  extra: string[];
   output: Stock;
   efficiency: number;
   powerDemand: number;
@@ -146,6 +148,7 @@ export function economy(s: GameState): EconomyFlow {
           room: index,
           facility: room.facility,
           worker: null,
+          extra: [],
           output: emptyStock(),
           efficiency: 0,
           powerDemand: 0,
@@ -158,15 +161,18 @@ export function economy(s: GameState): EconomyFlow {
         roomByKey[roomKey(m.id, index)] = flow;
         mainOf[m.id] = main;
         const f = FACILITIES[room.facility];
+        // 생산 칸은 1명, 방위 초소는 칸 단계만큼 경비 자리(1·2·3명)
+        const seats = room.facility === "barracks" ? guardSeats(room) : 1;
         if (f.resource || room.facility === "barracks")
-          tasks.push({
-            area: f.resource ?? "guard",
-            building: m.id,
-            room: index,
-            slots: 1,
-            rank: 1,
-            role: f.role,
-          });
+          for (let k = 0; k < seats; k++)
+            tasks.push({
+              area: f.resource ?? "guard",
+              building: m.id,
+              room: index,
+              slots: 1,
+              rank: 1 + k,
+              role: f.role,
+            });
       });
   }
   for (const ref of listJobs(s))
@@ -204,7 +210,8 @@ export function economy(s: GameState): EconomyFlow {
         : { area: task.area, building: task.building, room: task.room };
     if (task.building !== null && task.room !== undefined) {
       const flow = roomByKey[roomKey(task.building, task.room)];
-      flow.worker = p.id;
+      if (flow.worker) flow.extra.push(p.id);
+      else flow.worker = p.id;
       facilities[mainOf[task.building].id].workers.push(p.id);
       jobs[p.id] =
         `${s.buildings[task.building].name} · ${WORK_NAMES[task.area]}${p.workplace ? " (지정)" : ""}`;
@@ -345,23 +352,32 @@ export function economy(s: GameState): EconomyFlow {
     const f = FACILITIES[r.facility],
       building = s.buildings[r.building],
       // 이 건물 적합도 × 칸 배치 효과(옆·위아래 칸의 시설). 생활실은 사기에서 따로 반영한다.
-      // 생산 시설·경비는 칸 단계(업그레이드)만큼 효율이 오른다
+      // 생산 시설은 칸 단계(업그레이드)만큼 효율이 오른다(방위 초소는 단계만큼 경비 자리가 는다)
       fit =
         building.suitability[r.facility] *
         (r.facility === "housing"
           ? 1
-          : adjacencyFactor(building, r.room) * levelOutput(roomLevel(building.rooms[r.room]))),
+          : adjacencyFactor(building, r.room) *
+            (r.facility === "barracks" ? 1 : levelOutput(roomLevel(building.rooms[r.room])))),
       growth = growthOutput(s, mainOf[r.building]),
       worker = r.worker ? s.people.find((p) => p.id === r.worker)! : null,
-      // 역할이 맞지 않는 칸에 직접 배정된 주민은 생산이 줄어든다
-      roleFit = worker && worker.role !== f.role ? ROLE_MISMATCH : 1,
       // 운영 중 사건: 고장·침수면 0, 임시 수리면 70%
       trouble = incidentFactor(s, r.building, r.room),
-      // 그 분야 작업 숙련 × 같은 건물 동료와의 궁합
-      people = worker
-        ? masteryFactor(worker, f.resource ?? "guard") * chemistryFactor(chemistry[worker.id])
-        : 1,
-      health = worker ? workerEfficiency(worker) * roleFit * trouble * people : 0;
+      // 한 사람의 몫: 건강 × 역할(다르면 줄어듦) × 그 분야 작업 숙련 × 같은 건물 동료와의 궁합
+      share = (p: Person) =>
+        workerEfficiency(p) *
+        (p.role !== f.role ? ROLE_MISMATCH : 1) *
+        trouble *
+        masteryFactor(p, f.resource ?? "guard") *
+        chemistryFactor(chemistry[p.id]),
+      // 방위 초소는 선 경비 모두의 몫을 더한다
+      health = worker
+        ? share(worker) +
+          r.extra.reduce((n, id) => {
+            const q = s.people.find((x) => x.id === id);
+            return n + (q ? share(q) : 0);
+          }, 0)
+        : 0;
     r.efficiency =
       fit *
       growth *

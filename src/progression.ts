@@ -10,7 +10,7 @@ import type { Building, Facility, GameState, Person } from "./model";
 
 export const LEVELS = {
   max: 3,
-  /** 단계별 생산·경비 효율 배수 */
+  /** 단계별 생산 효율 배수(방위 초소는 대신 단계만큼 경비 자리가 는다) */
   output: [1, 1.4, 1.8],
   /** 주거 칸은 단계마다 수용 +1 */
   housing: 1,
@@ -45,6 +45,8 @@ export const EXPEDITION = {
 };
 
 export const roomLevel = (r: { level?: number } | undefined) => r?.level ?? 1;
+/** 방위 초소 경비 자리: 단계만큼(1·2·3명) */
+export const guardSeats = (r: { level?: number } | undefined) => roomLevel(r);
 export const levelOutput = (level: number) => LEVELS.output[Math.min(LEVELS.max, level) - 1] ?? 1;
 
 /** 업그레이드 비용·시간·인원(올라갈 단계 기준). 더 못 올리면 null */

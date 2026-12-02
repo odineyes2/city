@@ -108,6 +108,17 @@ describe("시설 업그레이드", () => {
     expect(s.buildings[5].rooms[0].level).toBeUndefined();
   });
 
+  it("방위 초소는 단계만큼 경비가 서고(1·2·3명), 선 경비 모두의 몫이 경비 효율이 된다", () => {
+    const s = operate(newGame(), 5, ["barracks", "housing"]);
+    s.priorities.guard = 2;
+    const one = economy(s).facilities[5].rooms.find((r) => r.room === 0)!;
+    expect([one.worker, ...one.extra].filter(Boolean)).toHaveLength(1);
+    s.buildings[5].rooms[0].level = 3;
+    const three = economy(s).facilities[5].rooms.find((r) => r.room === 0)!;
+    expect([three.worker, ...three.extra].filter(Boolean)).toHaveLength(3);
+    expect(three.efficiency).toBeGreaterThan(one.efficiency * 2);
+  });
+
   it("단계·부품·설계도·탐사대가 저장에 남고, 이전 저장은 비어 있는 채로 불러온다", () => {
     const s = operate(newGame(), 5, ["pump", "housing"]);
     s.parts = 7;

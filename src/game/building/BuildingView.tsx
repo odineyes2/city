@@ -20,6 +20,7 @@ import ResidentProfile from "./ResidentProfile";
 import FloatingPanel, { type Point } from "../FloatingPanel";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import FacilityPicker, { CrewDialog } from "./FacilityPicker";
+import RoomPeople from "./RoomPeople";
 import { JobProgress } from "../../JobControls";
 import { actionInfo, roomWorkBlocker } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
@@ -139,7 +140,12 @@ function RoomActions({
           ? `부품 ${quote.parts} 필요 · 보유 ${game.parts}`
           : ""
       : "",
-    gain = facility === "housing" ? `수용 +${LEVELS.housing}` : `효율 ×${levelOutput(level + 1).toFixed(1)}`;
+    gain =
+      facility === "housing"
+        ? `수용 +${LEVELS.housing}`
+        : facility === "barracks"
+          ? "경비 자리 +1"
+          : `효율 ×${levelOutput(level + 1).toFixed(1)}`;
   return (
     <ActionBlock
       label="시설"
@@ -691,6 +697,9 @@ export default function BuildingView({
                   <DigControl game={game} act={act} shelter={raw} />
                 )}
                 {selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot] && controls && (
+                  <RoomPeople game={game} act={act} building={raw} index={selectedRoom.slot} />
+                )}
+                {selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot] && controls && (
                   <RoomActions
                     key={`${b.id}:${selectedRoom.slot}`}
                     game={game}
@@ -699,6 +708,8 @@ export default function BuildingView({
                     index={selectedRoom.slot}
                   />
                 )}
+                {/* 시설 칸은 위 '칸 인원' 블록이 보여 주므로, 그 밖(출입구·공사 현장 등)만 이름 줄 */}
+                {!(selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot]?.facility && !raw.rooms[selectedRoom.slot].build) && (
                 <small>
                   {selectedRoom.workers
                     .map((id) => {
@@ -712,6 +723,7 @@ export default function BuildingView({
                     .filter(Boolean)
                     .join(" · ")}
                 </small>
+                )}
               </>
             )
           )}
