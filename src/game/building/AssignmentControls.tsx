@@ -68,7 +68,7 @@ export default function AssignmentControls({
           <option value="">쉘터 공동 생활실</option>
           {homes.map(({ b, ref }) => {
             const living = holder(ref, "home"),
-              cap = homeCapacity(b),
+              cap = homeCapacity(b, ref.room),
               mine = living.some((x) => x.id === p.id);
             return (
               <option key={key(ref)} value={key(ref)} disabled={!mine && living.length >= cap}>

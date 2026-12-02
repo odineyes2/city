@@ -347,6 +347,11 @@ export function newGame(
     visitors: [],
     incidents: [],
     nextIncident: 1,
+    parts: 0,
+    blueprints: [],
+    expeditions: [],
+    nextExpedition: 1,
+    scavenged: Array(20).fill(0),
     lastSavedAt: now,
     offlineSummary: null,
   };

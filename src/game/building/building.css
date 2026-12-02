@@ -317,6 +317,31 @@
   color: #f2c48a;
 }
 
+/* 칸 정보: 시설 단계·업그레이드 */
+.room-upgrade {
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.room-upgrade-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #8da483;
+}
+.room-upgrade-head b {
+  font-size: 15px;
+  color: #e0c068;
+  letter-spacing: 0;
+}
+.room-upgrade-head small {
+  color: #8da483;
+  font-size: 11px;
+}
+
 /* 칸 정보: 칸 배치 효과 */
 .room-adjacency {
   margin: 8px 0;

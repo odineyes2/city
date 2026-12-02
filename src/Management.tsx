@@ -359,6 +359,9 @@ export function RoomRow({
                     : ""
                 }`
               : "개척 가능 공간"}
+          {room.facility && (room.level ?? 1) > 1 && !room.build && (
+            <em className="room-level"> · {room.level}단계</em>
+          )}
           {trouble && <em className="room-trouble"> · ⚠ {INCIDENT_NAMES[trouble.kind]}</em>}
         </span>
         {!room.build && room.facility && (

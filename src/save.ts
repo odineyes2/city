@@ -142,6 +142,38 @@ export function decodeSave(raw: string): GameState {
           (i.until === undefined || num(i.until, 0, 1e9)),
       ),
   );
+  // 업그레이드·탐사 이전의 저장: 부품·설계도·탐사 없음
+  if (s.parts === undefined) s.parts = 0;
+  if (s.blueprints === undefined) s.blueprints = [];
+  if (s.expeditions === undefined) s.expeditions = [];
+  if (s.nextExpedition === undefined) s.nextExpedition = 1;
+  if (s.scavenged === undefined) s.scavenged = Array(20).fill(0);
+  valid(
+    num(s.parts, 0, 1e6) &&
+      Array.isArray(s.blueprints) &&
+      new Set(s.blueprints).size === s.blueprints.length &&
+      s.blueprints.every((f) => facilities.includes(f)) &&
+      integer(s.nextExpedition, 1) &&
+      Array.isArray(s.scavenged) &&
+      s.scavenged.length === 20 &&
+      s.scavenged.every((n) => integer(n, 0, 1e6)) &&
+      Array.isArray(s.expeditions) &&
+      s.expeditions.length <= 20 &&
+      s.expeditions.every(
+        (e) =>
+          e &&
+          typeof e === "object" &&
+          integer(e.id, 1) &&
+          e.id < s.nextExpedition &&
+          integer(e.building, 0, 19) &&
+          Array.isArray(e.people) &&
+          e.people.length >= 1 &&
+          e.people.length <= 6 &&
+          e.people.every((id) => typeof id === "string" && s.people.some((p) => p.id === id)) &&
+          num(e.departed, 0, 1e9) &&
+          num(e.returns, 0, 1e9),
+      ),
+  );
   const traitOk = (t: unknown) => t === null || (typeof t === "string" && t in TRAITS);
   const lookOk = (l: unknown) =>
     l === null ||
@@ -485,11 +517,16 @@ export function decodeSave(raw: string): GameState {
           (r) =>
             r &&
             (r.facility === null || b.allowedFacilities.includes(r.facility)) &&
+            (r.level === undefined || (integer(r.level, 1, 3) && r.facility !== null)) &&
             (r.build === null ||
               (b.status === "operating" &&
                 r.build &&
                 b.allowedFacilities.includes(r.build.target) &&
-                r.build.target !== r.facility &&
+                // 재개발은 다른 시설로, 업그레이드는 같은 시설의 다음 단계로
+                (r.build.level === undefined
+                  ? r.build.target !== r.facility
+                  : r.build.target === r.facility && integer(r.build.level, 2, 3)) &&
+                (r.build.paidParts === undefined || num(r.build.paidParts, 0, 1e6)) &&
                 num(r.build.progress, 0, 100 - Number.EPSILON) &&
                 num(r.build.workRequired, 1, 1e5) &&
                 num(r.build.paidMaterials, 0, 1e6) &&

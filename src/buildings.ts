@@ -296,9 +296,13 @@ export const roomsOf = (s: GameState, b: Building) =>
   complexMembers(s, b).flatMap((m) =>
     m.rooms.map((room, index) => ({ building: m, room, index })),
   );
-/** 주거 칸 하나의 정원(공동 주택은 칸마다 1명 더) */
-export const homeCapacity = (b: Building) =>
-  Math.floor(ROOMS.housing + b.effects.housing / ROOMS.base);
+/** 주거 칸 하나의 정원(공동 주택은 칸마다 1명 더, 칸 단계마다 1명 더) */
+export const homeCapacity = (b: Building, index?: number) =>
+  Math.floor(
+    ROOMS.housing +
+      b.effects.housing / ROOMS.base +
+      (index === undefined ? 0 : (b.rooms[index]?.level ?? 1) - 1),
+  );
 /** 칸이 지금 그 시설로 쓸 수 있는 상태인지(우리 소유·운영 중·완공·공사 중 아님) */
 export function roomIs(s: GameState, ref: { building: number; room: number } | null, kind: "work" | "home") {
   if (!ref) return false;

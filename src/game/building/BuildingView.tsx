@@ -23,6 +23,8 @@ import { CrewDialog } from "./FacilityPicker";
 import { JobProgress } from "../../JobControls";
 import { actionInfo } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
+import { LEVELS, levelOutput, roomLevel, upgradeBlocker, upgradeQuote } from "../../progression";
+import { FACILITIES } from "../../data";
 import {
   CHOICE_NAMES,
   INCIDENT_NAMES,
@@ -33,6 +35,74 @@ import {
 } from "../../incidents";
 import type { Building, Command, GameState } from "../../model";
 import "./building.css";
+
+/** 시설 단계와 업그레이드(설계도·부품 필요, 누르면 바로 인원 고르기) */
+function UpgradeControl({
+  game,
+  act,
+  building: b,
+  index,
+}: {
+  game: GameState;
+  act: (c: Command) => void;
+  building: Building;
+  index: number;
+}) {
+  const [open, setOpen] = useState(false),
+    room = b.rooms[index],
+    level = roomLevel(room),
+    facility = room.facility!,
+    quote = upgradeQuote(b, index),
+    blocked = upgradeBlocker(game, b, index),
+    short = quote
+      ? game.resources.materials < quote.materials
+        ? `자재 ${quote.materials} 필요`
+        : game.parts < quote.parts
+          ? `부품 ${quote.parts} 필요(지금 ${game.parts})`
+          : ""
+      : "",
+    gain =
+      facility === "housing"
+        ? `수용 +${LEVELS.housing}`
+        : `효율 ×${levelOutput(level + 1).toFixed(1)}`;
+  return (
+    <div className="room-upgrade">
+      <div className="room-upgrade-head">
+        <span>시설 단계</span>
+        <b>
+          {level}
+          <small> / {LEVELS.max}</small>
+        </b>
+      </div>
+      {quote && (
+        <>
+          <button
+            className="secondary-button"
+            disabled={!!blocked || !!short || game.ended || game.pendingSuccession}
+            onClick={() => setOpen(true)}
+          >
+            {quote.next}단계로 업그레이드 · {gain}
+          </button>
+          <small className={blocked || short ? "action-help negative" : "action-help"}>
+            {blocked ?? short ?? ""}
+            {!blocked && !short && `자재 ${quote.materials} · 부품 ${quote.parts} (보유 ${game.parts})`}
+          </small>
+        </>
+      )}
+      {open && quote && (
+        <CrewDialog
+          game={game}
+          act={act}
+          command={{ type: "upgrade", building: b.id, room: index }}
+          kicker={`${b.name} · ${index + 1}번 칸`}
+          title={`${FACILITIES[facility].name} ${quote.next}단계 업그레이드`}
+          detail={`끝나면 ${gain}. 공사 중에는 이 칸이 멈춥니다. 재개발하면 1단계로 돌아갑니다.`}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
 
 /** 칸에 생긴 운영 중 사건과 대응 버튼 */
 function IncidentPanel({
@@ -526,6 +596,10 @@ export default function BuildingView({
                 {selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot]?.facility && (
                   <AdjacencyList building={raw} index={selectedRoom.slot} />
                 )}
+                {selectedRoom.slot !== null &&
+                  raw?.rooms[selectedRoom.slot]?.facility &&
+                  !raw.rooms[selectedRoom.slot].build &&
+                  controls && <UpgradeControl game={game} act={act} building={raw} index={selectedRoom.slot} />}
                 {selectedRoom.progress !== null && (
                   <progress max={100} value={selectedRoom.progress} />
                 )}

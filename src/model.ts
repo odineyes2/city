@@ -101,11 +101,25 @@ export interface RoomBuild extends Partial<JobCrew> {
   progress: number;
   workRequired: number;
   paidMaterials: number;
+  /** 업그레이드 공사면 올라갈 단계(시설은 그대로) */
+  level?: number;
+  /** 업그레이드에 낸 부품(취소·이관 대비 기록) */
+  paidParts?: number;
 }
 /** 건물 안의 칸 하나. 비어 있거나(facility null) 시설 하나를 둔다. */
 export interface Room {
   facility: Facility | null;
   build: RoomBuild | null;
+  /** 시설 단계(없으면 1). 설계도와 부품으로 올린다 */
+  level?: number;
+}
+/** 폐허 탐사대: 게임 시간 returns에 돌아온다 */
+export interface Expedition {
+  id: number;
+  building: number;
+  people: string[];
+  departed: number;
+  returns: number;
 }
 export interface Building {
   id: number;
@@ -207,6 +221,15 @@ export interface GameState {
   /** 운영 중 사건(고장·침수 등). 칸마다 하나까지 */
   incidents: Incident[];
   nextIncident: number;
+  /** 희귀 부품(탐사로 얻고 시설 업그레이드에 쓴다) */
+  parts: number;
+  /** 얻은 시설 설계도(있으면 그 시설 칸을 업그레이드할 수 있다) */
+  blueprints: Facility[];
+  /** 나가 있는 탐사대 */
+  expeditions: Expedition[];
+  nextExpedition: number;
+  /** 건물별 탐사 횟수(같은 곳을 다시 뒤지면 덜 나온다) */
+  scavenged: number[];
   lastSavedAt: number;
   offlineSummary: string | null;
 }
@@ -256,6 +279,10 @@ export type Command = (
   | { type: "visitor"; visitor: string; accept: boolean }
   // 운영 중 사건에 대응(incident: 사건 번호)
   | { type: "incident"; incident: number; choice: IncidentChoice }
+  // 칸 시설 업그레이드(설계도·부품 필요, 칸 공사)
+  | { type: "upgrade"; building: number; room: number; crew?: string[] }
+  // 폐허 탐사대 보내기
+  | { type: "expedition"; building: number; people: string[] }
   | { type: "priority"; area: WorkArea; priority: Priority }
   | { type: "speed"; speed: Speed }
   | { type: "succeed" | "end" }

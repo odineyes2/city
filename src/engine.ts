@@ -39,6 +39,17 @@ import {
 import { homeComfort } from "./adjacency";
 import { resolveIncident, tickIncidents } from "./incidents";
 import {
+  awayIds,
+  EXPEDITION,
+  expeditionHours,
+  LEVELS,
+  returnExpeditions,
+  roomLevel,
+  scavengeable,
+  upgradeBlocker,
+  upgradeQuote,
+} from "./progression";
+import {
   addConstruction,
   canDig,
   constructionLevel,
@@ -97,8 +108,10 @@ export const capacity = (s: GameState) =>
     .reduce(
       (n, b) =>
         n +
-        b.rooms.filter((r) => r.facility === "housing" && !r.build).length *
-          (ROOMS.housing + b.effects.housing / ROOMS.base),
+        b.rooms
+          .filter((r) => r.facility === "housing" && !r.build)
+          // 주거 칸은 단계마다 수용 +1
+          .reduce((k, r) => k + ROOMS.housing + b.effects.housing / ROOMS.base + (roomLevel(r) - 1) * LEVELS.housing, 0),
       0,
     ),
   );
@@ -152,9 +165,11 @@ function random(s: GameState) {
   return s.seed / 4294967296;
 }
 export function party(s: GameState): Person[] {
+  const away = awayIds(s);
   return living(s)
     .filter(
       (p) =>
+        !away.has(p.id) &&
         p.health >= 40 &&
         p.injury < 50 &&
         (p.id !== s.leader || s.expeditionLeader),
@@ -353,6 +368,8 @@ export function advance(
       s.visitors.push(v);
       log(s, `${v.name}이(가) 찾아와 합류를 청합니다. ${v.story}`, "system", true);
     }
+    // 탐사대 귀환(부재 중에도 시간이 흐르면 돌아온다)
+    for (const text of returnExpeditions(s, () => random(s))) log(s, text, "work", true);
     // 운영 중 사건(고장·침수): 접속 중일 때만 생기고 번진다
     if (!offline) {
       const short = new Set(
@@ -416,6 +433,19 @@ function finishJob(s: GameState, ref: JobRef) {
     const before = room.facility;
     room.facility = build.target;
     room.build = null;
+    if (build.level) {
+      // 업그레이드: 시설은 그대로, 단계만 오른다
+      room.level = build.level;
+      log(
+        s,
+        `${b.name} ${ref.room + 1}번 칸 ${FACILITIES[build.target].name} ${build.level}단계 완공.`,
+        "work",
+        true,
+      );
+      return;
+    }
+    // 재개발·개발은 1단계부터
+    delete room.level;
     syncFacility(b);
     log(
       s,
@@ -518,10 +548,11 @@ function pickCrew(
   eligible: (p: Person) => boolean = () => true,
   ineligible = "이 공사에 배정할 수 없는 주민이 있습니다.",
 ): string[] | string {
+  const away = awayIds(s);
   if (wanted === undefined) {
     const busy = new Set(listJobs(s).flatMap((j) => j.job.crew ?? []));
     const free = living(s)
-      .filter((p) => !busy.has(p.id) && workerEfficiency(p) > 0 && eligible(p))
+      .filter((p) => !busy.has(p.id) && !away.has(p.id) && workerEfficiency(p) > 0 && eligible(p))
       .sort(
         (a, b) =>
           Number(!!a.assignment) - Number(!!b.assignment) ||
@@ -542,6 +573,7 @@ function pickCrew(
   if (ids.length > max) return `이 공사에는 최대 ${max}명까지 배정할 수 있습니다.`;
   if (ids.some((id) => !s.people.some((p) => p.id === id && p.alive)))
     return "배정할 수 없는 주민이 있습니다.";
+  if (ids.some((id) => away.has(id))) return "탐사 중인 주민은 배정할 수 없습니다.";
   if (ids.some((id) => !eligible(s.people.find((p) => p.id === id)!)))
     return ineligible;
   return ids;
@@ -641,7 +673,7 @@ function execute(source: GameState, command: Command): Result {
       );
     } else {
       if (t) {
-        const cap = homeCapacity(s.buildings[t.building]),
+        const cap = homeCapacity(s.buildings[t.building], t.room),
           taken = s.people.filter((x) => x !== p && x.alive && same(x.home)).length;
         if (taken >= cap) return fail(`이 생활실은 정원(${cap}명)이 찼습니다.`);
       }
@@ -1019,6 +1051,77 @@ function execute(source: GameState, command: Command): Result {
         "work",
       );
     }
+    if (command.type === "upgrade") {
+      const index = command.room,
+        room = b.rooms[index];
+      if (b.owner !== "player" || b.status !== "operating")
+        return fail("복구를 마친 건물의 칸만 올릴 수 있습니다.");
+      if (!Number.isInteger(index) || !room) return fail("없는 칸입니다.");
+      const blocked = upgradeBlocker(s, b, index);
+      if (blocked) return fail(blocked);
+      const quote = upgradeQuote(b, index)!;
+      if (s.resources.materials < quote.materials)
+        return fail(`업그레이드 자재 ${quote.materials} 필요`);
+      if (s.parts < quote.parts) return fail(`희귀 부품 ${quote.parts} 필요(지금 ${s.parts})`);
+      const crew = pickCrew(s, command.crew, quote.crew);
+      if (typeof crew === "string") return fail(crew);
+      if (!crew.length) return fail("작업 인원을 1명 이상 배정하세요.");
+      s.resources.materials -= quote.materials;
+      s.parts -= quote.parts;
+      room.build = {
+        target: room.facility!,
+        progress: 0,
+        workRequired: quote.work,
+        paidMaterials: quote.materials,
+        level: quote.next,
+        paidParts: quote.parts,
+      };
+      startJob(s, room.build, crew, quote.ms, now);
+      log(
+        s,
+        `${b.name} ${index + 1}번 칸 ${FACILITIES[room.facility!].name} ${quote.next}단계 업그레이드 착수. 자재 -${quote.materials}, 부품 -${quote.parts}.${crewNote(crew, quote.ms)} 공사 중 이 칸은 멈춥니다.`,
+        "work",
+      );
+    }
+    if (command.type === "expedition") {
+      if (!scavengeable(b)) return fail("발견했지만 아직 아무도 차지하지 않은 폐허만 탐사할 수 있습니다.");
+      if (s.expeditions.some((e) => e.building === b.id)) return fail("이미 탐사대가 가 있는 곳입니다.");
+      const ids = [...new Set(command.people ?? [])];
+      if (!ids.length) return fail("탐사대 인원을 1명 이상 고르세요.");
+      if (ids.length > EXPEDITION.maxPeople)
+        return fail(`탐사대는 최대 ${EXPEDITION.maxPeople}명입니다.`);
+      const away = awayIds(s),
+        busy = new Set(listJobs(s).flatMap((j) => j.job.crew ?? []));
+      for (const id of ids) {
+        const p = s.people.find((x) => x.id === id && x.alive);
+        if (!p) return fail("보낼 수 없는 주민이 있습니다.");
+        if (away.has(id)) return fail(`${p.name}은(는) 이미 탐사 중입니다.`);
+        if (busy.has(id)) return fail(`${p.name}은(는) 공사 중입니다. 공사 인원에서 빼고 보내세요.`);
+        if (id === s.leader && !s.expeditionLeader)
+          return fail("지도자는 탐사에 나가지 않도록 설정되어 있습니다(원정 지도자 설정).");
+        if (p.health < 40 || p.injury >= 50) return fail(`${p.name}은(는) 몸이 성치 않아 보낼 수 없습니다.`);
+      }
+      const food = EXPEDITION.food * ids.length,
+        water = EXPEDITION.water * ids.length;
+      if (s.resources.food < food || s.resources.water < water)
+        return fail(`탐사 보급 식량 ${food}·식수 ${water} 필요`);
+      s.resources.food -= food;
+      s.resources.water -= water;
+      const hours = expeditionHours(b);
+      s.expeditions.push({
+        id: s.nextExpedition++,
+        building: b.id,
+        people: ids,
+        departed: s.hour,
+        returns: s.hour + hours,
+      });
+      log(
+        s,
+        `${b.name}에 탐사대 출발(${ids.map((id) => s.people.find((p) => p.id === id)!.name).join(", ")}). 식량 -${food}, 식수 -${water}. ${hours}시간 뒤 귀환.`,
+        "work",
+        true,
+      );
+    }
     if (command.type === "expand") {
       const main = complexMain(s, b);
       if (main.owner !== "player")
@@ -1219,6 +1322,7 @@ export function jobQuote(s: GameState, command: Command) {
   if (command.type === "expand") return expandQuote(s, complexMain(s, b));
   if (command.type === "merge")
     return mergeQuote(s, complexMain(s, b), s.buildings.find((x) => x.id === command.target));
+  if (command.type === "upgrade") return upgradeQuote(b, command.room);
   return null;
 }
 export function actionInfo(s: GameState, command: Command) {
@@ -1251,6 +1355,15 @@ export function actionInfo(s: GameState, command: Command) {
       const q = roomQuote(b, command.room, command.facility);
       cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)} · 적합 ×${q.fit.toFixed(2)}`;
     }
+  }
+  if (command.type === "upgrade") {
+    const b = s.buildings[command.building],
+      q = b ? upgradeQuote(b, command.room) : null;
+    if (q) cost = `자재 ${q.materials} · 부품 ${q.parts} 선납 · ${timeText(q, command.crew)} · ${q.next}단계`;
+  }
+  if (command.type === "expedition") {
+    const n = command.people?.length || 1;
+    cost = `식량 ${EXPEDITION.food * n} · 식수 ${EXPEDITION.water * n}`;
   }
   if (command.type === "expand" || command.type === "merge") {
     const b = s.buildings[command.building];

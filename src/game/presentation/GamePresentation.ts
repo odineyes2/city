@@ -27,6 +27,7 @@ import {
 import { GROWTH, ROOMS, TIME } from "../../config";
 import { clockHour } from "../../daytime";
 import { incidentAt } from "../../incidents";
+import { awayIds } from "../../progression";
 import type { IncidentKind } from "../../model";
 import { weatherAt, type Weather } from "../../weather";
 import {
@@ -127,6 +128,8 @@ export interface RoomPresentation {
   restored: boolean;
   /** 운영 중 사건(고장·침수 등) */
   incident: IncidentKind | null;
+  /** 시설 단계(1~3, 시설 없는 칸은 1) */
+  level: number;
   /** 건물 칸이면 칸 번호 */
   slot: number | null;
 }
@@ -452,18 +455,22 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
   const toRoom = (kind: RoomKind) =>
     layout.floors.flatMap((f) => f.rooms).find((r) => r.kind === kind) ??
     layout.floors[0].rooms[0];
+  const away = awayIds(s);
   const residents = s.people
     .filter((p) => p.alive)
     .map((p) => {
       // 일이 없는 주민은 자기 생활실(주거 칸)에, 생활실이 없으면 쉘터에 있다.
       const assignment = flow.assignments[p.id] ?? null,
         ownRoom = roomIs(s, p.home, "home") ? p.home : null,
-        here = assignment
-          ? assignment.building === b.id ||
-            (home && assignment.building === null)
-          : ownRoom
-            ? ownRoom.building === b.id
-            : home;
+        // 탐사 나간 주민은 어느 건물에도 없다(쉘터의 외근 수에 잡힌다)
+        here = away.has(p.id)
+          ? false
+          : assignment
+            ? assignment.building === b.id ||
+              (home && assignment.building === null)
+            : ownRoom
+              ? ownRoom.building === b.id
+              : home;
       const injured = workerEfficiency(p) === 0;
       const kind = injured
         ? "infirmary"
@@ -536,7 +543,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     if (r?.build) {
       active = workers.length > 0;
       progress = r.build.progress;
-      output = `${FACILITIES[r.build.target].name} ${r.facility ? "재개발" : "개발"} ${Math.round(r.build.progress)}% · 인원 ${workers.length}명`;
+      output = `${FACILITIES[r.build.target].name} ${r.build.level ? `${r.build.level}단계 업그레이드` : r.facility ? "재개발" : "개발"} ${Math.round(r.build.progress)}% · 인원 ${workers.length}명`;
       warning = active ? "" : "공사 인원 없음 · 멈춤";
       activity = active ? 1 : 0;
     } else if (r?.facility) {
@@ -545,7 +552,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         !!f && (r.facility === "housing" || (!!f.worker && f.efficiency > 0));
       output =
         r.facility === "housing"
-          ? `주거 칸 · 수용 +${ROOMS.housing + b.effects.housing / ROOMS.base}`
+          ? `주거 칸 · 수용 +${ROOMS.housing + b.effects.housing / ROOMS.base + ((r.level ?? 1) - 1)}`
           : f
             ? Object.entries(f.output)
                 .filter(([, v]) => v > 0)
@@ -593,6 +600,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       activity: accessible ? activity : 0,
       restored: b.structure >= 99 && b.status !== "restoring",
       incident: slot !== null && r?.facility && !r.build ? (incidentAt(s, b.id, slot)?.kind ?? null) : null,
+      level: r?.facility ? (r.level ?? 1) : 1,
       slot,
     };
   };

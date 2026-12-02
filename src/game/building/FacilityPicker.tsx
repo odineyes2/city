@@ -48,6 +48,7 @@ function previewRoom(f: Facility) {
       activity: 1,
       restored: true,
       incident: null,
+      level: 1,
       slot: null,
     };
   return new RoomRenderer(
@@ -236,6 +237,11 @@ export default function FacilityPicker({
               {b.name} · {label}
             </span>
             <h2 id="fp-title">{rebuild ? "재개발" : "개척"}</h2>
+            {rebuild && (room.level ?? 1) > 1 && (
+              <span className="fp-warn">
+                지금 {room.level}단계입니다. 재개발하면 새 시설은 1단계부터 시작합니다.
+              </span>
+            )}
           </div>
           <ol className="fp-steps" aria-label="단계">
             <li className={crew ? "done" : "on"}>

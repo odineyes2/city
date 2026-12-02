@@ -7,6 +7,7 @@ import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
 import ResidentRoster from "./ResidentRoster";
 import {
+  Cog,
   Droplet,
   Heart,
   LogOut,
@@ -100,6 +101,15 @@ export default function GameHUD({
             )}
           </span>
         ))}
+        {/* 희귀 부품(탐사로 얻고 업그레이드에 쓴다). 설계도 수는 툴팁으로 */}
+        <span
+          className="world-parts"
+          title={`희귀 부품 · 폐허 탐사로 얻고 시설 업그레이드에 씁니다. 설계도 ${game.blueprints.length}/6${game.expeditions.length ? ` · 탐사 중 ${game.expeditions.length}팀` : ""}`}
+        >
+          <Cog size={15} className="hud-icon" aria-hidden />
+          <small>부품</small>
+          <b>{game.parts}</b>
+        </span>
         {/* 인원(현재/수용)과 공동체 사기 */}
         {(() => {
           const people = living(game).length,

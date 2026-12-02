@@ -155,6 +155,8 @@ export class RoomRenderer {
   private repairCover = new Graphics();
   /** 운영 중 사건 표시(고장 연기·경고, 침수 물, 봉쇄 판자, 임시 수리 테이프) */
   private trouble = new Graphics();
+  /** 시설 단계 표시(2·3단계: 오른쪽 위 금빛 갈매기표, 보강 철판) */
+  private upgrade = new Graphics();
   private title: Text;
   private data: RoomPresentation;
   private phase = 0;
@@ -374,7 +376,7 @@ export class RoomRenderer {
       rect(g, 235, 71, 18, 7, 0x3f5846);
       rect(g, 259, 80, 20, 40, 0x4d6352);
     }
-    this.art.addChild(this.repairCover, this.lamp, this.activity, this.trouble);
+    this.art.addChild(this.repairCover, this.upgrade, this.lamp, this.activity, this.trouble);
     this.container.addChild(this.highlight);
     this.title = label(layout.label, 12, 32, 11);
     this.container.addChild(this.title);
@@ -397,6 +399,18 @@ export class RoomRenderer {
           .lineTo(x, 113)
           .stroke({ color: 0x62715a, width: 1 });
       rect(this.repairCover, 244, 92, 35, 22, 0x8d805d);
+    }
+    this.upgrade.clear();
+    if (data.level > 1) {
+      // 보강 철판(바닥 쪽 띠)과 단계만큼의 갈매기표
+      this.upgrade.rect(0, 114, 300, 6).fill({ color: 0x9a8a5a, alpha: 0.7 });
+      for (let x = 10; x < 300; x += 40) this.upgrade.circle(x, 117, 1.6).fill(0x3a3424);
+      for (let i = 0; i < data.level - 1; i++) {
+        const y = 8 + i * 9;
+        this.upgrade
+          .poly([206, y + 6, 214, y, 222, y + 6, 222, y + 9, 214, y + 3, 206, y + 9])
+          .fill(0xe0c068);
+      }
     }
     this.activity.alpha = data.activity;
     if (!data.active || !data.workers.length) this.activity.clear();

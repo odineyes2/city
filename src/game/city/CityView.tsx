@@ -43,6 +43,8 @@ import {
 import { GROWTH } from "../../config";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import RendererStats from "../hud/RendererStats";
+import ExpeditionControl from "./ExpeditionControl";
+import { scavengeable } from "../../progression";
 import "./city.css";
 import { PointerGesture } from "./CityInteraction";
 const cameraOptions = {
@@ -576,6 +578,9 @@ export default function CityView({
           >
             구역 탐색
           </ActionButton>
+        )}
+        {b.status === "discovered" && raw && scavengeable(raw) && (
+          <ExpeditionControl game={game} act={act} building={raw} />
         )}
         {b.status === "discovered" && (
           <div className="city-quick-actions">

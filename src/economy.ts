@@ -1,6 +1,7 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { FACILITIES } from "./data";
 import { adjacencyFactor } from "./adjacency";
+import { levelOutput, roomLevel } from "./progression";
 import { INCIDENT_NAMES, incidentAt, incidentFactor, roomDown } from "./incidents";
 import { foodFactor, outputFactor } from "./origins";
 import { listJobs } from "./jobs";
@@ -215,6 +216,13 @@ export function economy(s: GameState): EconomyFlow {
             : 1);
     }
   }
+  // 탐사 나간 주민은 돌아올 때까지 일하지 않는다.
+  for (const e of s.expeditions ?? [])
+    for (const id of e.people)
+      if (alive.some((p) => p.id === id) && !(id in assignments)) {
+        assignments[id] = null;
+        jobs[id] = `탐사 중 · ${s.buildings[e.building].name}`;
+      }
   // 공사에 배정한 주민은 그 공사만 한다(부상 중이어도 현장을 지킨다).
   for (const ref of listJobs(s)) {
     const b = ref.building;
@@ -325,9 +333,12 @@ export function economy(s: GameState): EconomyFlow {
     const f = FACILITIES[r.facility],
       building = s.buildings[r.building],
       // 이 건물 적합도 × 칸 배치 효과(옆·위아래 칸의 시설). 생활실은 사기에서 따로 반영한다.
+      // 생산 시설·경비는 칸 단계(업그레이드)만큼 효율이 오른다
       fit =
         building.suitability[r.facility] *
-        (r.facility === "housing" ? 1 : adjacencyFactor(building, r.room)),
+        (r.facility === "housing"
+          ? 1
+          : adjacencyFactor(building, r.room) * levelOutput(roomLevel(building.rooms[r.room]))),
       growth = growthOutput(s, mainOf[r.building]),
       worker = r.worker ? s.people.find((p) => p.id === r.worker)! : null,
       // 역할이 맞지 않는 칸에 직접 배정된 주민은 생산이 줄어든다
