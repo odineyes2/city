@@ -44,6 +44,43 @@ type Tintable = THREE.Material & {
   map?: THREE.Texture | null;
 };
 
+/**
+ * 텍스처에서 가장 많이 쓰인 색(바탕색). 얼굴 그림에는 입술·홍조·빈 공간 같은 다른 색이 섞여 있어
+ * 평균을 쓰면 실제 피부색과 어긋난다. 색을 묶음으로 세어 가장 큰 묶음의 평균을 쓴다(선형 색 공간).
+ */
+function dominantColor(tex: THREE.Texture | null | undefined): THREE.Color {
+  const img = tex?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+  if (!img || !img.width) return new THREE.Color(1, 1, 1);
+  const w = Math.min(128, img.width),
+    h = Math.max(1, Math.round((img.height * w) / img.width));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 128) continue;
+    const r = d[i],
+      gg = d[i + 1],
+      b = d[i + 2];
+    // 거의 검은·흰 빈 공간은 빼고, 16단계로 묶는다
+    if (r + gg + b < 60 || r + gg + b > 735) continue;
+    const key = ((r >> 4) << 8) | ((gg >> 4) << 4) | (b >> 4);
+    const e = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+    e.n++;
+    e.r += r;
+    e.g += gg;
+    e.b += b;
+    buckets.set(key, e);
+  }
+  let best: { n: number; r: number; g: number; b: number } | null = null;
+  for (const e of buckets.values()) if (!best || e.n > best.n) best = e;
+  if (!best) return averageColor(tex);
+  return new THREE.Color().setRGB(best.r / best.n / 255, best.g / best.n / 255, best.b / best.n / 255, THREE.SRGBColorSpace);
+}
+
 /** 텍스처의 평균 색(불투명한 부분만, 선형 색 공간) */
 function averageColor(tex: THREE.Texture | null | undefined): THREE.Color {
   const img = tex?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
@@ -137,8 +174,8 @@ function collectParts(vrm: VRM) {
         if (tm.shadeMultiplyTexture) tm.shadeMultiplyTexture = grayTexture(tm.shadeMultiplyTexture) ?? tm.shadeMultiplyTexture;
         m.needsUpdate = true;
       }
-      // 그림의 평균 색 × 원래 재질 색 = 화면에 보이던 평균 색(비율 방식에서 쓴다)
-      const avg = averageColor(m.map).multiply(m.color ?? new THREE.Color(1, 1, 1));
+      // 그림의 바탕색 × 원래 재질 색 = 화면에 보이던 피부 바탕색(비율 방식의 기준). 얼굴·몸이 같은 목표로 맞춰진다
+      const avg = dominantColor(m.map).multiply(m.color ?? new THREE.Color(1, 1, 1));
       list.push({ m, mode, avg, base: (m.color ?? new THREE.Color(1, 1, 1)).clone(), shade: m.shadeColorFactor?.clone() ?? null });
     }
   });
@@ -182,13 +219,10 @@ function applyMood(vrm: VRM, mood: Mood) {
   const e = vrm.expressionManager;
   if (!e) return;
   for (const n of ["happy", "sad", "relaxed", "angry", "surprised"]) e.setValue(n, 0);
-  if (mood === "happy") e.setValue("happy", 0.65);
-  if (mood === "calm") e.setValue("relaxed", 0.25);
-  if (mood === "low") e.setValue("sad", 0.6);
-  if (mood === "hurt") {
-    e.setValue("sad", 0.35);
-    e.setValue("angry", 0.25);
-  }
+  // 샘플 모델의 표정은 세게 넣으면 눈이 찌그러지고 입이 크게 벌어진다. 살짝만 넣는다.
+  if (mood === "happy") e.setValue("relaxed", 0.45);
+  if (mood === "low") e.setValue("sad", 0.3);
+  if (mood === "hurt") e.setValue("sad", 0.2);
 }
 
 interface Loaded {
@@ -224,8 +258,9 @@ export default function PortraitLab() {
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    // 거의 정면에서 비춘다(옆에서 비추면 툰 음영 경계가 얼굴을 가로질러 왜곡처럼 보인다)
     const sun = new THREE.DirectionalLight(0xffffff, 1.9);
-    sun.position.set(0.6, 1.2, 1.4);
+    sun.position.set(0.25, 0.6, 2);
     scene.add(sun);
     const camera = new THREE.PerspectiveCamera(18, SHOT_W / SHOT_H, 0.05, 20);
     stage.current = { renderer, scene, camera };
