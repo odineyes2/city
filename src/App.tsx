@@ -25,6 +25,7 @@ import {
   Settings2,
   Shield,
   Beer,
+  FlaskConical,
   Sprout,
   Swords,
   Tent,
@@ -94,6 +95,7 @@ const facilityIcons: Record<Facility, LucideIcon> = {
   housing: Building2,
   barracks: Shield,
   tavern: Beer,
+  chemlab: FlaskConical,
 };
 const time = formatClock;
 function Meter({

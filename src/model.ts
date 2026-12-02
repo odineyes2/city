@@ -46,7 +46,8 @@ export type Facility =
   | "workshop"
   | "housing"
   | "barracks"
-  | "tavern";
+  | "tavern"
+  | "chemlab";
 export type BuildingStatus =
   | "unknown"
   | "discovered"
@@ -264,6 +265,10 @@ export interface GameState {
   nextExpedition: number;
   /** 건물별 탐사 횟수(같은 곳을 다시 뒤지면 덜 나온다) */
   scavenged: number[];
+  /** 탐사로 얻은 특별한 물건(증류 노트 등) */
+  items: string[];
+  /** 합성 알코올(화학 창고가 만들고 술집이 게시판을 갈 때 쓴다) */
+  alcohol: number;
   /** 진행 중인 의뢰(술집 픽서에게서 받은 것) */
   requests: FactionRequest[];
   nextRequest: number;

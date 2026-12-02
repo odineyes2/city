@@ -114,9 +114,15 @@ export const FACILITIES: Record<
   },
   tavern: {
     name: "술집",
-    description: "픽서가 의뢰를 걸어 두는 곳 · 게시판에서 의뢰를 고른다 · 설계도 필요",
+    description: "픽서가 의뢰를 걸어 두는 곳 · 합성 알코올이 넉넉하면 의뢰가 더 걸린다 · 증류 노트·화학 창고 필요",
     role: "scavenger",
     amount: ECONOMY.facilityProduction.tavern,
+  },
+  chemlab: {
+    name: "화학 창고",
+    description: "기술 주민이 자재로 합성 알코올을 만든다 · 유지 자재 많음 · 증류 노트 필요",
+    role: "engineer",
+    amount: ECONOMY.facilityProduction.chemlab,
   },
 };
 export const STATUS_NAMES = {
@@ -360,6 +366,8 @@ export function newGame(
     scavenged: Array(20).fill(0),
     requests: [],
     nextRequest: 1,
+    items: [],
+    alcohol: 0,
     board: [],
     boardDay: -1,
     fixerRep: 0,

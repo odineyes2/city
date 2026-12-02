@@ -32,6 +32,7 @@ export const ADJACENCY_RULES: Rule[] = [
   { target: "housing", neighbor: "farm", value: 0.5, label: "녹지" },
   { target: "housing", neighbor: "generator", value: -0.75, label: "소음" },
   { target: "housing", neighbor: "workshop", value: -0.75, label: "소음" },
+  { target: "housing", neighbor: "chemlab", value: -0.5, label: "악취" },
 ];
 /** 경계실은 출입구가 있는 층(첫 줄 칸)에 있으면 효율 +25% */
 export const ENTRY_GUARD_BONUS = 0.25;

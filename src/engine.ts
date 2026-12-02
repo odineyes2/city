@@ -39,9 +39,10 @@ import {
 import { homeComfort } from "./adjacency";
 import { resolveIncident, tickIncidents } from "./incidents";
 import { addMastery, CHEMISTRY, MASTERY_NAMES } from "./residents";
-import { answerRequest, tickRequests } from "./requests";
+import { ALCOHOL, answerRequest, tickRequests } from "./requests";
 import {
   awayIds,
+  hasNote,
   EXPEDITION,
   expeditionHours,
   LEVELS,
@@ -379,7 +380,9 @@ export function advance(
       s.visitors.push(v);
       log(s, `${v.name}이(가) 찾아와 합류를 청합니다. ${v.story}`, "system", true);
     }
-    // 세력 의뢰: 기한 정리(언제나), 새 의뢰(접속 중일 때만)
+    // 합성 알코올: 화학 창고 생산을 쌓는다(저장 상한)
+    s.alcohol = Math.min(ALCOHOL.max, (s.alcohol ?? 0) + flow.alcohol);
+    // 술집 의뢰: 파견 귀환·기한(언제나), 매일 아침 게시판 갱신
     for (const text of tickRequests(s, () => random(s), !offline)) log(s, text, "diplomacy", true);
     // 탐사대 귀환(부재 중에도 시간이 흐르면 돌아온다)
     for (const text of returnExpeditions(s, () => random(s))) log(s, text, "work", true);
@@ -1345,9 +1348,18 @@ export function facilityPrerequisite(
   room: number,
   facility: Facility,
 ): string | null {
-  // 술집은 설계도가 있어야 짓는다(폐허 탐사에서 찾을 수 있다)
-  if (facility === "tavern")
-    return s.blueprints.includes("tavern") ? null : "술집 설계도가 필요합니다. 폐허 탐사에서 찾을 수 있습니다.";
+  // 화학 창고·술집은 증류 노트(도서관·연구소·의원 탐사)가 있어야 짓고, 술집은 완공된 화학 창고도 있어야 한다
+  if (facility === "chemlab" || facility === "tavern") {
+    if (!hasNote(s)) return "증류 노트가 필요합니다. 도서관·연구소·의원 폐허를 탐사하면 찾을 수 있습니다.";
+    if (facility === "chemlab") return null;
+    const hasLab = s.buildings.some(
+      (b) =>
+        b.owner === "player" &&
+        b.status === "operating" &&
+        b.rooms.some((r, i) => r.facility === "chemlab" && !r.build && !(b.id === building && i === room)),
+    );
+    return hasLab ? null : "화학 창고를 먼저 1개 지어야 술집을 지을 수 있습니다(술은 거기서 만든다).";
+  }
   if (facility !== "farm") return null;
   const hasPump = s.buildings.some(
     (b) =>

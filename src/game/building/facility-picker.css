@@ -404,6 +404,12 @@
 .expedition-preview dd.bad {
   color: #f0b39a;
 }
+.expedition-preview div.good {
+  border-color: #b59a6a;
+}
+.expedition-preview div.good dd {
+  color: #e6d39a;
+}
 @media (max-width: 760px) {
   .expedition-preview {
     grid-template-columns: repeat(2, minmax(0, 1fr));

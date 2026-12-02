@@ -44,6 +44,16 @@ export const EXPEDITION = {
   healthLoss: 10,
 };
 
+/** 설계도가 있는 시설(업그레이드용). 술집·화학 창고는 설계도 대신 증류 노트로 연다 */
+export const BLUEPRINT_FACILITIES: Facility[] = ["farm", "pump", "generator", "workshop", "housing", "barracks"];
+/** 증류 노트: 합성 알코올 제조법이 적힌 노트. 화학 창고·술집을 짓고 올리는 데 필요하다 */
+export const DISTILL_NOTE = "distill-note";
+export const ITEM_NAMES: Record<string, string> = { [DISTILL_NOTE]: "증류 노트" };
+export const hasNote = (s: GameState) => (s.items ?? []).includes(DISTILL_NOTE);
+/** 증류 노트가 나오는 폐허 종류(도서관·연구소·의원). 그런 곳의 첫 탐사에서 반드시 나온다 */
+export const NOTE_SITES = ["library", "lab", "clinic"];
+export const noteFacility = (f: Facility) => f === "tavern" || f === "chemlab";
+
 export const roomLevel = (r: { level?: number } | undefined) => r?.level ?? 1;
 /** 방위 초소 경비 자리: 단계만큼(1·2·3명) */
 export const guardSeats = (r: { level?: number } | undefined) => roomLevel(r);
@@ -76,6 +86,8 @@ export function upgradeBlocker(s: GameState, b: Building, index: number): string
   if (!room?.facility) return "시설이 있는 칸만 올릴 수 있습니다.";
   if (room.build) return "이미 공사 중인 칸입니다.";
   if (roomLevel(room) >= LEVELS.max) return `이미 최고 단계(${LEVELS.max}단계)입니다.`;
+  if (noteFacility(room.facility))
+    return hasNote(s) ? null : "증류 노트가 필요합니다. 도서관·연구소·의원 폐허를 탐사하면 찾을 수 있습니다.";
   if (!s.blueprints.includes(room.facility))
     return `${FACILITIES[room.facility].name} 설계도가 필요합니다. 폐허 탐사에서 찾을 수 있습니다.`;
   return null;
@@ -101,11 +113,13 @@ export function expeditionPreview(s: GameState, b: Building, people: number) {
   return {
     hours: expeditionHours(b),
     parts: Math.max(1, Math.round((EXPEDITION.parts + extra * EXPEDITION.partsPerExtra + Math.floor(b.danger / 20)) * decay)),
-    blueprint: s.blueprints.length >= Object.keys(FACILITIES).length
+    blueprint: BLUEPRINT_FACILITIES.every((f) => s.blueprints.includes(f))
       ? 0
       : s.blueprints.length === 0 && !s.expeditions.length && !(s.scavenged.some((n) => n > 0))
         ? 1
         : Math.min(0.9, (EXPEDITION.blueprint + extra * EXPEDITION.blueprintPerExtra) * decay),
+    // 증류 노트: 도서관·연구소·의원의 첫 탐사에서 반드시, 다시 뒤지면 절반씩
+    note: hasNote(s) || !NOTE_SITES.includes(b.type) ? 0 : decay >= 1 ? 1 : 0.5 * decay,
     injury: Math.min(0.9, b.danger / EXPEDITION.injuryDivisor),
     visits,
   };
@@ -129,12 +143,16 @@ export function returnExpeditions(s: GameState, random: () => number): string[] 
     s.parts += p.parts;
     const found: string[] = [`부품 +${p.parts}`];
     if (random() < p.blueprint) {
-      const unknown = (Object.keys(FACILITIES) as Facility[]).filter((f) => !s.blueprints.includes(f));
+      const unknown = BLUEPRINT_FACILITIES.filter((f) => !s.blueprints.includes(f));
       if (unknown.length) {
         const f = unknown[Math.floor(random() * unknown.length)];
         s.blueprints.push(f);
         found.push(`${FACILITIES[f].name} 설계도`);
       }
+    }
+    if (p.note && random() < p.note) {
+      s.items = [...(s.items ?? []), DISTILL_NOTE];
+      found.push(`${ITEM_NAMES[DISTILL_NOTE]}(합성 알코올 제조법 · 화학 창고·술집을 지을 수 있다)`);
     }
     const hurt: string[] = [];
     for (const q of people)

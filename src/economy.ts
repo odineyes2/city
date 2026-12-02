@@ -66,6 +66,8 @@ export interface RoomFlow {
   worker: string | null;
   /** 첫 근무자 말고 더 선 사람(방위 초소는 단계만큼 경비가 선다) */
   extra: string[];
+  /** 화학 창고의 시간당 합성 알코올 */
+  alcohol?: number;
   output: Stock;
   efficiency: number;
   powerDemand: number;
@@ -106,6 +108,8 @@ export interface EconomyFlow {
   shortageHours: Record<Resource, number | null>;
   /** 주민마다 같은 건물에서 일하는 동료와의 궁합 */
   chemistry: Record<string, Chemistry>;
+  /** 시간당 합성 알코올 생산(화학 창고) */
+  alcohol: number;
 }
 export function economy(s: GameState): EconomyFlow {
   const alive = s.people.filter((p) => p.alive),
@@ -163,10 +167,10 @@ export function economy(s: GameState): EconomyFlow {
         const f = FACILITIES[room.facility];
         // 생산 칸은 1명, 방위 초소는 칸 단계만큼 경비 자리(1·2·3명)
         const seats = room.facility === "barracks" ? guardSeats(room) : 1;
-        if (f.resource || room.facility === "barracks")
+        if (f.resource || room.facility === "barracks" || room.facility === "chemlab")
           for (let k = 0; k < seats; k++)
             tasks.push({
-              area: f.resource ?? "guard",
+              area: facilityArea(room.facility),
               building: m.id,
               room: index,
               slots: 1,
@@ -214,7 +218,7 @@ export function economy(s: GameState): EconomyFlow {
       else flow.worker = p.id;
       facilities[mainOf[task.building].id].workers.push(p.id);
       jobs[p.id] =
-        `${s.buildings[task.building].name} · ${WORK_NAMES[task.area]}${p.workplace ? " (지정)" : ""}`;
+        `${s.buildings[task.building].name} · ${flow.facility === "chemlab" ? "합성 알코올 제조" : WORK_NAMES[task.area]}${p.workplace ? " (지정)" : ""}`;
     } else {
       jobs[p.id] = `쉘터 · ${WORK_NAMES[task.area]}`;
       if (task.area !== "guard" && task.area !== "repair")
@@ -356,6 +360,7 @@ export function economy(s: GameState): EconomyFlow {
         : 1,
     );
   }
+  let alcohol = 0;
   function produce(r: RoomFlow, powerFactor: number) {
     const f = FACILITIES[r.facility],
       building = s.buildings[r.building],
@@ -376,7 +381,7 @@ export function economy(s: GameState): EconomyFlow {
         workerEfficiency(p) *
         (p.role !== f.role ? ROLE_MISMATCH : 1) *
         trouble *
-        masteryFactor(p, f.resource ?? "guard") *
+        masteryFactor(p, facilityArea(r.facility)) *
         chemistryFactor(chemistry[p.id]),
       // 방위 초소는 선 경비 모두의 몫을 더한다
       health = worker
@@ -408,10 +413,15 @@ export function economy(s: GameState): EconomyFlow {
       production[f.resource] += output;
       r.output[f.resource] = output;
     }
+    // 화학 창고: 기술 주민이 합성 알코올을 만든다(자재는 유지비로 쓴다)
+    if (r.facility === "chemlab" && worker) {
+      r.alcohol = f.amount * worker.skill * health * fit * growth * funded.get(r)! * powerFactor;
+      alcohol += r.alcohol;
+    }
     const incident = incidentAt(s, r.building, r.room);
     if (incident && incident.kind !== "patched")
       r.reason = `${INCIDENT_NAMES[incident.kind]} · ${r.facility === "housing" ? "사용 불가" : "생산 중단"}`;
-    else if (!worker && f.resource) r.reason = "인력 부족 · 생산 중단";
+    else if (!worker && (f.resource || r.facility === "chemlab")) r.reason = "인력 부족 · 생산 중단";
     else if (funded.get(r)! < 1) r.reason = "유지 자재 부족 · 효율 저하";
   }
   for (const r of ordered.filter((r) => r.facility === "generator"))
@@ -507,5 +517,9 @@ export function economy(s: GameState): EconomyFlow {
     powerUsed: consumption.power,
     shortageHours,
     chemistry,
+    alcohol,
   };
 }
+/** 시설 칸의 작업 분야(화학 창고는 재활용·자재 분야로 친다) */
+export const facilityArea = (f: Facility): WorkArea =>
+  f === "chemlab" ? "materials" : (FACILITIES[f].resource ?? "guard");

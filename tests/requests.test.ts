@@ -12,8 +12,12 @@ import {
 import type { FactionRequest, GameState } from "../src/model";
 import { operate } from "./rooms-helpers";
 
-/** 골목 정비소(모든 시설 가능)에 술집 칸을 지어 술집을 연다 */
-const withTavern = (s: GameState = newGame()) => operate(s, 5, ["tavern", "housing"]);
+/** 골목 정비소(모든 시설 가능)에 술집 칸을 지어 술집을 연다(알코올은 조금: 게시판 기본 수) */
+const withTavern = (s: GameState = newGame()) => {
+  operate(s, 5, ["tavern", "housing"]);
+  s.alcohol = 1;
+  return s;
+};
 
 function posted(s: GameState, patch: Partial<FactionRequest> = {}) {
   const r: FactionRequest = {
@@ -33,15 +37,17 @@ function posted(s: GameState, patch: Partial<FactionRequest> = {}) {
 }
 
 describe("술집 의뢰", () => {
-  it("술집은 술집 칸(설계도 필요)이나 시장 건물로 열리고, 닫혀 있으면 의뢰가 걸리지 않는다", () => {
+  it("술집은 술집 칸(증류 노트·화학 창고 필요)이나 시장 건물로 열리고, 닫혀 있으면 의뢰가 걸리지 않는다", () => {
     const s = newGame();
     expect(tavernOpen(s)).toBe(false);
     tickRequests(s, () => 0, true);
     expect(s.board).toEqual([]);
-    // 술집 칸은 설계도가 있어야 짓는다
+    // 화학 창고·술집은 증류 노트가 있어야 짓고, 술집은 완공된 화학 창고도 있어야 한다
     const t = operate(newGame(), 5, [null, null]);
-    expect(dispatch(t, { type: "room", building: 5, room: 0, facility: "tavern" }).error).toMatch(/설계도/);
-    t.blueprints = ["tavern"];
+    expect(dispatch(t, { type: "room", building: 5, room: 0, facility: "chemlab" }).error).toMatch(/증류 노트/);
+    t.items = ["distill-note"];
+    expect(dispatch(t, { type: "room", building: 5, room: 0, facility: "tavern" }).error).toMatch(/화학 창고를 먼저/);
+    t.buildings[5].rooms[1].facility = "chemlab";
     expect(dispatch(t, { type: "room", building: 5, room: 0, facility: "tavern" }).error).toBeUndefined();
     // 시장 건물(교각 시장)을 확보·복구하면 열린다
     const m = newGame();

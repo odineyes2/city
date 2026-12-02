@@ -5,7 +5,7 @@ import type { Building, Command, GameState, Person } from "../../model";
 import { FACILITIES, ROLE_NAMES } from "../../data";
 import { ROLE_MISMATCH } from "../../config";
 import { homeCapacity } from "../../buildings";
-import { economy } from "../../economy";
+import { economy, facilityArea } from "../../economy";
 import { listJobs } from "../../jobs";
 import { roomWorkBlocker } from "../../engine";
 import { homeComfort } from "../../adjacency";
@@ -161,7 +161,7 @@ export default function RoomPeople({
 
   // ── 생산 칸·방위 초소: 근무 인원 ──
   const f = FACILITIES[room.facility],
-    area = (f.resource ?? "guard") as MasteryArea,
+    area = facilityArea(room.facility) as MasteryArea,
     guard = room.facility === "barracks",
     seats = guard ? guardSeats(room) : 1,
     flow = economy(game),

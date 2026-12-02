@@ -205,6 +205,7 @@ export const kindForFacility: Record<Facility, RoomKind> = {
   housing: "housing",
   barracks: "security",
   tavern: "tavern",
+  chemlab: "chemlab",
 };
 const areaForKind: Partial<Record<RoomKind, WorkArea>> = {
   hydro: "food",
@@ -574,6 +575,10 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
           ? `주거 칸 · 수용 +${ROOMS.housing + b.effects.housing / ROOMS.base + ((r.level ?? 1) - 1)}`
           : r.facility === "tavern"
             ? "픽서의 의뢰 게시판 · 칸을 눌러 술집에 들어가기"
+          : r.facility === "chemlab"
+            ? f?.alcohol
+              ? `합성 알코올 ${f.alcohol.toFixed(1)}/h · 보유 ${Math.floor(s.alcohol ?? 0)}`
+              : `합성 알코올 · 보유 ${Math.floor(s.alcohol ?? 0)}`
           : f
             ? Object.entries(f.output)
                 .filter(([, v]) => v > 0)

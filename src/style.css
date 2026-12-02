@@ -2503,6 +2503,10 @@ footer b {
   flex-direction: column;
   gap: 4px;
 }
+.expedition-note {
+  color: #e6d39a;
+  font-weight: 500;
+}
 .expedition-status {
   margin: 8px 0;
   font-size: 12px;

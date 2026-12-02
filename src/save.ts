@@ -18,7 +18,7 @@ import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
 import { offlineElapsed } from "./time";
 import type { Assignment, GameState, JobCrew, ResidentLookChoice, Resource, Stock } from "./model";
 const roles = ["farmer", "engineer", "scavenger", "guard"],
-  facilities = ["farm", "pump", "generator", "workshop", "housing", "barracks", "tavern"],
+  facilities = ["farm", "pump", "generator", "workshop", "housing", "barracks", "tavern", "chemlab"],
   statuses = ["unknown", "discovered", "secured", "restoring", "operating"],
   categories = ["system", "work", "combat", "diplomacy"];
 function valid(
@@ -183,6 +183,19 @@ export function decodeSave(raw: string): GameState {
   }
   if (s.boardDay === undefined) s.boardDay = -1;
   if (s.fixerRep === undefined) s.fixerRep = 0;
+  // 증류 노트·합성 알코올 이전의 저장: 물건 없음, 알코올 0. 술집 설계도를 얻어 두었으면 증류 노트로 바꿔 준다
+  if (s.items === undefined) s.items = [];
+  if (s.alcohol === undefined) s.alcohol = 0;
+  if (Array.isArray(s.blueprints) && (s.blueprints as string[]).includes("tavern")) {
+    s.blueprints = s.blueprints.filter((f) => f !== "tavern");
+    if (Array.isArray(s.items) && !s.items.includes("distill-note")) s.items.push("distill-note");
+  }
+  valid(
+    Array.isArray(s.items) &&
+      s.items.length <= 50 &&
+      s.items.every((i) => typeof i === "string" && i.length > 0 && i.length <= 50) &&
+      num(s.alcohol, 0, 1e6),
+  );
   const contractOk = (r: GameState["requests"][number]) =>
     r &&
     typeof r === "object" &&

@@ -9,6 +9,8 @@ import { formatClock } from "../../daytime";
 import { listJobs } from "../../jobs";
 import { awayIds } from "../../progression";
 import {
+  ALCOHOL,
+  alcoholPostings,
   contractSlots,
   dispatchBlocker,
   FIXER,
@@ -263,6 +265,17 @@ function TavernDialog({ game, act, onClose }: { game: GameState; act: Act; onClo
             진행 중 <b>{game.requests.length}</b>/{slots}건
           </span>
           <span>다음 게시판 {formatClock(nextRefresh(game))}</span>
+          <span
+            title={`화학 창고가 만들고, 게시판을 갈 때 ${ALCOHOL.perPosting}씩 써서 의뢰를 더 겁니다(최대 +${ALCOHOL.maxExtra}). 하나도 없으면 손님이 적어 의뢰가 하나 줄어듭니다.`}
+          >
+            합성 알코올 <b>{Math.floor(game.alcohol ?? 0)}</b>
+            {" · "}
+            {alcoholPostings(game) > 0
+              ? `다음 게시판 +${alcoholPostings(game)}건`
+              : alcoholPostings(game) < 0
+                ? "다 떨어짐 · 다음 게시판 -1건"
+                : `다음 게시판 그대로(${ALCOHOL.perPosting} 모이면 +1)`}
+          </span>
         </div>
         <div className="tavern-body">
           <section>
@@ -307,7 +320,7 @@ export function FactionContracts({ game, faction }: { game: GameState; faction: 
         ? mine.map((r) => requestText(game, r)).map((t) => `${t.kind} 진행 중: ${t.want}(${t.left}시간)`).join(" · ")
         : tavernOpen(game)
           ? "이 세력의 의뢰는 술집 게시판에서 받을 수 있습니다."
-          : "의뢰는 술집 픽서를 통해 받습니다(술집 칸을 짓거나 시장 건물을 확보하면 열림)."}
+          : "의뢰는 술집 픽서를 통해 받습니다(증류 노트로 화학 창고·술집 칸을 짓거나 시장 건물을 확보하면 열림)."}
       {mine.length > 0 && (
         <button className="link-button" onClick={openTavern}>
           {" "}

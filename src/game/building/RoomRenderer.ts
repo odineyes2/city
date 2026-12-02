@@ -144,6 +144,7 @@ const colors = {
   generator: 0x4c493c,
   repair: 0x343a33,
   tavern: 0x4a3a2c,
+  chemlab: 0x3a4640,
   empty: 0x2a3630,
   locked: 0x1e2622,
 };
@@ -220,6 +221,26 @@ export class RoomRenderer {
           .stroke({ color: 0x3d4740, width: 6 });
       rect(g, 150, 62, 36, 30, 0x4b544b);
       g.circle(168, 62, 11).stroke({ color: 0x4b544b, width: 5 });
+    } else if (k === "chemlab") {
+      // 화학 창고: 드럼통, 증류기(솥과 꼬인 관), 플라스크 선반
+      for (let i = 0; i < 3; i++) {
+        const x = 58 + i * 26;
+        g.roundRect(x, 84, 22, 36, 3).fill(i === 1 ? 0x6a7a4a : 0x5a6a6e);
+        rect(g, x, 92, 22, 2, 0x2a3230);
+        rect(g, x, 110, 22, 2, 0x2a3230);
+      }
+      g.roundRect(150, 70, 44, 50, 10).fill(0x8a7a5a);
+      rect(g, 166, 50, 12, 22, 0x9a8a68);
+      g.moveTo(178, 56).lineTo(214, 56).lineTo(214, 96).stroke({ color: 0xb59a6a, width: 3 });
+      for (let i = 0; i < 4; i++)
+        g.ellipse(214, 66 + i * 8, 8, 3).stroke({ color: 0xb59a6a, width: 2 });
+      rect(g, 206, 100, 16, 20, 0x4a5a58);
+      rect(g, 232, 46, 50, 4, 0x6e5638);
+      rect(g, 232, 72, 50, 4, 0x6e5638);
+      for (let i = 0; i < 4; i++) {
+        g.poly([238 + i * 11, 46, 244 + i * 11, 46, 246 + i * 11, 34, 236 + i * 11, 34]).fill(0x9ac0b0);
+        g.poly([238 + i * 11, 72, 244 + i * 11, 72, 246 + i * 11, 60, 236 + i * 11, 60]).fill(0xc0b07a);
+      }
     } else if (k === "tavern") {
       // 술집: 술병 선반, 바 카운터와 의자, 벽의 의뢰 게시판
       rect(g, 60, 40, 120, 6, 0x6e5638);
@@ -560,6 +581,18 @@ export class RoomRenderer {
           alpha: 0.22 * (1 - t),
         });
       }
+    } else if (this.layout.kind === "chemlab") {
+      // 증류기 솥에서 오르는 거품과 관 끝에서 떨어지는 방울
+      for (let i = 0; i < 4; i++) {
+        const t = (this.phase * 0.8 + i / 4) % 1;
+        g.circle(160 + i * 8 + Math.sin(t * 6 + i) * 2, 72 - t * 26, 2 + t * 2).fill({
+          color: 0xdfe8d0,
+          alpha: 0.5 * (1 - t),
+        });
+      }
+      const drop = (this.phase * 1.4) % 1;
+      g.circle(214, 98 + drop * 6, 1.8).fill({ color: 0xb8e0d0, alpha: 1 - drop });
+      g.circle(172, 96, 9).fill({ color: 0xe08a4a, alpha: 0.12 + a * 0.12 });
     } else if (this.layout.kind === "tavern") {
       // 흔들리는 등불
       const sway = Math.sin(this.phase * 1.6) * 4;

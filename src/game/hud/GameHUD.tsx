@@ -8,8 +8,11 @@ import { useState } from "react";
 import ResidentRoster from "./ResidentRoster";
 import NotificationBell from "./NotificationBell";
 import TavernButton from "./Tavern";
+import { hasNote } from "../../progression";
+import { ALCOHOL } from "../../requests";
 import {
   Cog,
+  FlaskConical,
   Droplet,
   Heart,
   LogOut,
@@ -112,6 +115,17 @@ export default function GameHUD({
           <small>부품</small>
           <b>{game.parts}</b>
         </span>
+        {/* 합성 알코올: 증류 노트를 얻은 뒤부터(화학 창고가 만들고 술집이 쓴다) */}
+        {(hasNote(game) || (game.alcohol ?? 0) > 0) && (
+          <span
+            className="world-parts"
+            title={`합성 알코올 · 화학 창고가 만들고(최대 ${ALCOHOL.max}) 술집이 게시판을 갈 때 ${ALCOHOL.perPosting}씩 써서 의뢰를 더 겁니다`}
+          >
+            <FlaskConical size={15} className="hud-icon" aria-hidden />
+            <small>알코올</small>
+            <b>{Math.floor(game.alcohol ?? 0)}</b>
+          </span>
+        )}
         {/* 인원(현재/수용)과 공동체 사기 */}
         {(() => {
           const people = living(game).length,

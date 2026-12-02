@@ -6,7 +6,10 @@
 // 술집 열기: 술집 칸(설계도 필요)을 짓거나, 시장 건물(교각 시장)을 확보·복구하면 그 안의 선술집이 열린다.
 import { FACILITIES, RESOURCE_NAMES, ROLE_NAMES } from "./data";
 import { clockHour } from "./daytime";
-import type { Facility, FactionRequest, GameState, Person, Resource, Role } from "./model";
+import type { FactionRequest, GameState, Person, Resource, Role } from "./model";
+
+/** 설계도 보상 후보(업그레이드용 6종). progression과 같은 목록(서로 가져오지 않게 여기 둔다) */
+const BLUEPRINT_FACILITIES = ["farm", "pump", "generator", "workshop", "housing", "barracks"] as const;
 
 export const REQUESTS = {
   /** 게시판이 바뀌는 시각(매일) */
@@ -116,7 +119,7 @@ function makeContract(s: GameState, random: () => number, expires: number): Fact
     hours = Math.round(lo + random() * (hi - lo)),
     // 보상 크기 기준: 납품량, 파견은 사람·시간
     size = dispatch ? count * hours * 1.2 : amount;
-  const unknown = (Object.keys(FACILITIES) as Facility[]).filter((x) => !s.blueprints.includes(x)),
+  const unknown = BLUEPRINT_FACILITIES.filter((x) => !s.blueprints.includes(x)),
     roll = random();
   const reward: FactionRequest["reward"] =
     unknown.length && roll < REQUESTS.blueprint
@@ -140,9 +143,26 @@ function makeContract(s: GameState, random: () => number, expires: number): Fact
   };
 }
 
-/** 게시판을 새로 건다(술집이 열려 있을 때) */
+/** 합성 알코올: 화학 창고가 만들고(저장 상한), 술집이 게시판을 갈 때 써서 손님(의뢰)을 늘린다 */
+export const ALCOHOL = {
+  max: 80,
+  /** 게시판을 갈 때 의뢰 한 건을 더 걸 때마다 쓰는 양, 더 거는 최대 건수 */
+  perPosting: 8,
+  maxExtra: 2,
+};
+
+/** 이번 게시판에 알코올로 더 걸 수 있는 의뢰 수(0이면 알코올이 없어 손님이 적다: -1) */
+export const alcoholPostings = (s: GameState) =>
+  (s.alcohol ?? 0) <= 0 ? -1 : Math.min(ALCOHOL.maxExtra, Math.floor((s.alcohol ?? 0) / ALCOHOL.perPosting));
+
+/** 게시판을 새로 건다(술집이 열려 있을 때). 알코올이 넉넉하면 더 걸고, 그만큼 쓴다 */
 export function refreshBoard(s: GameState, random: () => number) {
-  const n = REQUESTS.boardBase + Math.min(REQUESTS.boardMaxBonus, Math.floor(s.fixerRep / 5)),
+  const extra = alcoholPostings(s);
+  if (extra > 0) s.alcohol = Math.max(0, (s.alcohol ?? 0) - extra * ALCOHOL.perPosting);
+  const n = Math.max(
+      1,
+      REQUESTS.boardBase + Math.min(REQUESTS.boardMaxBonus, Math.floor(s.fixerRep / 5)) + extra,
+    ),
     expires = nextRefresh(s);
   s.board = [];
   for (let i = 0; i < n; i++) {

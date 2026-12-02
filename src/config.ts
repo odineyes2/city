@@ -23,6 +23,7 @@ export const ECONOMY = {
     housing: 5,
     barracks: 0.15,
     tavern: 0,
+    chemlab: 0.5,
   },
   facilityPower: {
     farm: 0.3,
@@ -32,6 +33,7 @@ export const ECONOMY = {
     housing: 0,
     barracks: 0,
     tavern: 0.1,
+    chemlab: 0.2,
   },
   maintenance: {
     farm: 0.04,
@@ -41,6 +43,7 @@ export const ECONOMY = {
     housing: 0.02,
     barracks: 0.04,
     tavern: 0.03,
+    chemlab: 0.12,
   },
   facilityWorkers: 2,
   unpoweredEfficiency: 0.35,

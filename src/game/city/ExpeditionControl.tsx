@@ -31,7 +31,8 @@ export default function ExpeditionControl({
         {out.people.map((id) => game.people.find((p) => p.id === id)?.name).join(", ")})
       </p>
     );
-  const visits = game.scavenged[b.id] ?? 0;
+  const visits = game.scavenged[b.id] ?? 0,
+    note = expeditionPreview(game, b, 1).note;
   return (
     <div className="expedition-control">
       <button
@@ -39,9 +40,10 @@ export default function ExpeditionControl({
         disabled={game.ended || game.pendingSuccession}
         onClick={() => setOpen(true)}
       >
-        탐사대 보내기 · 부품·설계도
+        탐사대 보내기 · 부품·설계도{note ? "·증류 노트" : ""}
       </button>
       <small className="action-help">
+        {note >= 1 && <b className="expedition-note">증류 노트가 있을 만한 곳 · </b>}
         {visits ? `${visits}번 뒤진 곳 · 덜 나옵니다` : "아직 뒤지지 않은 폐허"} · 부품 {game.parts} · 설계도{" "}
         {game.blueprints.length}/6
       </small>
@@ -125,6 +127,12 @@ function ExpeditionDialog({
               <dt>설계도</dt>
               <dd>{preview.blueprint >= 1 ? "반드시 하나" : preview.blueprint ? `${pct(preview.blueprint)} 확률` : "모두 찾음"}</dd>
             </div>
+            {preview.note > 0 && (
+              <div className="good">
+                <dt>증류 노트</dt>
+                <dd>{preview.note >= 1 ? "반드시 찾음" : `${pct(preview.note)} 확률`}</dd>
+              </div>
+            )}
             <div>
               <dt>한 명이 다칠 확률</dt>
               <dd className={preview.injury >= 0.25 ? "bad" : ""}>{pct(preview.injury)}</dd>
