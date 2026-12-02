@@ -266,7 +266,8 @@
   }
 }
 
-/* 건물 조작 패널(증축·병합·칸). PC는 오른쪽에 붙어 있고 단면은 그 왼쪽 너비에 맞춘다. */
+/* 건물 조작 패널(증축·병합·칸). 기본은 접혀 있고, 오른쪽 가장자리 손잡이·조작 버튼으로 편다.
+   PC에서 펴면 오른쪽에 붙고 단면은 그 왼쪽 너비에 맞춘다. 휴대폰에서는 단면 위에 덮는다. */
 .building-panel {
   position: absolute;
   top: 0;
@@ -278,6 +279,38 @@
   background: #18291fef;
   border-left: 1px solid #68795e88;
   z-index: 22;
+  display: none;
+}
+.building-view.panel-open .building-panel {
+  display: block;
+}
+/* 접고 펴는 손잡이: 접혔을 땐 오른쪽 끝, 펴졌을 땐 패널 왼쪽 끝 */
+.panel-edge {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: 23;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 5px;
+  background: #1e3429eb;
+  border: 1px solid #69785c77;
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  color: #e3e6cf;
+  font-size: 12px;
+  writing-mode: vertical-rl;
+  letter-spacing: 2px;
+  cursor: pointer;
+}
+.panel-edge svg {
+  writing-mode: horizontal-tb;
+}
+.building-view.panel-open .panel-edge {
+  right: 330px;
 }
 .building-panel-head {
   display: flex;
@@ -288,47 +321,48 @@
   padding-bottom: 6px;
   border-bottom: 1px solid #68795e66;
 }
-.building-panel-close,
+/* 아래 막대의 '조작' 버튼은 휴대폰에서만(PC는 오른쪽 손잡이) */
 .interior-controls .panel-toggle {
   display: none;
 }
-.building-view.with-panel .building-canvas {
-  right: 330px;
-}
-.building-view.with-panel .interior-lists {
-  right: 344px;
-}
-.building-view.with-panel .interior-controls {
-  left: calc((100% - 330px) / 2);
-}
 @media (max-width: 900px) {
-  .building-view.with-panel .building-canvas {
-    right: 0;
-  }
-  .building-view.with-panel .interior-lists {
-    right: 10px;
-  }
-  .building-view.with-panel .interior-controls {
-    left: 50%;
-  }
-  .building-panel {
-    display: none;
-    width: min(330px, 88vw);
-    box-shadow: -10px 0 30px #0008;
-  }
-  .building-view.panel-open .building-panel {
-    display: block;
-  }
-  .building-panel-close,
   .interior-controls .panel-toggle {
     display: flex;
   }
-  .building-panel-close {
-    background: none;
-    border: 0;
-    color: #e3e6cf;
-    font-size: 20px;
-    padding: 0 4px;
+}
+.building-panel-close {
+  display: flex;
+  background: none;
+  border: 0;
+  color: #e3e6cf;
+  font-size: 20px;
+  padding: 0 4px;
+}
+.building-view.with-panel.panel-open .building-canvas {
+  right: 330px;
+}
+.building-view.with-panel.panel-open .interior-lists {
+  right: 344px;
+}
+.building-view.with-panel.panel-open .interior-controls {
+  left: calc((100% - 330px) / 2);
+}
+@media (max-width: 900px) {
+  .building-view.with-panel.panel-open .building-canvas {
+    right: 0;
+  }
+  .building-view.with-panel.panel-open .interior-lists {
+    right: 10px;
+  }
+  .building-view.with-panel.panel-open .interior-controls {
+    left: 50%;
+  }
+  .building-panel {
+    width: min(330px, 88vw);
+    box-shadow: -10px 0 30px #0008;
+  }
+  .building-view.panel-open .panel-edge {
+    right: min(330px, 88vw);
   }
 }
 

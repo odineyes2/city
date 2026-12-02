@@ -726,6 +726,14 @@
   font-weight: 700;
   color: var(--a-txt);
 }
+.world-shell.ui-a .panel-edge {
+  background: var(--a-glass-strong);
+  -webkit-backdrop-filter: var(--a-blur);
+  backdrop-filter: var(--a-blur);
+  border-color: var(--a-line);
+  color: var(--a-txt);
+  border-radius: 14px 0 0 14px;
+}
 .world-shell.ui-a .building-panel {
   background: var(--a-glass-strong);
   -webkit-backdrop-filter: var(--a-blur);
@@ -1083,10 +1091,6 @@
 @media (max-width: 900px) {
   .world-shell.ui-a .interior-controls button:nth-child(n) {
     display: flex;
-  }
-  /* 관리는 위 머리글에도 있으니 막대에선 뺀다(조작은 남긴다). */
-  .world-shell.ui-a .interior-controls button:last-child:not(.panel-toggle) {
-    display: none;
   }
   .world-shell.ui-a .building-panel {
     border-radius: 22px 0 0 22px;

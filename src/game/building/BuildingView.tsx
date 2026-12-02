@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Application } from "pixi.js";
 import {
   ChevronsUp,
+  ChevronLeft,
+  ChevronRight,
   Hammer,
   ArrowUp,
   ArrowDown,
@@ -84,7 +86,7 @@ export default function BuildingView({
     [ready, setReady] = useState(false),
     [metrics, setMetrics] = useState<RenderMetrics | null>(null),
     [motion, setMotion] = useState(0),
-    // 휴대폰에서는 조작 패널을 눌러서 연다(PC는 늘 오른쪽에 보인다).
+    // 오른쪽 건물 조작 패널. 기본은 접힘, 오른쪽 손잡이(휴대폰은 '조작' 버튼도)로 접고 편다.
     [panel, setPanel] = useState(false),
     // 오른쪽 조작 패널의 접고 펴는 구역
     [sections, setSections] = useState({ growth: true, rooms: true }),
@@ -278,6 +280,18 @@ export default function BuildingView({
           </button>
         )}
       </div>
+      {controls && (
+        <button
+          className="panel-edge"
+          aria-expanded={panel}
+          aria-label={panel ? "건물 조작 접기" : "건물 조작 펴기"}
+          title={panel ? "건물 조작 접기" : "건물 조작 펴기"}
+          onClick={() => setPanel((v) => !v)}
+        >
+          {panel ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          건물 조작
+        </button>
+      )}
       {controls && (
         <aside className="building-panel" aria-label="건물 조작">
           <div className="building-panel-head">

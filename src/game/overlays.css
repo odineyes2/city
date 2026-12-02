@@ -328,10 +328,13 @@
 }
 
 .overlay-content .building-view.with-panel .interior-lists {
+  right: 24px;
+}
+.overlay-content .building-view.with-panel.panel-open .interior-lists {
   right: 344px;
 }
 @media (max-width: 900px) {
-  .overlay-content .building-view.with-panel .interior-lists {
+  .overlay-content .building-view.with-panel.panel-open .interior-lists {
     right: 10px;
   }
 }
