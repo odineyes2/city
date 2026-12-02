@@ -1,16 +1,20 @@
 // 실험: 3D 프로필 사진. 주소 끝에 ?lab=portrait 로 연다(게임과 분리, 이 화면만 따로 불러온다).
-// 공개 샘플 VRM(pixiv, VRM Public License 1.0 · docs/assets/LICENSES.md)에 게임과 같은 색표(피부·머리·역할 옷)를 입혀
-// 가슴 위 사진을 찍는다. 게임 안 2D 인물·SVG 초상화와 같은 사람으로 보이는지, 휴대폰에서 얼마나 걸리는지 확인한다.
+// 공개 샘플 VRM(여성: pixiv · VRM Public License 1.0, 남성: VRoid CC0 · docs/assets/LICENSES.md)에
+// 게임과 같은 색표(피부·머리·역할 옷)를 입혀 가슴 위 사진을 찍는다.
+// 게임 안 2D 인물·SVG 초상화와 같은 사람으로 보이는지, 휴대폰에서 얼마나 걸리는지 확인한다.
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { VRMLoaderPlugin, type VRM } from "@pixiv/three-vrm";
+import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import { HAIRS, SKINS, UNIFORM } from "../game/building/residentLook";
 import ResidentPortrait, { BACKDROP } from "../game/building/ResidentPortrait";
-import type { Role } from "../model";
+import type { Gender, Role } from "../model";
 import "./lab.css";
 
-const MODEL = "/lab/sample-avatar.vrm";
+const MODELS: Record<Gender, string> = {
+  female: "/lab/sample-avatar.vrm",
+  male: "/lab/sample-avatar-male.vrm",
+};
 const ROLES: Role[] = ["farmer", "engineer", "scavenger", "guard"];
 const ROLE_NAMES: Record<Role, string> = { farmer: "농부", engineer: "기술자", scavenger: "회수자", guard: "경비" };
 type Mood = "happy" | "calm" | "low" | "hurt";
@@ -21,6 +25,7 @@ const MOODS: { id: Mood; name: string; morale: number; injured: boolean }[] = [
   { id: "hurt", name: "부상", morale: 55, injured: true },
 ];
 interface Look {
+  gender: Gender;
   skin: number;
   hair: number;
   role: Role;
@@ -33,9 +38,43 @@ const SHOT_W = 120,
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
-/** 텍스처를 회색조로 바꾼다(밝기 평균을 맞춰 두고, 재질 색으로 원하는 색을 입힌다) */
+type Tintable = THREE.Material & {
+  color?: THREE.Color;
+  shadeColorFactor?: THREE.Color;
+  map?: THREE.Texture | null;
+};
+
+/** 텍스처의 평균 색(불투명한 부분만, 선형 색 공간) */
+function averageColor(tex: THREE.Texture | null | undefined): THREE.Color {
+  const img = tex?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+  if (!img || !img.width) return new THREE.Color(1, 1, 1);
+  // 작게 줄여서 평균을 낸다(빠르게)
+  const w = Math.min(128, img.width),
+    h = Math.max(1, Math.round((img.height * w) / img.width));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  let r = 0,
+    gg = 0,
+    b = 0,
+    n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 128) continue;
+    r += d[i];
+    gg += d[i + 1];
+    b += d[i + 2];
+    n++;
+  }
+  if (!n) return new THREE.Color(1, 1, 1);
+  return new THREE.Color().setRGB(r / n / 255, gg / n / 255, b / n / 255, THREE.SRGBColorSpace);
+}
+
+/** 텍스처를 회색조로(밝기 평균을 230 근처로 맞춰 곱하는 색이 거의 그대로 나오게) */
 function grayTexture(src: THREE.Texture): THREE.Texture | null {
-  const img = src.image as CanvasImageSource & { width: number; height: number };
+  const img = src.image as (CanvasImageSource & { width: number; height: number }) | undefined;
   if (!img || !img.width) return null;
   const c = document.createElement("canvas");
   c.width = img.width;
@@ -51,8 +90,7 @@ function grayTexture(src: THREE.Texture): THREE.Texture | null {
     sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
     count++;
   }
-  // 평균 밝기를 230 근처로 끌어올려, 곱하는 색이 거의 그대로 나오게 한다
-  const k = count ? 230 / (sum / count) : 1;
+  const k = count ? 230 / Math.max(1, sum / count) : 1;
   for (let i = 0; i < d.length; i += 4) {
     const y = Math.min(255, (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) * k);
     d[i] = d[i + 1] = d[i + 2] = y;
@@ -67,56 +105,75 @@ function grayTexture(src: THREE.Texture): THREE.Texture | null {
   return t;
 }
 
-type Tintable = THREE.Material & {
-  color?: THREE.Color;
-  shadeColorFactor?: THREE.Color;
-  map?: THREE.Texture | null;
-  shadeMultiplyTexture?: THREE.Texture | null;
-};
-
-/** 재질 무리: 피부·머리·옷(상의). 이름은 VRoid 규칙(…_SKIN, …_HAIR, Tops_…) */
-function groupMaterials(vrm: VRM) {
-  const groups = { skin: [] as Tintable[], hair: [] as Tintable[], tops: [] as Tintable[] };
+/**
+ * 색 입히기 두 방식:
+ * - ratio(피부): 원래 그림은 그대로 두고 "원래 평균 색 → 목표 색" 비율만큼 곱한다. 홍조·붉은 그림자가 살아 자연스럽다.
+ * - gray(머리·옷): 그림을 회색조로 바꾸고 목표 색을 곱한다. 원래 색이 아주 달라도(짙은 남색 머리 등) 목표 색이 정확히 나온다.
+ */
+interface Part {
+  m: Tintable;
+  mode: "ratio" | "gray";
+  avg: THREE.Color;
+  base: THREE.Color;
+  shade: THREE.Color | null;
+}
+function collectParts(vrm: VRM) {
+  const parts = { skin: [] as Part[], hair: [] as Part[], tops: [] as Part[] },
+    seen = new Set<THREE.Material>();
   vrm.scene.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
     for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as Tintable[]) {
+      if (seen.has(m)) continue;
+      seen.add(m);
       const n = m.name;
-      const list = /_SKIN/.test(n) ? groups.skin : /_HAIR/.test(n) ? groups.hair : /^Tops_/.test(n) ? groups.tops : null;
-      if (!list || list.includes(m)) continue;
-      // 처음 한 번: 원래 텍스처를 회색조로 바꿔 둔다
-      if (m.map && !m.userData.gray) {
-        const gmap = grayTexture(m.map);
-        if (gmap) m.map = gmap;
-        if (m.shadeMultiplyTexture) {
-          const gs = grayTexture(m.shadeMultiplyTexture);
-          if (gs) m.shadeMultiplyTexture = gs;
-        }
-        m.userData.gray = true;
+      const list = /_SKIN/.test(n) ? parts.skin : /_HAIR/.test(n) ? parts.hair : /Tops_/.test(n) ? parts.tops : null;
+      if (!list) continue;
+      const mode = list === parts.skin ? "ratio" : "gray";
+      if (mode === "gray") {
+        // 머리·옷: 그림(과 그림자 그림)을 회색조로 바꿔 둔다
+        const tm = m as Tintable & { shadeMultiplyTexture?: THREE.Texture | null };
+        if (tm.map) tm.map = grayTexture(tm.map) ?? tm.map;
+        if (tm.shadeMultiplyTexture) tm.shadeMultiplyTexture = grayTexture(tm.shadeMultiplyTexture) ?? tm.shadeMultiplyTexture;
         m.needsUpdate = true;
       }
-      list.push(m);
+      // 그림의 평균 색 × 원래 재질 색 = 화면에 보이던 평균 색(비율 방식에서 쓴다)
+      const avg = averageColor(m.map).multiply(m.color ?? new THREE.Color(1, 1, 1));
+      list.push({ m, mode, avg, base: (m.color ?? new THREE.Color(1, 1, 1)).clone(), shade: m.shadeColorFactor?.clone() ?? null });
     }
   });
-  return groups;
+  return parts;
 }
-
-function tint(list: Tintable[], color: number, shade = 0.72) {
-  const c = new THREE.Color(hex(color));
-  for (const m of list) {
-    m.color?.copy(c);
-    m.shadeColorFactor?.copy(c).multiplyScalar(shade);
+function tint(list: Part[], color: number, strength = 1) {
+  const target = new THREE.Color(hex(color));
+  for (const p of list) {
+    if (p.mode === "gray") {
+      // 회색조 그림 × 목표 색, 그림자는 조금 어둡게
+      p.m.color?.copy(target);
+      p.m.shadeColorFactor?.copy(target).multiplyScalar(0.62);
+      continue;
+    }
+    // 채널마다 목표/원래 비율(너무 튀지 않게 제한), strength로 원래 색과 섞는다
+    const k = (t: number, a: number) => {
+      const ratio = Math.min(3, Math.max(0.15, t / Math.max(0.02, a)));
+      return 1 + (ratio - 1) * strength;
+    };
+    const f = new THREE.Color(k(target.r, p.avg.r), k(target.g, p.avg.g), k(target.b, p.avg.b));
+    p.m.color?.copy(p.base).multiply(f);
+    if (p.shade && p.m.shadeColorFactor) p.m.shadeColorFactor.copy(p.shade).multiply(f);
   }
 }
 
-/** 가슴 위 사진용 자세: 팔을 내리고 고개를 살짝 */
+/** 가슴 위 사진용 자세: 팔을 내리고 고개를 살짝. VRM 0.x는 돌려 맞춘 만큼 팔 각도 부호가 반대 */
 function pose(vrm: VRM) {
   const bone = (n: Parameters<NonNullable<VRM["humanoid"]>["getNormalizedBoneNode"]>[0]) =>
     vrm.humanoid?.getNormalizedBoneNode(n);
+  const v0 = (vrm.meta as { metaVersion?: string } | undefined)?.metaVersion === "0",
+    s = v0 ? -1 : 1;
   const l = bone("leftUpperArm"),
     r = bone("rightUpperArm");
-  if (l) l.rotation.z = -1.2;
-  if (r) r.rotation.z = 1.2;
+  if (l) l.rotation.z = -1.2 * s;
+  if (r) r.rotation.z = 1.2 * s;
   const head = bone("head");
   if (head) head.rotation.set(0.04, -0.12, 0);
 }
@@ -134,22 +191,30 @@ function applyMood(vrm: VRM, mood: Mood) {
   }
 }
 
+interface Loaded {
+  vrm: VRM;
+  parts: ReturnType<typeof collectParts>;
+  /** 카메라 위치·바라보는 곳(모델마다 키가 다르다) */
+  eye: THREE.Vector3;
+  target: THREE.Vector3;
+  size: number;
+  ms: number;
+  tris: number;
+}
+
 export default function PortraitLab() {
   const host = useRef<HTMLDivElement>(null),
-    three = useRef<{
-      renderer: THREE.WebGLRenderer;
-      scene: THREE.Scene;
-      camera: THREE.PerspectiveCamera;
-      vrm: VRM;
-      groups: ReturnType<typeof groupMaterials>;
-    } | null>(null),
-    [look, setLook] = useState<Look>({ skin: 0, hair: 1, role: "engineer", mood: "happy" }),
+    stage = useRef<{ renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera } | null>(null),
+    models = useRef<Partial<Record<Gender, Loaded>>>({}),
+    loading = useRef<Partial<Record<Gender, Promise<Loaded | null>>>>({}),
+    current = useRef<Gender | null>(null),
+    [look, setLook] = useState<Look>({ gender: "female", skin: 0, hair: 1, role: "engineer", mood: "happy" }),
     [status, setStatus] = useState("모델을 불러오는 중…"),
-    [stats, setStats] = useState<{ load: number; size: number; tris: number } | null>(null),
+    [ready, setReady] = useState<Partial<Record<Gender, Loaded>>>({}),
     [shots, setShots] = useState<{ src: string; look: Look; ms: number }[]>([]),
     [busy, setBusy] = useState(false);
 
-  // 처음 한 번: 장면을 만들고 모델을 불러온다
+  // 장면은 한 번만 만든다
   useEffect(() => {
     const el = host.current!;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -163,71 +228,113 @@ export default function PortraitLab() {
     sun.position.set(0.6, 1.2, 1.4);
     scene.add(sun);
     const camera = new THREE.PerspectiveCamera(18, SHOT_W / SHOT_H, 0.05, 20);
-    const t0 = performance.now();
-    let size = 0;
-    const loader = new GLTFLoader();
-    loader.register((parser) => new VRMLoaderPlugin(parser));
-    let disposed = false;
-    loader.load(
-      MODEL,
-      (gltf) => {
-        if (disposed) return;
-        const vrm = gltf.userData.vrm as VRM;
-        scene.add(vrm.scene); // VRM 1.0은 +Z가 정면이라 그대로 카메라(+Z 쪽)를 본다
-        pose(vrm);
-        vrm.update(0);
-        // 머리 높이에 맞춰 가슴 위로 잡는다
-        const head = vrm.humanoid?.getNormalizedBoneNode("head");
-        const p = new THREE.Vector3();
-        head?.getWorldPosition(p);
-        // 머리 꼭대기부터 가슴까지 들어오게(지금 초상화 구도)
-        camera.position.set(p.x, p.y + 0.04, p.z + 1.75);
-        camera.lookAt(p.x, p.y - 0.06, p.z);
-        const groups = groupMaterials(vrm);
-        three.current = { renderer, scene, camera, vrm, groups };
-        renderer.render(scene, camera);
-        setStats({
-          load: Math.round(performance.now() - t0),
-          size,
-          tris: renderer.info.render.triangles,
-        });
-        setStatus("");
-      },
-      (e) => {
-        size = e.total || e.loaded;
-        if (e.total) setStatus(`모델을 불러오는 중… ${Math.round((e.loaded / e.total) * 100)}%`);
-      },
-      () => setStatus("모델을 불러오지 못했습니다."),
-    );
+    stage.current = { renderer, scene, camera };
     return () => {
-      disposed = true;
-      three.current = null;
+      stage.current = null;
+      models.current = {};
+      loading.current = {};
+      current.current = null;
       renderer.dispose();
       renderer.domElement.remove();
     };
   }, []);
 
-  /** 지금 외모를 입혀 한 번 그린다 */
+  /** 성별 모델을 한 번만 불러온다 */
+  const load = (gender: Gender) => {
+    if (loading.current[gender]) return loading.current[gender]!;
+    const t0 = performance.now();
+    let size = 0;
+    const loader = new GLTFLoader();
+    loader.register((parser) => new VRMLoaderPlugin(parser));
+    const p = new Promise<Loaded | null>((resolve) => {
+      loader.load(
+        MODELS[gender],
+        (gltf) => {
+          const s = stage.current;
+          if (!s) return resolve(null);
+          const vrm = gltf.userData.vrm as VRM;
+          // VRM 0.x(남성 샘플)는 -Z가 정면이라 돌려 맞춘다. 1.0은 그대로
+          VRMUtils.rotateVRM0(vrm);
+          pose(vrm);
+          vrm.update(0);
+          vrm.scene.updateMatrixWorld(true);
+          const head = vrm.humanoid?.getNormalizedBoneNode("head");
+          const h = new THREE.Vector3();
+          head?.getWorldPosition(h);
+          // 머리 꼭대기부터 가슴까지(지금 초상화 구도)
+          const loaded: Loaded = {
+            vrm,
+            parts: collectParts(vrm),
+            eye: new THREE.Vector3(h.x, h.y + 0.04, h.z + 1.75),
+            target: new THREE.Vector3(h.x, h.y - 0.06, h.z),
+            size,
+            ms: Math.round(performance.now() - t0),
+            tris: 0,
+          };
+          models.current[gender] = loaded;
+          setReady({ ...models.current });
+          resolve(loaded);
+        },
+        (e) => {
+          size = e.total || e.loaded;
+          if (e.total) setStatus(`${gender === "male" ? "남성" : "여성"} 모델을 불러오는 중… ${Math.round((e.loaded / e.total) * 100)}%`);
+        },
+        () => {
+          setStatus("모델을 불러오지 못했습니다.");
+          resolve(null);
+        },
+      );
+    });
+    loading.current[gender] = p;
+    return p;
+  };
+
+  /** 지금 외모를 입혀 한 번 그린다(성별이 바뀌면 모델을 갈아 끼운다) */
   const render = (l: Look) => {
-    const t = three.current;
-    if (!t) return;
-    tint(t.groups.skin, SKINS[l.skin], 0.88);
-    tint(t.groups.hair, HAIRS[l.hair], 0.6);
-    tint(t.groups.tops, UNIFORM[l.role], 0.7);
-    applyMood(t.vrm, l.mood);
-    t.vrm.update(0);
-    t.renderer.render(t.scene, t.camera);
+    const s = stage.current,
+      m = models.current[l.gender];
+    if (!s || !m) return false;
+    if (current.current !== l.gender) {
+      const old = current.current ? models.current[current.current] : null;
+      if (old) s.scene.remove(old.vrm.scene);
+      s.scene.add(m.vrm.scene);
+      current.current = l.gender;
+    }
+    tint(m.parts.skin, SKINS[l.skin], 1);
+    tint(m.parts.hair, HAIRS[l.hair], 1);
+    tint(m.parts.tops, UNIFORM[l.role], 1);
+    applyMood(m.vrm, l.mood);
+    m.vrm.update(0);
+    s.camera.position.copy(m.eye);
+    s.camera.lookAt(m.target);
+    s.renderer.render(s.scene, s.camera);
+    if (!m.tris) {
+      m.tris = s.renderer.info.render.triangles;
+      setReady({ ...models.current });
+    }
+    return true;
   };
   useEffect(() => {
-    render(look);
-  }, [look, stats]);
+    if (models.current[look.gender]) {
+      setStatus("");
+      render(look);
+    } else {
+      setStatus(`${look.gender === "male" ? "남성" : "여성"} 모델을 불러오는 중…`);
+      void load(look.gender).then((m) => {
+        if (m) {
+          setStatus("");
+          render(look);
+        }
+      });
+    }
+  }, [look]);
 
   /** 역할 배경 위에 3D 그림을 얹어 사진(PNG)으로 */
   const shoot = (l: Look) => {
-    const t = three.current;
-    if (!t) return null;
+    const s = stage.current;
+    if (!s) return null;
     const t0 = performance.now();
-    render(l);
+    if (!render(l)) return null;
     const c = document.createElement("canvas");
     c.width = SHOT_W * SCALE;
     c.height = SHOT_H * SCALE;
@@ -238,7 +345,7 @@ export default function PortraitLab() {
     grad.addColorStop(1, bottom);
     g.fillStyle = grad;
     g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(t.renderer.domElement, 0, 0, c.width, c.height);
+    g.drawImage(s.renderer.domElement, 0, 0, c.width, c.height);
     return { src: c.toDataURL("image/png"), look: l, ms: Math.round(performance.now() - t0) };
   };
   const shootOne = () => {
@@ -247,9 +354,12 @@ export default function PortraitLab() {
   };
   const shootMany = async () => {
     setBusy(true);
+    // 두 성별 모델을 미리 불러 둔다
+    await Promise.all([load("female"), load("male")]);
     const out: { src: string; look: Look; ms: number }[] = [];
     for (let i = 0; i < 10; i++) {
       const l: Look = {
+        gender: Math.random() < 0.5 ? "female" : "male",
         skin: Math.floor(Math.random() * SKINS.length),
         hair: Math.floor(Math.random() * HAIRS.length),
         role: ROLES[Math.floor(Math.random() * ROLES.length)],
@@ -265,6 +375,7 @@ export default function PortraitLab() {
   };
   const avg = shots.length ? Math.round(shots.reduce((n, s) => n + s.ms, 0) / shots.length) : 0;
   const mood = MOODS.find((m) => m.id === look.mood)!;
+  const loaded = ready[look.gender];
 
   return (
     <main className="lab">
@@ -289,9 +400,9 @@ export default function PortraitLab() {
             <ResidentPortrait
               id="lab"
               name="비교"
-              gender="female"
+              gender={look.gender}
               role={look.role}
-              look={{ skin: look.skin, hair: look.hair, style: "long" }}
+              look={{ skin: look.skin, hair: look.hair, style: look.gender === "female" ? "long" : "short" }}
               morale={mood.morale}
               injured={mood.injured}
               size={SHOT_W * 2}
@@ -300,6 +411,14 @@ export default function PortraitLab() {
           </figure>
         </div>
         <div className="lab-controls">
+          <label>성별</label>
+          <div className="lab-chips">
+            {(["female", "male"] as Gender[]).map((g) => (
+              <button key={g} aria-pressed={look.gender === g} onClick={() => setLook({ ...look, gender: g })}>
+                {g === "female" ? "여성" : "남성"}
+              </button>
+            ))}
+          </div>
           <label>피부</label>
           <div className="lab-swatches">
             {SKINS.map((c, i) => (
@@ -329,17 +448,17 @@ export default function PortraitLab() {
             ))}
           </div>
           <div className="lab-actions">
-            <button className="primary" disabled={!stats || busy} onClick={shootOne}>
+            <button className="primary" disabled={!loaded || busy} onClick={shootOne}>
               사진 찍기
             </button>
-            <button disabled={!stats || busy} onClick={shootMany}>
+            <button disabled={!loaded || busy} onClick={shootMany}>
               {busy ? "찍는 중…" : "무작위 10명 찍기"}
             </button>
           </div>
-          {stats && (
+          {loaded && (
             <p className="lab-stats">
-              모델 {(stats.size / 1024 / 1024).toFixed(1)}MB · 불러오기 {stats.load}ms · 삼각형 {stats.tris.toLocaleString()}개
-              {shots.length > 0 && ` · 사진 한 장 평균 ${avg}ms`}
+              {look.gender === "male" ? "남성" : "여성"} 모델 {(loaded.size / 1024 / 1024).toFixed(1)}MB · 불러오기 {loaded.ms}ms · 삼각형{" "}
+              {loaded.tris.toLocaleString()}개{shots.length > 0 && ` · 사진 한 장 평균 ${avg}ms`}
             </p>
           )}
         </div>
@@ -352,7 +471,7 @@ export default function PortraitLab() {
               <figure key={i}>
                 <img src={s.src} alt="" width={SHOT_W} height={SHOT_H} />
                 <figcaption>
-                  {ROLE_NAMES[s.look.role]} · {MOODS.find((m) => m.id === s.look.mood)!.name} · {s.ms}ms
+                  {s.look.gender === "male" ? "남" : "여"} · {ROLE_NAMES[s.look.role]} · {MOODS.find((m) => m.id === s.look.mood)!.name} · {s.ms}ms
                 </figcaption>
               </figure>
             ))}
@@ -360,8 +479,8 @@ export default function PortraitLab() {
         </section>
       )}
       <footer>
-        모델: VRM 공개 샘플 (c) 2022 pixiv Inc. · VRM Public License 1.0 · 실험용 임시 애셋 · 성별·머리 모양은 아직
-        모델 하나라 바꿀 수 없어요.
+        모델: 여성 VRM 공개 샘플 (c) 2022 pixiv Inc. · VRM Public License 1.0 / 남성 VRoid 샘플 · CC0 · 실험용 임시 애셋 ·
+        머리 모양은 아직 성별마다 하나예요.
       </footer>
     </main>
   );
