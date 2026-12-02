@@ -72,9 +72,9 @@ export default function ResidentProfile({
           특성 <b>{TRAITS[p.trait].name}</b> · {TRAITS[p.trait].description}
         </p>
       )}
-      {game.leader === p.id && game.background && (
+      {p.background && (
         <p className="resident-trait good">
-          출신 <b>{BACKGROUNDS[game.background].name}</b> · {BACKGROUNDS[game.background].description}
+          출신 <b>{BACKGROUNDS[p.background].name}</b> · {BACKGROUNDS[p.background].description}
         </p>
       )}
       {/* 분야별 작업 숙련: 단계(0~5)와 다음 단계까지 */}

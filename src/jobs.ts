@@ -67,7 +67,7 @@ export function jobRate(s: GameState, job: JobRef["job"], crew = crewPeople(s, j
   // 현장 책임자(필요한 시공 숙련을 갖춘 주민)가 빠지면 멈춘다
   if (!hasForeman(crew, (job as { foreman?: number }).foreman ?? 0)) return 0;
   const skill =
-    crew.reduce((n, p) => n + repairFactor(p, s.background), 0) / crew.length;
+    crew.reduce((n, p) => n + repairFactor(p), 0) / crew.length;
   return (crewFactor(crew.length) * skill) / job.durationMs;
 }
 /** 지금 시각 기준 진행률(0~100) */

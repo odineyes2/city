@@ -1,5 +1,6 @@
 // 시작 선택: 맵 목록, 지도자 출신 배경, 주민 특성(작은 장단점), 무작위 부하 뽑기.
 import type { BackgroundId, Gender, Person, ResidentLookChoice, Role, TraitId } from "./model";
+import { startingConstruction } from "./construction";
 
 export const MAPS = {
   "basic-1": {
@@ -13,10 +14,10 @@ export type MapId = keyof typeof MAPS;
 export const DEFAULT_MAP: MapId = "basic-1";
 
 export const BACKGROUNDS: Record<BackgroundId, { name: string; description: string }> = {
-  guard: { name: "전직 경비대", description: "탐사대 전투력 ×1.15" },
-  engineer: { name: "기술자 집안", description: "복구·칸 공사 속도 ×1.2 · 지도자 시공 숙련 +1(첫 굴착 가능)" },
-  farmer: { name: "농가 출신", description: "식량 생산 ×1.1" },
-  merchant: { name: "떠돌이 상인", description: "선물 보급 관계 +4 추가" },
+  guard: { name: "전직 경비대", description: "본인 전투 기여 ×1.15" },
+  engineer: { name: "기술자 집안", description: "본인 복구·칸 공사 속도 ×1.2 · 시공 숙련 +1(바로 굴착 가능)" },
+  farmer: { name: "농가 출신", description: "본인 식량 생산 ×1.1" },
+  merchant: { name: "떠돌이 상인", description: "지도자일 때 선물 보급 관계 +4" },
 };
 
 export const TRAITS: Record<TraitId, { name: string; description: string; good: boolean }> = {
@@ -29,24 +30,78 @@ export const TRAITS: Record<TraitId, { name: string; description: string; good: 
   timid: { name: "겁쟁이", description: "전투 기여 ×0.6", good: false },
 };
 
-type WithTrait = Pick<Person, "trait">;
-/** 생산 배수(특성·배경) */
-export const outputFactor = (p: WithTrait, food: boolean, background: BackgroundId | null) =>
-  (p.trait === "diligent" ? 1.15 : 1) * (food && background === "farmer" ? 1.1 : 1);
-/** 복구·칸 공사 배수 */
-export const repairFactor = (p: WithTrait, background: BackgroundId | null) =>
-  (p.trait === "handy" ? 1.25 : 1) * (background === "engineer" ? 1.2 : 1);
+// 특성·출신 배경 효과는 모두 그 사람 단위다(지도자도 같은 규칙). 떠돌이 상인만 '지도자일 때' 효과.
+type WithTrait = Pick<Person, "trait"> & { background?: BackgroundId | null };
+/** 생산 배수(본인 특성·배경) */
+export const outputFactor = (p: WithTrait, food: boolean) =>
+  (p.trait === "diligent" ? 1.15 : 1) * (food && p.background === "farmer" ? 1.1 : 1);
+/** 복구·칸 공사 배수(본인 특성·배경) */
+export const repairFactor = (p: WithTrait) =>
+  (p.trait === "handy" ? 1.25 : 1) * (p.background === "engineer" ? 1.2 : 1);
 /** 식량 소비 배수 */
 export const foodFactor = (p: WithTrait) => (p.trait === "glutton" ? 1.4 : 1);
 /** 시간당 추가 사기 회복 */
 export const moraleBonus = (p: WithTrait) => (p.trait === "cheerful" ? 0.1 : 0);
 /** 부상 회복 배수 */
 export const injuryFactor = (p: WithTrait) => (p.trait === "tough" ? 1.5 : 1);
-/** 전투 기여 배수 */
-export const combatFactor = (p: WithTrait, background: BackgroundId | null) =>
-  (p.trait === "sharpshooter" ? 1.3 : p.trait === "timid" ? 0.6 : 1) * (background === "guard" ? 1.15 : 1);
-/** 선물 보급의 추가 관계 */
-export const giftBonus = (background: BackgroundId | null) => (background === "merchant" ? 4 : 0);
+/** 전투 기여 배수(본인 특성·배경) */
+export const combatFactor = (p: WithTrait) =>
+  (p.trait === "sharpshooter" ? 1.3 : p.trait === "timid" ? 0.6 : 1) * (p.background === "guard" ? 1.15 : 1);
+/** 선물 보급의 추가 관계: 지금 지도자가 떠돌이 상인 출신이면 */
+export const giftBonus = (leader: WithTrait | undefined) => (leader?.background === "merchant" ? 4 : 0);
+
+/**
+ * 인물의 공통 틀. 지도자·부하·방문자·기본 주민 모두 이 항목으로 만든다.
+ * (외모·이름은 사람마다 고르거나 뽑고, 시공 숙련은 역할·배경에서 정해진다)
+ */
+export interface PersonDraft {
+  name: string;
+  gender: Gender;
+  role: Role;
+  trait: TraitId | null;
+  background: BackgroundId | null;
+  skill: number;
+  look: ResidentLookChoice | null;
+}
+/** 무작위로 뽑는 사람이 출신 배경을 가질 확률 */
+export const BACKGROUND_CHANCE = 0.3;
+export const BACKGROUND_IDS = Object.keys(BACKGROUNDS) as BackgroundId[];
+/** 무작위 숙련(0.9~1.4) */
+export const rollSkill = (random: () => number = Math.random) => Math.round((0.9 + random() * 0.5) * 10) / 10;
+/** 역할·특성·배경·숙련을 뽑는다(부하·방문자·지도자 숙련 모두 같은 규칙) */
+export function rollTraits(random: () => number = Math.random) {
+  return {
+    role: ROLES[Math.floor(random() * ROLES.length)],
+    trait: TRAIT_IDS[Math.floor(random() * TRAIT_IDS.length)],
+    skill: rollSkill(random),
+    background: random() < BACKGROUND_CHANCE ? BACKGROUND_IDS[Math.floor(random() * BACKGROUND_IDS.length)] : null,
+  };
+}
+/** 초안으로 주민 한 명을 만든다(모든 인물이 이 함수를 거친다) */
+export function personFrom(draft: PersonDraft, id: string, extra: Partial<Person> = {}): Person {
+  return {
+    id,
+    name: draft.name,
+    gender: draft.gender,
+    role: draft.role,
+    trait: draft.trait,
+    background: draft.background,
+    look: draft.look ? { ...draft.look } : null,
+    skill: draft.skill,
+    construction: startingConstruction(draft.role, draft.background === "engineer"),
+    morale: 78,
+    health: 100,
+    hunger: 0,
+    thirst: 0,
+    injury: 0,
+    alive: true,
+    task: "대기",
+    assignment: null,
+    workplace: null,
+    home: null,
+    ...extra,
+  };
+}
 
 /** 부하 이름 후보(이름·성별) */
 export const FOLLOWER_NAMES: [string, Gender][] = [
@@ -73,25 +128,17 @@ const ROLES: Role[] = ["farmer", "engineer", "scavenger", "guard"];
 export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
 export const HAIR_STYLES = { female: ["long", "ponytail", "bob"], male: ["short", "crop", "swept"] } as const;
 
-export interface FollowerDraft {
-  name: string;
-  gender: Gender;
-  role: Role;
-  trait: TraitId;
-  skill: number;
-  look: ResidentLookChoice;
-}
-/** 무작위 부하 한 명(뽑을 때마다 특성·성별·이름·역할·외모가 달라진다). 이미 쓴 이름은 피한다. */
+export type FollowerDraft = PersonDraft & { trait: TraitId; look: ResidentLookChoice };
+/** 무작위 부하 한 명(뽑을 때마다 특성·배경·성별·이름·역할·외모가 달라진다). 이미 쓴 이름은 피한다. */
 export function rollFollower(used: string[], random: () => number = Math.random): FollowerDraft {
   const pool = FOLLOWER_NAMES.filter(([n]) => !used.includes(n)),
     [name, gender] = pool[Math.floor(random() * pool.length)] ?? ["떠돌이", "female"],
-    styles = HAIR_STYLES[gender];
+    styles = HAIR_STYLES[gender],
+    rolled = rollTraits(random);
   return {
     name,
     gender,
-    role: ROLES[Math.floor(random() * ROLES.length)],
-    trait: TRAIT_IDS[Math.floor(random() * TRAIT_IDS.length)],
-    skill: Math.round((0.9 + random() * 0.5) * 10) / 10,
+    ...rolled,
     look: {
       skin: Math.floor(random() * 4),
       hair: Math.floor(random() * 5),

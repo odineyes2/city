@@ -111,6 +111,24 @@ export function decodeSave(raw: string): GameState {
   if (s.mapId === undefined) s.mapId = "basic-1";
   if (s.background === undefined) s.background = null;
   valid(s.mapId in MAPS && (s.background === null || s.background in BACKGROUNDS));
+  // 출신 배경은 주민 개인 항목이다. 옛 저장의 공동체 배경은 그때 지도자(첫 지도자)의 배경으로 옮긴다.
+  s.people.forEach((p) => {
+    if (p && typeof p === "object" && p.background === undefined) p.background = null;
+  });
+  if (s.background) {
+    const leader = s.people.find((p) => p.id === s.leader) ?? s.people.find((p) => p.id === "p0");
+    if (leader && !leader.background) leader.background = s.background;
+    s.background = null;
+  }
+  if (Array.isArray(s.visitors))
+    s.visitors.forEach((v) => {
+      if (v && typeof v === "object" && v.background === undefined) v.background = null;
+    });
+  const backgroundOk = (b: unknown) => b === null || (typeof b === "string" && b in BACKGROUNDS);
+  valid(
+    s.people.every((p) => backgroundOk(p.background)) &&
+      (!Array.isArray(s.visitors) || s.visitors.every((v) => backgroundOk(v?.background ?? null))),
+  );
   // 방문자 한 명(visitor)만 받던 저장은 대기열(visitors)로 옮긴다.
   const legacy = s as GameState & { visitor?: GameState["visitors"][number] | null };
   if (s.visitors === undefined)

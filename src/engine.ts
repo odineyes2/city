@@ -10,7 +10,8 @@ import {
   giftBonus,
   injuryFactor,
   moraleBonus,
-  TRAIT_IDS,
+  personFrom,
+  rollTraits,
 } from "./origins";
 import type {
   Building,
@@ -139,8 +140,9 @@ function makeVisitor(s: GameState): Visitor {
       ([n]) => !used.has(n) && !s.visitors.some((v) => v.name === n),
     ),
     pick = pool.length ? pool[Math.floor(random(s) * pool.length)] : null,
-    roles: Role[] = ["farmer", "engineer", "scavenger", "guard"],
-    role = roles[Math.floor(random(s) * roles.length)],
+    // 역할·특성·배경·숙련은 부하·지도자와 같은 규칙으로 뽑는다
+    rolled = rollTraits(() => random(s)),
+    role = rolled.role,
     stories = VISITOR_STORIES[role];
   let id = `v${s.hour}`,
     n = 1;
@@ -152,14 +154,12 @@ function makeVisitor(s: GameState): Visitor {
     name: pick?.[0] ?? `떠돌이 ${arrivals + 1}`,
     gender: pick?.[1] ?? (arrivals % 2 ? "male" : "female"),
     role,
-    skill: Math.round((0.9 + random(s) * 0.5) * 10) / 10,
-    // 기술자 방문자는 가끔 시공 숙련 1~2를 갖고 온다
-    construction:
-      role === "engineer" && random(s) < CONSTRUCTION.visitorChance
-        ? 1 + Math.floor(random(s) * 2)
-        : startingConstruction(role),
+    skill: rolled.skill,
+    background: rolled.background,
+    // 시공 숙련도 같은 규칙(기술자 0.5, 기술자 집안 +1)
+    construction: startingConstruction(role, rolled.background === "engineer"),
     story: stories[Math.floor(random(s) * stories.length)],
-    trait: TRAIT_IDS[Math.floor(random(s) * TRAIT_IDS.length)],
+    trait: rolled.trait,
     arrived: s.hour,
     leaves: s.hour + VISIT.stay,
   };
@@ -207,7 +207,7 @@ export function combatPower(s: GameState) {
         n +
         (p.role === "guard" ? 15 : 9) *
           p.skill *
-          combatFactor(p, s.background) *
+          combatFactor(p) *
           (0.5 + p.morale / 200) *
           (p.health / 100),
       0,
@@ -744,26 +744,22 @@ function execute(source: GameState, command: Command): Result {
         return fail(`합류 준비에 식량·식수 각 ${LIFE.migrationCost} 필요`);
       s.resources.food -= LIFE.migrationCost;
       s.resources.water -= LIFE.migrationCost;
-      s.people.push({
-        id: v.id,
-        name: v.name,
-        gender: v.gender,
-        role: v.role,
-        trait: v.trait,
-        look: null,
-        skill: v.skill,
-        construction: v.construction,
-        morale: 70,
-        health: 100,
-        hunger: 0,
-        thirst: 0,
-        injury: 0,
-        alive: true,
-        task: "정착",
-        assignment: null,
-        workplace: null,
-        home: null,
-      });
+      // 방문자도 다른 주민과 같은 틀로(시공 숙련은 방문자가 갖고 온 값)
+      s.people.push(
+        personFrom(
+          {
+            name: v.name,
+            gender: v.gender,
+            role: v.role,
+            trait: v.trait,
+            background: v.background ?? null,
+            skill: v.skill,
+            look: null,
+          },
+          v.id,
+          { construction: v.construction, morale: 70, task: "정착" },
+        ),
+      );
       log(s, `${v.name} 합류. 새벽 공동체가 ${living(s).length}명이 되었습니다.`, "work", true);
     } else log(s, `${v.name}을(를) 돌려보냈습니다.`, "system");
     s.visitors = s.visitors.filter((x) => x.id !== v.id);
@@ -898,7 +894,7 @@ function execute(source: GameState, command: Command): Result {
       if (s.resources[f.resource] < ACTIONS.gift)
         return fail("선호 자원 15가 필요합니다.");
       s.resources[f.resource] -= ACTIONS.gift;
-      const gain = ACTIONS.giftRelation + giftBonus(s.background);
+      const gain = ACTIONS.giftRelation + giftBonus(s.people.find((p) => p.id === s.leader && p.alive));
       f.relation = Math.min(100, f.relation + gain);
       log(s, `${f.name}에 보급품 전달. 관계 +${gain}.`, "diplomacy");
     }

@@ -140,7 +140,10 @@ describe("시작 화면", () => {
     const g = started as unknown as GameState;
     expect(g.people).toHaveLength(3);
     expect(g.people[0]).toMatchObject({ name: "한별", gender: "male", look: { hair: 2, style: "short" } });
-    expect(g.background).toBe("merchant");
+    // 출신 배경은 지도자 개인 항목, 특성도 같은 틀로 하나 가진다
+    expect(g.people[0].background).toBe("merchant");
+    expect(g.people[0].trait).toBeTruthy();
+    expect(g.background).toBeNull();
     expect(new Set(g.people.map((p) => p.name)).size).toBe(3);
   });
 });

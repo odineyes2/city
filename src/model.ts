@@ -66,6 +66,8 @@ export interface Visitor {
   gender: Gender;
   role: Role;
   trait: TraitId | null;
+  /** 출신 배경(주민과 같은 항목) */
+  background?: BackgroundId | null;
   skill: number;
   /** 시공 숙련(소수점 아래는 다음 단계까지의 경험) */
   construction: number;
@@ -78,8 +80,13 @@ export interface Person {
   name: string;
   gender: Gender;
   role: Role;
-  /** 특성(작은 장단점). 지도자·옛 주민은 null */
+  /** 특성(작은 장단점). 없으면 null. 지도자도 같은 항목을 가진다 */
   trait: TraitId | null;
+  /**
+   * 출신 배경. 효과는 그 사람에게만 적용된다(기술자 집안: 본인 시공 +1·공사 ×1.2, 농가: 본인 식량 생산 ×1.1,
+   * 경비대: 본인 전투 ×1.15). 떠돌이 상인은 그 사람이 지도자일 때 선물 관계 +4.
+   */
+  background: BackgroundId | null;
   /** 직접 고른 외모(없으면 아이디로 정해진 외모) */
   look: ResidentLookChoice | null;
   skill: number;
@@ -249,7 +256,7 @@ export interface GameState {
   battles: Battle[];
   /** 시작할 때 고른 맵 */
   mapId: string;
-  /** 지도자 출신 배경 */
+  /** (옛 저장 호환용) 예전에는 공동체에 붙던 출신 배경. 지금은 주민 개인 항목이라 늘 null */
   background: BackgroundId | null;
   /** 찾아와 합류 답을 기다리는 방문자 대기열(먼저 온 순서, 최대 VISIT.maxQueue) */
   visitors: Visitor[];

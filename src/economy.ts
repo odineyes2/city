@@ -401,7 +401,7 @@ export function economy(s: GameState): EconomyFlow {
       const output =
         f.amount *
         worker.skill *
-        outputFactor(worker, f.resource === "food", s.background) *
+        outputFactor(worker, f.resource === "food") *
         health *
         fit *
         growth *

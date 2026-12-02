@@ -1,6 +1,5 @@
-import { startingConstruction } from "./construction";
-import type { BackgroundId, Facility, GameState, Gender, Resource, ResidentLookChoice, Role } from "./model";
-import { DEFAULT_MAP, type FollowerDraft, type MapId } from "./origins";
+import type { BackgroundId, Facility, GameState, Gender, Resource, ResidentLookChoice, Role, TraitId } from "./model";
+import { DEFAULT_MAP, personFrom, rollSkill, type FollowerDraft, type MapId } from "./origins";
 /** 처음 주민 10명의 성별(p0–p9 순서). 바꾸려면 이 목록만 고친다. */
 export const STARTING_GENDERS: Gender[] = [
   "female", // 윤서
@@ -132,12 +131,16 @@ export const STATUS_NAMES = {
   restoring: "복구 중",
   operating: "운영 중",
 };
+/** 첫 지도자: 시작 화면에서 직접 고른다는 것만 다르고, 항목은 다른 주민과 같은 틀(PersonDraft) */
 export interface LeaderProfile {
   name: string;
   gender: Gender;
   role: Role;
   look: ResidentLookChoice;
-  background: BackgroundId;
+  background: BackgroundId | null;
+  trait: TraitId | null;
+  /** 없으면 부하와 같은 범위에서 뽑는다 */
+  skill?: number;
 }
 /** 시작 화면에서 고른 내용으로 새 게임: 지도자 1명 + 부하 2명 */
 export function createCampaign(options: {
@@ -151,34 +154,25 @@ export function createCampaign(options: {
   const now = options.now ?? Date.now(),
     seed = options.seed ?? Math.floor(Math.random() * 2 ** 31),
     g = newGame(seed, now, options.campaignId ?? `city-${seed}-${now}`),
-    base = g.people[0],
     l = options.leader;
+  // 지도자·부하 모두 같은 틀(personFrom)로 만든다. 지도자는 시작 화면에서 고른 값, 부하는 뽑은 값.
   g.people = [
-    {
-      ...base,
-      id: "p0",
-      name: l.name.trim().slice(0, 12) || "지도자",
-      gender: l.gender,
-      role: l.role,
-      skill: 1.2,
-      construction: startingConstruction(l.role, l.background === "engineer"),
-      trait: null,
-      look: { ...l.look },
-    },
-    ...options.followers.slice(0, 2).map((f, i) => ({
-      ...base,
-      id: `p${i + 1}`,
-      name: f.name,
-      gender: f.gender,
-      role: f.role,
-      skill: f.skill,
-      construction: startingConstruction(f.role),
-      trait: f.trait,
-      look: { ...f.look },
-    })),
+    personFrom(
+      {
+        name: l.name.trim().slice(0, 12) || "지도자",
+        gender: l.gender,
+        role: l.role,
+        trait: l.trait,
+        background: l.background,
+        skill: l.skill ?? rollSkill(),
+        look: l.look,
+      },
+      "p0",
+    ),
+    ...options.followers.slice(0, 2).map((f, i) => personFrom(f, `p${i + 1}`)),
   ];
   g.mapId = options.mapId ?? DEFAULT_MAP;
-  g.background = l.background;
+  g.background = null;
   g.successor = g.people[1]?.id ?? null;
   g.partySize = 2;
   g.logs = [
@@ -254,26 +248,21 @@ export function newGame(
     seed: seed >>> 0,
     hour: 0,
     resources: { ...ECONOMY.initial },
-    people: names.map((name, i) => ({
-      id: `p${i}`,
-      name,
-      gender: STARTING_GENDERS[i],
-      role: roles[i],
-      trait: null,
-      look: null,
-      skill: 1 + (i % 3) * 0.2,
-      construction: startingConstruction(roles[i]),
-      morale: 78,
-      health: 100,
-      hunger: 0,
-      thirst: 0,
-      injury: 0,
-      alive: true,
-      task: "대기",
-      assignment: null,
-      workplace: null,
-      home: null,
-    })),
+    // 기본 주민(시험·옛 시작)도 같은 틀로 만든다
+    people: names.map((name, i) =>
+      personFrom(
+        {
+          name,
+          gender: STARTING_GENDERS[i],
+          role: roles[i],
+          trait: null,
+          background: null,
+          look: null,
+          skill: 1 + (i % 3) * 0.2,
+        },
+        `p${i}`,
+      ),
+    ),
     buildings: labels.map((name, i) => ({
       id: i,
       ...buildingTraits(i),

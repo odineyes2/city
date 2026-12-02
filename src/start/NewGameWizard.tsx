@@ -9,11 +9,13 @@ import {
   MAPS,
   randomLeaderName,
   rollFollower,
+  rollSkill,
+  TRAIT_IDS,
   TRAITS,
   type FollowerDraft,
   type MapId,
 } from "../origins";
-import type { BackgroundId } from "../model";
+import type { BackgroundId, TraitId } from "../model";
 import ResidentPortrait, { BACKDROP } from "../game/building/ResidentPortrait";
 import { css, HAIRS, SKINS } from "../game/building/residentLook";
 import { startingConstruction } from "../construction";
@@ -77,6 +79,9 @@ export default function NewGameWizard({
   const [role, setRole] = useState<Role>("engineer");
   const [look, setLook] = useState<ResidentLookChoice>({ skin: 0, hair: 0, style: "long" });
   const [background, setBackground] = useState<BackgroundId>("engineer");
+  // 지도자도 부하와 같은 틀: 특성 하나(직접 고름), 숙련은 같은 범위에서 뽑는다
+  const [trait, setTrait] = useState<TraitId>("diligent");
+  const [skill, setSkill] = useState(() => rollSkill());
   const [followers, setFollowers] = useState<FollowerDraft[]>(() => rollTwo(""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -95,6 +100,8 @@ export default function NewGameWizard({
     setLook({ skin: Math.floor(Math.random() * SKINS.length), hair: Math.floor(Math.random() * HAIRS.length), style: pick(HAIR_STYLES[g]) });
     setRole(pick(ROLES));
     setBackground(pick(Object.keys(BACKGROUNDS) as BackgroundId[]));
+    setTrait(pick(TRAIT_IDS));
+    setSkill(rollSkill());
   };
   const reroll = (i: number) =>
     setFollowers((list) =>
@@ -106,7 +113,7 @@ export default function NewGameWizard({
     try {
       await onStart(
         createCampaign({
-          leader: { name: leaderName, gender, role, look, background },
+          leader: { name: leaderName, gender, role, look, background, trait, skill },
           followers,
           mapId,
           campaignId: `city-${crypto.randomUUID()}`,
@@ -258,6 +265,19 @@ export default function NewGameWizard({
                   ))}
                 </div>
               </div>
+              <div className="wizard-field">
+                특성 <small className="wizard-sub">부하와 같은 특성 중 하나 · 숙련 {skill.toFixed(1)}{" "}
+                  <button className="start-link" onClick={() => setSkill(rollSkill())}>↻ 숙련 다시 뽑기</button>
+                </small>
+                <div className="wizard-backgrounds">
+                  {TRAIT_IDS.map((id) => (
+                    <button key={id} aria-pressed={trait === id} onClick={() => setTrait(id)}>
+                      <b className={TRAITS[id].good ? "" : "bad"}>{TRAITS[id].name}</b>
+                      <small>{TRAITS[id].description}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
               {/* 시공 숙련: 쉘터 굴착은 시공 1 이상인 주민만 할 수 있다 */}
               {(() => {
                 const c = startingConstruction(role, background === "engineer");
@@ -293,11 +313,16 @@ export default function NewGameWizard({
                     <b>{f.name}</b>
                     <small>
                       {ROLE_NAMES[f.role]} · {f.gender === "female" ? "여성" : "남성"} · 숙련 {f.skill.toFixed(1)} · 시공{" "}
-                      {startingConstruction(f.role).toFixed(1)}
+                      {startingConstruction(f.role, f.background === "engineer").toFixed(1)}
                     </small>
                     <p className={`resident-trait ${t.good ? "good" : "bad"}`}>
                       특성 <b>{t.name}</b> · {t.description}
                     </p>
+                    {f.background && (
+                      <p className="resident-trait good">
+                        출신 <b>{BACKGROUNDS[f.background].name}</b> · {BACKGROUNDS[f.background].description}
+                      </p>
+                    )}
                     <button className="start-secondary" onClick={() => reroll(i)}>
                       ↻ 다시 뽑기
                     </button>

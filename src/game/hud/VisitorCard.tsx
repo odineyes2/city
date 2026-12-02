@@ -4,7 +4,7 @@
 import { constructionLevel } from "../../construction";
 import type { Command, GameState } from "../../model";
 import { ROLE_NAMES } from "../../data";
-import { TRAITS } from "../../origins";
+import { BACKGROUNDS, TRAITS } from "../../origins";
 import { LIFE } from "../../config";
 import { capacity, living } from "../../engine";
 import ResidentPortrait from "../building/ResidentPortrait";
@@ -47,6 +47,11 @@ export default function VisitorCard({
         {v.trait && (
           <p className={`resident-trait ${TRAITS[v.trait].good ? "good" : "bad"}`}>
             특성 <b>{TRAITS[v.trait].name}</b> · {TRAITS[v.trait].description}
+          </p>
+        )}
+        {v.background && (
+          <p className="resident-trait good">
+            출신 <b>{BACKGROUNDS[v.background].name}</b> · {BACKGROUNDS[v.background].description}
           </p>
         )}
         <div className="visitor-actions">

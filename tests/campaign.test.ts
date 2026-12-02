@@ -4,7 +4,7 @@ import { createCampaign, newGame, type LeaderProfile } from "../src/data";
 import { advance, titleRequirements, combatPower } from "../src/engine";
 import { economy } from "../src/economy";
 import { decodeSave, serialize } from "../src/save";
-import { rollFollower, TRAITS, MAPS } from "../src/origins";
+import { personFrom, rollFollower, TRAITS, MAPS } from "../src/origins";
 import { residentLook, SKINS, HAIRS } from "../src/game/building/residentLook";
 import { run } from "./rooms-helpers";
 
@@ -14,6 +14,8 @@ const leader: LeaderProfile = {
   role: "engineer",
   look: { skin: 2, hair: 3, style: "ponytail" },
   background: "merchant",
+  trait: "handy",
+  skill: 1.2,
 };
 const seq = (values: number[]) => {
   let i = 0;
@@ -32,12 +34,13 @@ describe("새 게임(시작 화면)", () => {
   it("지도자 1명 + 부하 2명, 고른 맵·출신·외모로 시작한다", () => {
     const g = campaign();
     expect(g.people).toHaveLength(3);
-    expect(g.people[0]).toMatchObject({ id: "p0", name: "한별", role: "engineer", trait: null, look: leader.look });
+    // 지도자도 같은 틀: 고른 특성·배경을 개인 항목으로 가진다
+    expect(g.people[0]).toMatchObject({ id: "p0", name: "한별", role: "engineer", trait: "handy", background: "merchant", skill: 1.2, look: leader.look });
     expect(g.leader).toBe("p0");
     expect(g.successor).toBe("p1");
     expect(g.mapId).toBe("basic-1");
     expect(MAPS[g.mapId as keyof typeof MAPS].name).toBe("기본맵 1");
-    expect(g.background).toBe("merchant");
+    expect(g.background).toBeNull();
     expect(g.people.slice(1).every((p) => p.trait && p.trait in TRAITS && p.look)).toBe(true);
     expect(g.logs[0].text).toContain("한별");
     expect(g.partySize).toBe(2);
@@ -85,23 +88,48 @@ describe("특성·출신 배경 효과", () => {
     expect(economy(g).demand.food).toBeCloseTo(before + 0.4 * 0.18, 5);
   });
 
-  it("떠돌이 상인 출신은 선물 보급 관계가 4 더 오른다", () => {
+  it("지도자가 떠돌이 상인 출신이면 선물 보급 관계가 4 더 오르고, 지도자가 바뀌면 새 지도자를 따른다", () => {
     const plain = run(newGame(5, 0, "c"), { type: "gift", faction: "bridge" });
     const g = newGame(5, 0, "c");
-    g.background = "merchant";
+    g.people[3].background = "merchant";
+    // 지도자가 아닌 상인은 효과 없음
+    expect(run(structuredClone(g), { type: "gift", faction: "bridge" }).factions[0].relation).toBe(plain.factions[0].relation);
+    g.leader = g.people[3].id;
     const merchant = run(g, { type: "gift", faction: "bridge" });
     expect(merchant.factions[0].relation - plain.factions[0].relation).toBe(4);
     expect(merchant.logs[0].text).toContain("+16");
   });
 
-  it("명사수·전직 경비대는 전투력을 올리고, 겁쟁이는 낮춘다", () => {
+  it("명사수·전직 경비대(본인)는 전투력을 올리고, 겁쟁이는 낮춘다", () => {
     const g = newGame(5, 0, "c"),
       base = combatPower(g);
-    g.background = "guard";
+    g.people.forEach((p) => (p.background = "guard"));
     expect(combatPower(g)).toBeGreaterThan(base);
-    g.background = null;
+    g.people.forEach((p) => (p.background = null));
     g.people.forEach((p) => (p.trait = "timid"));
     expect(combatPower(g)).toBeLessThan(base);
+  });
+});
+
+describe("인물 공통 틀", () => {
+  it("지도자·부하·방문자 모두 같은 함수로 만들어지고, 시공 숙련은 역할·배경에서 같은 규칙으로 정해진다", () => {
+    const leaderEngineer = createCampaign({
+      leader: { ...leader, role: "farmer", background: "engineer" },
+      followers: [rollFollower([]), rollFollower([])],
+      seed: 3,
+      now: 0,
+      campaignId: "c2",
+    }).people[0];
+    expect(leaderEngineer.construction).toBe(1);
+    const f = personFrom({ ...rollFollower([]), role: "engineer", background: "engineer" }, "x");
+    expect(f.construction).toBe(1.5);
+    // 방문자가 합류해도 배경·특성이 그대로 주민 항목이 된다
+    const g = newGame(5, 0, "c");
+    g.visitors = [
+      { id: "v1", name: "새솔", gender: "female", role: "engineer", trait: "handy", background: "engineer", skill: 1.1, construction: 1.5, story: "", arrived: 0, leaves: 99 },
+    ];
+    const joined = run(g, { type: "visitor", visitor: "v1", accept: true }).people.find((p) => p.id === "v1")!;
+    expect(joined).toMatchObject({ trait: "handy", background: "engineer", construction: 1.5 });
   });
 });
 
@@ -111,7 +139,7 @@ describe("저장", () => {
       back = decodeSave(serialize(g, 2000));
     expect(back.people[0].look).toEqual(leader.look);
     expect(back.people[1].trait).toBe(g.people[1].trait);
-    expect(back.background).toBe("merchant");
+    expect(back.people[0].background).toBe("merchant");
     expect(back.mapId).toBe("basic-1");
   });
 
@@ -126,7 +154,17 @@ describe("저장", () => {
     const back = decodeSave(JSON.stringify(old));
     expect(back.mapId).toBe("basic-1");
     expect(back.background).toBeNull();
-    expect(back.people.every((p) => p.trait === null && p.look === null)).toBe(true);
+    expect(back.people.every((p) => p.trait === null && p.look === null && p.background === null)).toBe(true);
+  });
+
+  it("공동체 출신 배경을 쓰던 옛 저장은 그 배경을 지도자 개인에게 옮긴다", () => {
+    const old = JSON.parse(serialize(newGame(5, 0, "c"), 1)) as Record<string, unknown>;
+    old.background = "farmer";
+    for (const p of old.people as Record<string, unknown>[]) delete p.background;
+    const back = decodeSave(JSON.stringify(old));
+    expect(back.background).toBeNull();
+    expect(back.people.find((p) => p.id === back.leader)!.background).toBe("farmer");
+    expect(back.people.filter((p) => p.background).length).toBe(1);
   });
 
   it("없는 특성·외모 값은 거부한다", () => {
