@@ -17,7 +17,8 @@ export const LESSON_COUNT = lessons.length;
 export function guideMessage(game: GameState, presentation: GamePresentation, topic: GuideTopic, step: number): GuideMessage {
   if (topic === "intro") return lessons[Math.max(0, Math.min(lessons.length - 1, Math.floor(step) || 0))];
   if (game.ended) return {title:"공동체의 여정", text:"현재 여정이 종료되어 시간이 멈췄어요. 운영실에서 기록과 다음 선택을 확인해 주세요.",expression:"concern",destination:"management"};
-  if (game.pendingSuccession) return {title:"당신의 결정이 필요해요", text:"지도자 계승을 기다리며 시간이 멈췄어요. 운영실에서 직접 결정해 주세요. 제가 자동으로 후계자를 고르지는 않아요.",expression:"concern",destination:"management"};
+  if (game.pendingSuccession) return {title:"당신의 결정이 필요해요", text:"지도자 계승을 기다리며 시간이 멈췄어요. 사망 원인과 업적을 확인하고 후계자를 직접 골라 주세요. 제가 자동으로 고르지는 않아요.",expression:"concern",destination:"management"};
+  if (game.crisis) return {title:"지도자가 위독해요", text:"굶주림이나 갈증으로 지도자의 체력이 위험해요. 식량·식수 생산을 먼저 늘려 주세요. 그대로 두면 몇 시간 안에 계승을 결정해야 해요.",expression:"concern",destination:"management"};
   if (topic === "diplomacy") {
     if (game.title === "baron") return {title:"남작으로 인정받았어요",text:"작위를 얻었어요. 재건은 계속할 수 있지만, 남아 있는 계약 의무와 자원 수지를 함께 살펴보세요.",expression:"welcome",destination:"management"};
     const requirements = titleRequirements(game).map(r => `${r.label}: ${Math.min(r.current,r.target).toFixed(0)}/${r.target}`).join(" · ");

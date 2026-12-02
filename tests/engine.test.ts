@@ -195,6 +195,46 @@ describe("전투와 지도자", () => {
     expect(ended.ended).toBe(true);
     expect(advance(ended, 5).hour).toBe(ended.hour);
   });
+  it("전사한 지도자의 사망 원인·장소와 재임 업적을 남기고, 계승 때 후계자를 고른다", () => {
+    let s = newGame();
+    s.buildings[1].danger = 500;
+    s = run(s, { type: "expeditionLeader", value: true });
+    s = run(s, { type: "secure", building: 1 });
+    const dead = s.people.find((p) => p.id === s.leader)!;
+    expect(dead.death).toMatchObject({ cause: "battle", place: s.buildings[1].name });
+    expect(s.reign.battlesLost).toBe(1);
+    expect(s.reign.lost).toBeGreaterThanOrEqual(1);
+    const pick = living(s).find((p) => p.id !== s.successor)!;
+    const next = run(s, { type: "succeed", person: pick.id });
+    expect(next.leader).toBe(pick.id);
+    expect(next.reign).toMatchObject({ since: next.hour, battlesLost: 0, lost: 0 });
+    expect(dispatch(s, { type: "succeed", person: dead.id }).error).toBeDefined();
+    // 저장했다 불러와도 기록이 남는다
+    const back = deserialize(serialize(s, 1000), 1000);
+    expect(back.people.find((p) => p.id === dead.id)?.death?.cause).toBe("battle");
+  });
+  it("갈증으로 지도자가 위독해지면 시간을 멈추고, 전원 사망이면 계승 없이 전멸로 끝난다", () => {
+    let s = newGame();
+    s.clock.speed = 1;
+    s.resources.water = 0;
+    s.people.forEach((p) => {
+      p.thirst = 100;
+      p.health = 45;
+    });
+    // 정수 칸을 없애 식수가 다시 들어오지 않게 한다
+    s.buildings.forEach((b) => b.rooms.forEach((r) => r.facility === "pump" && (r.facility = null)));
+    s = advance(s, 1);
+    expect(s.crisis).toMatchObject({ person: s.leader, cause: "thirst" });
+    expect(s.clock.speed).toBe(0);
+    expect(advance(s, 5).hour).toBe(s.hour);
+    s = run(s, { type: "ack" });
+    expect(s.crisis).toBeNull();
+    s = advance(s, 50);
+    expect(living(s)).toHaveLength(0);
+    expect(s.ended).toBe(true);
+    expect(s.pendingSuccession).toBe(false);
+    expect(s.people.every((p) => p.death?.cause === "thirst")).toBe(true);
+  });
 });
 
 describe("외교와 저장", () => {
@@ -283,5 +323,29 @@ describe("외교와 저장", () => {
     const bad = newGame();
     bad.people[0].role = "invalid" as Role;
     expect(() => deserialize(serialize(bad))).toThrow();
+  });
+});
+
+describe("옛 저장의 지도자 사망 기록", () => {
+  it("전원 사망 후 계승 대기로 멈춘 저장은 전멸로 끝내고, 원인은 남은 수치로 추정한다", () => {
+    const s = newGame();
+    s.clock.speed = 0;
+    s.pendingSuccession = true;
+    s.people.forEach((p) => {
+      p.alive = false;
+      p.health = 0;
+      p.thirst = 100;
+      p.assignment = null;
+    });
+    const raw = JSON.parse(serialize(s, 1000));
+    const state = raw.state ?? raw;
+    delete state.reign;
+    delete state.crisis;
+    state.people.forEach((p: { death?: unknown }) => delete p.death);
+    const back = deserialize(JSON.stringify(raw), 1000);
+    expect(back.ended).toBe(true);
+    expect(back.pendingSuccession).toBe(false);
+    expect(back.people.every((p) => p.death?.cause === "thirst" && p.death.hour === undefined)).toBe(true);
+    expect(back.reign.trackedFrom).toBe(0);
   });
 });

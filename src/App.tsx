@@ -1,5 +1,6 @@
 import { constructionText } from "./construction";
 import MessageDialog from "./MessageDialog";
+import { CrisisDialog, EndedDialog, SuccessionDialog } from "./LeaderDialogs";
 import GameShell from "./game/GameShell";
 import { restoreQuote } from "./buildings";
 import { formatClock } from "./daytime";
@@ -968,8 +969,9 @@ export default function App({
                 </div>
                 <h3 className="subheading">후계 후보</h3>
                 <p className="muted">
-                  지도자 사망 시 시간이 멈추고 계승 여부를 선택합니다. 후보도
-                  사망하면 생존자 중 사기가 높은 주민이 대신합니다.
+                  지도자가 사망하면 시간이 멈추고, 사망 원인·업적과 함께 이
+                  후보가 먼저 선택된 계승 창이 뜹니다. 그때 다른 주민으로 바꿀 수
+                  있습니다.
                 </p>
                 <select
                   className="full-select"
@@ -1551,29 +1553,16 @@ export default function App({
           }}
         />
       ) : !help && game.ended ? (
-        <MessageDialog
-          icon="flag"
-          title="이 공동체의 기록을 마칩니다."
-          message="여정이 끝났습니다. 기록을 남기거나 새로운 여정을 떠나세요."
-          detail={`${time(game.hour)} · 생존 주민 ${people.length}명 · 지배 건물 ${owned(game).length}곳`}
-          extra={[{ label: "기록 내보내기", onClick: exportSave }]}
-          cancel={{ label: "저장 불러오기", onClick: load }}
-          confirm={{ label: "새로운 여정", onClick: () => void exitToTitle() }}
+        <EndedDialog
+          game={game}
+          onExport={exportSave}
+          onLoad={load}
+          onNew={() => void exitToTitle()}
         />
       ) : !help && game.pendingSuccession ? (
-        <MessageDialog
-          icon="crown"
-          title={`${leader.name}의 뒤를 이어.`}
-          message={`지도자가 사망했습니다. 시간은 멈췄습니다. ${
-            people.find((p) => p.id === game.successor)?.name ?? "사기가 가장 높은 생존자"
-          }에게 공동체를 맡기거나 이 여정을 끝낼 수 있습니다.`}
-          cancel={{ label: "여정 종료", onClick: () => act({ type: "end" }) }}
-          confirm={{
-            label: "후계자로 계속",
-            disabled: !people.length,
-            onClick: () => act({ type: "succeed" }),
-          }}
-        />
+        <SuccessionDialog key={game.leader} game={game} act={act} />
+      ) : !help && game.crisis ? (
+        <CrisisDialog game={game} act={act} />
       ) : null}
     </div>
     </GameShell>

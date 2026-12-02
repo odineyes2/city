@@ -4,6 +4,7 @@
 // - 파견(dispatch): 역할이 맞는 주민을 정한 시간 보내면 돌아올 때 성공(그동안 일에서 빠진다).
 // 성공하면 보상과 의뢰주 세력 관계, 픽서 평판이 오르고, 실패하면 평판·관계가 떨어진다.
 // 술집 열기: 술집 칸(설계도 필요)을 짓거나, 시장 건물(교각 시장)을 확보·복구하면 그 안의 선술집이 열린다.
+import { tally } from "./reign";
 import { FACILITIES, RESOURCE_NAMES, ROLE_NAMES } from "./data";
 import { clockHour } from "./daytime";
 import type { FactionRequest, GameState, Person, Resource, Role } from "./model";
@@ -184,6 +185,7 @@ function succeed(s: GameState, r: FactionRequest) {
     gain = r.reward.kind === "relation" ? REQUESTS.relationReward : REQUESTS.relation;
   if (f) f.relation = Math.min(100, f.relation + gain);
   s.fixerRep += REQUESTS.successRep;
+  tally(s, "requests");
   let reward = requestText(s, r).reward.replace(/ · 관계 \+\d+$/, "");
   if (r.reward.kind === "parts") s.parts += r.reward.amount;
   if (r.reward.kind === "materials") s.resources.materials += r.reward.amount;

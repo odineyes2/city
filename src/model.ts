@@ -106,6 +106,38 @@ export interface Person {
   workplace: RoomRef | null;
   /** 직접 정한 생활실(주거 칸). null이면 쉘터 공동 생활실 */
   home: RoomRef | null;
+  /** 사망 기록(언제·왜·어디서). 살아 있거나 기록 이전에 죽었으면 없음 */
+  death?: Death;
+}
+/** 사망 원인: 굶주림·갈증(탈수)·전투 부상. 옛 저장에서 기록 없이 죽은 주민은 unknown */
+export type DeathCause = "hunger" | "thirst" | "battle" | "unknown";
+export interface Death {
+  /** 사망 시각. 옛 저장에서 원인만 추정한 경우 없음 */
+  hour?: number;
+  cause: DeathCause;
+  /** 전투면 싸운 건물 이름 */
+  place?: string;
+}
+/** 지금 지도자가 다스리는 동안의 업적(계승하면 새로 센다) */
+export interface Reign {
+  /** 취임한 게임 시각 */
+  since: number;
+  /** 옛 저장을 옮겨 온 경우, 이 시각부터 세기 시작했다(그 전 업적은 기록 없음) */
+  trackedFrom?: number;
+  /** 확보한 건물 */
+  secured: number;
+  battlesWon: number;
+  battlesLost: number;
+  /** 합류한 주민 */
+  joined: number;
+  /** 잃은 주민 */
+  lost: number;
+  /** 다녀온 탐사 */
+  expeditions: number;
+  /** 끝낸 의뢰 */
+  requests: number;
+  /** 완공한 시설·복구·증축 */
+  built: number;
 }
 export interface RoomBuild extends Partial<JobCrew> {
   target: Facility;
@@ -251,6 +283,10 @@ export interface GameState {
   contract: Contract | null;
   pendingSuccession: boolean;
   ended: boolean;
+  /** 지금 지도자의 업적 기록 */
+  reign: Reign;
+  /** 지도자 위독 경고(시간을 멈추고 확인을 기다린다). 없으면 null */
+  crisis: { person: string; cause: DeathCause; hour: number } | null;
   logs: LogEntry[];
   nextLog: number;
   battles: Battle[];
@@ -342,7 +378,11 @@ export type Command = (
   | { type: "request"; request: number; action: "accept" | "decline" | "deliver"; people?: string[] }
   | { type: "priority"; area: WorkArea; priority: Priority }
   | { type: "speed"; speed: Speed }
-  | { type: "succeed" | "end" }
+  // person: 계승할 주민(생략하면 정해 둔 후계 후보, 그도 없으면 사기가 가장 높은 주민)
+  | { type: "succeed"; person?: string }
+  | { type: "end" }
+  // 위독 경고 확인
+  | { type: "ack" }
 ) & {
   id?: string;
   /** 명령을 내린 실제 시각(ms). 생략하면 지금 */

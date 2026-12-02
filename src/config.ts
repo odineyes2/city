@@ -185,6 +185,8 @@ export const LIFE = {
   thirstGain: 15,
   thirstRecovery: 12,
   criticalNeed: 60,
+  /** 결핍으로 체력이 이 아래로 떨어지면 경고(지도자면 시간을 멈춘다) */
+  dangerHealth: 40,
   logEvery: 6,
 };
 export const ACTIONS = {

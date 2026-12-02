@@ -38,6 +38,8 @@ import {
   CONSTRUCTION,
 } from "./config";
 import { homeComfort } from "./adjacency";
+import { blankReign, DEATH_NAMES, needHarm, tally } from "./reign";
+import type { DeathCause } from "./model";
 import { resolveIncident, tickIncidents } from "./incidents";
 import { addMastery, CHEMISTRY, MASTERY_NAMES } from "./residents";
 import { ALCOHOL, answerRequest, tickRequests } from "./requests";
@@ -233,22 +235,45 @@ export function requiredRelation(
   return 65 - (allegiance ? 15 : 0) - (tax ? 10 : 0) - (military ? 10 : 0);
 }
 
-function deaths(s: GameState) {
+/** 체력이 0이 된 주민을 사망 처리한다. battle이 없으면 굶주림·갈증 중 몸을 해친 쪽을 원인으로 적는다. */
+function deaths(s: GameState, battle?: { place: string }) {
   for (const p of living(s).filter((p) => p.health <= 0)) {
+    const cause: DeathCause = battle ? "battle" : (needHarm(p) ?? "unknown");
     p.alive = false;
     p.assignment = null;
     p.task = "사망";
-    log(s, `${p.name} 사망. 공동체가 동료를 잃었습니다.`, "combat");
+    p.death = { hour: s.hour, cause, ...(battle ? { place: battle.place } : {}) };
+    tally(s, "lost");
+    if (s.crisis?.person === p.id) s.crisis = null;
+    log(s, `${p.name} 사망(${DEATH_NAMES[cause]}). 공동체가 동료를 잃었습니다.`, "combat", true);
     living(s).forEach((q) => (q.morale = Math.max(0, q.morale - 8)));
   }
-  if (!s.people.find((p) => p.id === s.leader)?.alive && !s.pendingSuccession) {
-    s.pendingSuccession = true;
+  if (!s.people.find((p) => p.id === s.leader)?.alive && !s.pendingSuccession && !s.ended) {
     s.clock.speed = 0;
+    s.crisis = null;
+    // 이을 사람이 아무도 없으면 계승을 물을 것 없이 공동체가 끝난다
+    if (!living(s).length) {
+      s.ended = true;
+      log(s, "마지막 생존자까지 쓰러졌습니다. 공동체가 전멸했습니다.", "system", true);
+      return;
+    }
+    s.pendingSuccession = true;
     log(
       s,
       "지도자가 사망했습니다. 시간 진행이 중단됩니다. 계승 또는 공동체의 여정 종료를 결정하세요.",
     );
   }
+}
+/** 결핍으로 체력이 위험선 아래로 처음 떨어지면 알린다. 지도자면 시간을 멈추고 위독 경고를 띄운다. */
+function warnHealth(s: GameState, p: Person, before: number, offline: boolean) {
+  const harm = needHarm(p);
+  if (!harm || offline || before <= LIFE.dangerHealth || p.health > LIFE.dangerHealth) return;
+  const why = DEATH_NAMES[harm];
+  if (p.id === s.leader) {
+    s.crisis = { person: p.id, cause: harm, hour: s.hour };
+    s.clock.speed = 0;
+    log(s, `지도자 ${p.name}이(가) ${why}으로 위독합니다(체력 ${Math.round(p.health)}). 시간을 멈췄습니다.`, "system", true);
+  } else log(s, `${p.name}이(가) ${why}으로 쓰러지기 직전입니다(체력 ${Math.round(p.health)}).`, "system", true);
 }
 export function advance(
   source: GameState,
@@ -262,7 +287,7 @@ export function advance(
     Math.min(offline ? OFFLINE_LIMIT : TIME.maxAdvanceHours, Math.floor(hours)),
   );
   for (let i = 0; i < limit; i++) {
-    if (s.ended || s.pendingSuccession) break;
+    if (s.ended || s.pendingSuccession || s.crisis) break;
     s.hour++;
     s.revision++;
     const flow = economy(s);
@@ -334,6 +359,7 @@ export function advance(
                 operating(s).reduce((n, b) => n + b.effects.healing, 0)) *
               injuryFactor(p)),
       );
+      const before = p.health;
       p.health = Math.min(
         100,
         Math.max(
@@ -346,6 +372,7 @@ export function advance(
                 : LIFE.healthRecovery),
         ),
       );
+      warnHealth(s, p, before, offline);
     }
     if (s.hour % LIFE.logEvery === 0) {
       const worker =
@@ -437,6 +464,7 @@ export function advance(
 
 /** 다 된 공사를 마무리한다(칸이면 시설 완공, 건물이면 복구·증축·병합 반영). */
 function finishJob(s: GameState, ref: JobRef) {
+  tally(s, "built");
   // 마칠 때 붙어 있던 인원은 시공 경험을 얻는다
   for (const p of crewPeople(s, ref.job)) {
     const up = addConstruction(p, ref.kind, ref.building.level + 1);
@@ -760,20 +788,27 @@ function execute(source: GameState, command: Command): Result {
           { construction: v.construction, morale: 70, task: "정착" },
         ),
       );
+      tally(s, "joined");
       log(s, `${v.name} 합류. 새벽 공동체가 ${living(s).length}명이 되었습니다.`, "work", true);
     } else log(s, `${v.name}을(를) 돌려보냈습니다.`, "system");
     s.visitors = s.visitors.filter((x) => x.id !== v.id);
     return { state: s };
   }
   if (command.type === "succeed") {
-    const heir =
-      living(s).find((p) => p.id === s.successor) ??
-      living(s).sort((a, b) => b.morale - a.morale)[0];
-    if (!heir) return fail("살아 있는 계승 후보가 없습니다.");
     if (!s.pendingSuccession) return fail("현재 계승이 필요하지 않습니다.");
+    const chosen = command.person
+      ? living(s).find((p) => p.id === command.person)
+      : undefined;
+    if (command.person && !chosen) return fail("살아 있는 주민을 고르세요.");
+    const heir =
+      chosen ??
+      living(s).find((p) => p.id === s.successor) ??
+      [...living(s)].sort((a, b) => b.morale - a.morale)[0];
+    if (!heir) return fail("살아 있는 계승 후보가 없습니다.");
     s.leader = heir.id;
     s.successor = living(s).find((p) => p.id !== heir.id)?.id ?? null;
     s.pendingSuccession = false;
+    s.reign = blankReign(s.hour);
     log(
       s,
       `${heir.name} 지도자 계승. 공동체의 영토와 작위, 계약을 이어받습니다.`,
@@ -787,6 +822,10 @@ function execute(source: GameState, command: Command): Result {
     s.clock.speed = 0;
     s.pendingSuccession = false;
     log(s, "공동체의 여정을 종료했습니다.");
+    return { state: s };
+  }
+  if (command.type === "ack") {
+    s.crisis = null;
     return { state: s };
   }
   if (command.type === "speed") {
@@ -1029,15 +1068,17 @@ function execute(source: GameState, command: Command): Result {
           casualties,
         });
         s.battles = s.battles.slice(0, 10);
+        tally(s, won ? "battlesWon" : "battlesLost");
         log(
           s,
           `${b.name} ${won ? "확보 성공" : "전투 패배"} · 아군 ${strength} × 변수 ${roll.toFixed(2)} / 방어 ${enemy}. ${casualties.join(", ")}${faction ? `. ${faction.name} 관계 -20` : ""}`,
           "combat",
         );
-        deaths(s);
+        deaths(s, { place: b.name });
         if (!won) return { state: s };
       }
       b.owner = "player";
+      tally(s, "secured");
       b.status = "secured";
       const beforeLoot = s.resources.materials;
       s.resources.materials += Math.max(

@@ -49,6 +49,7 @@ export const genderFor = (id: string, index: number): Gender =>
       : "female";
 import { ECONOMY, DEFAULT_PRIORITIES } from "./config";
 import { buildingTraits } from "./buildings";
+import { blankReign } from "./reign";
 export const RESOURCE_NAMES: Record<Resource, string> = {
   food: "식량",
   water: "식수",
@@ -333,6 +334,8 @@ export function newGame(
     contract: null,
     pendingSuccession: false,
     ended: false,
+    reign: blankReign(0),
+    crisis: null,
     logs: [
       {
         id: 0,

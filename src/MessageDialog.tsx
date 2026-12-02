@@ -73,6 +73,8 @@ export default function MessageDialog({
   confirm,
   extra,
   onDismiss,
+  wide = false,
+  children,
 }: {
   icon?: DialogIcon;
   tone?: "normal" | "danger";
@@ -88,6 +90,10 @@ export default function MessageDialog({
   extra?: DialogAction[];
   /** 바깥 누르기·Esc로 닫기. 없으면 닫히지 않는다 */
   onDismiss?: () => void;
+  /** 본문(children)이 큰 결정 창: 폭을 넓히고 본문을 스크롤한다 */
+  wide?: boolean;
+  /** 안내 아래에 들어가는 본문(요약 표·후보 고르기 등). 모양은 그대로 두고 내용만 늘린다 */
+  children?: ReactNode;
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null),
     confirmRef = useRef<HTMLButtonElement>(null),
@@ -107,7 +113,7 @@ export default function MessageDialog({
       onClick={(e) => e.target === e.currentTarget && onDismiss?.()}
     >
       <div
-        className={`ac-dialog ${tone === "danger" ? "danger" : ""}`}
+        className={`ac-dialog ${tone === "danger" ? "danger" : ""} ${wide ? "wide" : ""}`}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="ac-dialog-title"
@@ -128,6 +134,7 @@ export default function MessageDialog({
         <h2 id="ac-dialog-title">{title}</h2>
         <p id="ac-dialog-message">{message}</p>
         {detail && <div className="ac-dialog-detail">{detail}</div>}
+        {children && <div className="ac-dialog-body">{children}</div>}
         {extra?.length ? (
           <div className="ac-dialog-extra">
             {extra.map((a) => (

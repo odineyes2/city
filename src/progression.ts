@@ -3,6 +3,7 @@
 //   돌아오면 부품과 확률로 설계도를 얻고, 위험한 곳일수록 다칠 수 있다. 같은 곳을 다시 뒤지면 덜 나온다.
 // - 설계도: 시설 종류마다 하나. 있으면 그 시설 칸을 2·3단계로 올릴 수 있다.
 // - 업그레이드: 칸 공사(실제 시간)로 진행하고, 공사 중에는 그 칸이 멈춘다. 재개발하면 1단계로 돌아간다.
+import { tally } from "./reign";
 import { FACILITIES } from "./data";
 import { JOBS, ROOMS } from "./config";
 import { jobDuration } from "./jobs";
@@ -138,6 +139,7 @@ export function returnExpeditions(s: GameState, random: () => number): string[] 
         .map((id) => s.people.find((p) => p.id === id))
         .filter((p): p is Person => !!p && p.alive);
     if (!people.length) continue;
+    tally(s, "expeditions");
     const p = expeditionPreview(s, b, people.length);
     s.scavenged[b.id] = (s.scavenged[b.id] ?? 0) + 1;
     s.parts += p.parts;
