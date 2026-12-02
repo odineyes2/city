@@ -123,8 +123,8 @@ describe("인물 공통 틀", () => {
     expect(leaderEngineer.construction).toBe(1);
     const f = personFrom({ ...rollFollower([]), role: "engineer", background: "engineer" }, "x");
     expect(f.construction).toBe(1.5);
-    // 방문자가 합류해도 배경·특성이 그대로 주민 항목이 된다
-    const g = newGame(5, 0, "c");
+    // 방문자가 합류해도 배경·특성이 그대로 주민 항목이 된다(3명 시작이라 자리가 있다)
+    const g = campaign();
     g.visitors = [
       { id: "v1", name: "새솔", gender: "female", role: "engineer", trait: "handy", background: "engineer", skill: 1.1, construction: 1.5, story: "", arrived: 0, leaves: 99 },
     ];
