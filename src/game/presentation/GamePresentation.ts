@@ -448,6 +448,14 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     roomIds = new Set(layoutRooms.map((r) => r.id)),
     entryId = layout.entryNode,
     plotId = layoutRooms.find((r) => r.kind === "repair" && r.slot === undefined)?.id;
+  // 굴착(쉘터)·증축 중이면 새로 여는 층의 막힌 칸이 공사 현장이다: 인원이 그리로 가고 칸에 작업 모습이 보인다
+  const growMain = complexMain(s, b),
+    growing = growMain.status === "restoring" && growMain.project?.kind === "expand",
+    firstLocked = layoutRooms.find((r) => r.kind === "locked"),
+    digRooms =
+      growing && firstLocked
+        ? layoutRooms.filter((r) => r.kind === "locked" && r.floor === firstLocked.floor).map((r) => r.id)
+        : [];
   const allOutput = Object.values(flow.facilities).reduce(
     (sum, f) => {
       for (const k of Object.keys(sum) as (keyof Stock)[])
@@ -494,6 +502,12 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
           if (roomIds.has(id)) return id;
         }
         if (assignment?.area === "repair" && assignment.building === b.id) {
+          // 굴착·증축 인원은 새로 여는 층의 막힌 칸으로(여럿이면 나눠서)
+          if (assignment.room === undefined && digRooms.length) {
+            let h = 0;
+            for (const c of p.id) h += c.charCodeAt(0);
+            return digRooms[h % digRooms.length];
+          }
           if (plotId) return plotId;
         }
         return entryId;
@@ -577,6 +591,13 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       output = home
         ? "무너진 암석이 막고 있습니다 · 개척하면 잔해를 치우고 시설을 짓습니다"
         : "잔해 더미가 막고 있습니다 · 개척하면 잔해를 치우고 시설을 짓습니다";
+    } else if (room.kind === "locked" && digRooms.includes(room.id)) {
+      // 지금 파고(올리고) 있는 층
+      active = workers.length > 0;
+      progress = growMain.progress;
+      output = `${home ? "굴착" : "증축"} ${Math.round(growMain.progress)}% · 이 칸 인원 ${workers.length}명`;
+      warning = crewOn(growMain.id) ? "" : "공사 인원 없음 · 멈춤";
+      activity = active ? 1 : 0;
     } else if (room.kind === "locked") {
       output = home
         ? `단단한 암반 · 굴착하면 이 층에 칸 ${ROOMS.base}개가 열립니다`

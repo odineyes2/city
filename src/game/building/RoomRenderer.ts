@@ -500,6 +500,38 @@ export class RoomRenderer {
         });
     } else if (this.layout.kind === "repair") {
       g.circle(169, 68, 15).fill({ color: 0xe3c886, alpha: a * 0.2 });
+    } else if (this.layout.kind === "locked") {
+      // 굴착·증축 현장: 진행만큼 커지는 굴, 작업등, 튀는 돌 조각과 피어오르는 먼지
+      const p = Math.max(0, Math.min(100, this.data.progress ?? 0)) / 100,
+        rx = 30 + p * 95,
+        ry = 18 + p * 30;
+      g.ellipse(150, 96, rx + 6, ry + 5).fill({ color: 0xd9b46a, alpha: 0.08 + a * 0.08 });
+      g.ellipse(150, 96, rx, ry).fill({ color: 0x141812, alpha: 0.85 });
+      g.ellipse(150, 96, rx, ry).stroke({ color: 0x8a7a55, width: 2, alpha: 0.7 });
+      // 작업등(굴 위쪽)
+      g.circle(150, 96 - ry - 6, 4).fill({ color: 0xf3dc9a, alpha: 0.6 + a * 0.4 });
+      g.poly([146, 96 - ry - 4, 154, 96 - ry - 4, 150 + rx * 0.6, 96 + ry, 150 - rx * 0.6, 96 + ry]).fill({
+        color: 0xf3dc9a,
+        alpha: 0.05,
+      });
+      // 곡괭이질에 튀는 조각(굴 가장자리에서 포물선)
+      for (let i = 0; i < 5; i++) {
+        const t = (this.phase * 1.8 + i / 5) % 1,
+          side = i % 2 ? 1 : -1,
+          x0 = 150 + side * rx * 0.8;
+        g.circle(x0 + side * t * 22, 96 - Math.sin(t * Math.PI) * 26 + t * 8, 1.6).fill({
+          color: 0xb9b49a,
+          alpha: 1 - t,
+        });
+      }
+      // 먼지
+      for (let i = 0; i < 4; i++) {
+        const t = (this.phase * 0.5 + i / 4) % 1;
+        g.circle(150 + Math.sin(i * 2.1 + t * 3) * rx * 0.7, 96 + ry - t * 40, 6 + t * 12).fill({
+          color: 0x9a9480,
+          alpha: 0.22 * (1 - t),
+        });
+      }
     } else if (this.layout.kind === "hydro") {
       // 관에서 떨어지는 물방울과 재배등의 은은한 깜빡임
       for (let i = 0; i < 6; i++) {
