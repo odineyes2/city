@@ -50,6 +50,7 @@ function previewRoom(f: Facility) {
       incident: null,
       level: 1,
       slot: null,
+      job: null,
     };
   return new RoomRenderer(
     {

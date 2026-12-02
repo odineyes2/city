@@ -27,6 +27,8 @@ import {
 import { GROWTH, ROOMS, TIME } from "../../config";
 import { clockHour } from "../../daytime";
 import { incidentAt } from "../../incidents";
+import { crewPeople, findJob, jobRate, type JobRef } from "../../jobs";
+import { hasForeman } from "../../construction";
 import { awayIds } from "../../progression";
 import type { IncidentKind } from "../../model";
 import { weatherAt, type Weather } from "../../weather";
@@ -132,6 +134,36 @@ export interface RoomPresentation {
   level: number;
   /** 건물 칸이면 칸 번호 */
   slot: number | null;
+  /**
+   * 이 칸에서 진행 중인 공사(칸 공사·굴착/증축·복구). 화면은 progress + rate × (지금 - at)로 실시간 진행률을 그린다.
+   * rate: 퍼센트/ms(멈췄으면 0), at: 마지막 정산 시각(ms), stop: 멈춘 이유(진행 중이면 빈 문자열)
+   */
+  job: RoomJob | null;
+}
+export interface RoomJob {
+  progress: number;
+  rate: number;
+  at: number | null;
+  stop: string;
+}
+/** 진행 중인 공사 → 칸에 그릴 진행 정보 */
+function roomJob(s: GameState, ref: JobRef | undefined): RoomJob | null {
+  if (!ref) return null;
+  const crew = crewPeople(s, ref.job),
+    need = (ref.job as { foreman?: number }).foreman ?? 0,
+    rate = jobRate(s, ref.job, crew) * 100;
+  return {
+    progress: ref.progress,
+    rate,
+    at: ref.job.tickedAt ?? null,
+    stop: rate
+      ? ""
+      : !crew.length
+        ? "인원 없음 · 멈춤"
+        : !hasForeman(crew, need)
+          ? `시공 ${need} 책임자 없음 · 멈춤`
+          : "일시정지",
+  };
 }
 export interface BuildingPresentation {
   campaignId: string;
@@ -558,12 +590,14 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       active = false,
       warning = "",
       progress: number | null = null,
+      job: RoomJob | null = null,
       activity = 0;
     const slot = room.slot ?? null,
       r = slot !== null ? b.rooms[slot] : undefined;
     if (r?.build) {
       active = workers.length > 0;
       progress = r.build.progress;
+      job = roomJob(s, findJob(s, b.id, slot ?? undefined));
       output = `${FACILITIES[r.build.target].name} ${r.build.level ? `${r.build.level}단계 업그레이드` : r.facility ? "재개발" : "개발"} ${Math.round(r.build.progress)}% · 인원 ${workers.length}명`;
       warning = active ? "" : "공사 인원 없음 · 멈춤";
       activity = active ? 1 : 0;
@@ -607,6 +641,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       // 지금 파고(올리고) 있는 층
       active = workers.length > 0;
       progress = growMain.progress;
+      job = roomJob(s, findJob(s, growMain.id));
       output = `${home ? "굴착" : "증축"} ${Math.round(growMain.progress)}% · 이 칸 인원 ${workers.length}명`;
       warning = crewOn(growMain.id) ? "" : "공사 인원 없음 · 멈춤";
       activity = active ? 1 : 0;
@@ -617,6 +652,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     } else if (room.kind === "repair") {
       active = b.status === "restoring";
       progress = active ? b.progress : null;
+      job = active ? roomJob(s, findJob(s, b.id)) : null;
       warning = active && !workers.length ? "공사 인원 없음 · 멈춤" : "";
       output = active
         ? `복구 ${Math.round(b.progress)}% · 끝나면 빈 칸 ${roomSlots(b)}개`
@@ -639,6 +675,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       incident: slot !== null && r?.facility && !r.build ? (incidentAt(s, b.id, slot)?.kind ?? null) : null,
       level: r?.facility ? (r.level ?? 1) : 1,
       slot,
+      job: accessible ? job : null,
     };
   };
   const rooms = layoutRooms

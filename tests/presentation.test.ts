@@ -97,3 +97,22 @@ describe("시각화 투영", () => {
     expect(presentGame(s).paused).toBe(true);
   });
 });
+
+describe("건물 화면 공사 진행", () => {
+  it("공사 중인 칸은 진행률·속도·멈춘 이유를 칸 정보로 넘긴다", () => {
+    let s = newGame(727, 1000);
+    s.clock.speed = 1;
+    const room = s.buildings[0].rooms.findIndex((r) => !r.facility && !r.build);
+    const r = dispatch(s, { type: "room", building: 0, room, facility: "pump" });
+    expect(r.error).toBeUndefined();
+    s = r.state;
+    const cell = presentGame(s, 0).interior.rooms.find((x) => x.slot === room)!;
+    expect(cell.job).not.toBeNull();
+    expect(cell.job!.rate).toBeGreaterThan(0);
+    expect(cell.job!.stop).toBe("");
+    s.clock.speed = 0;
+    expect(presentGame(s, 0).interior.rooms.find((x) => x.slot === room)!.job!.stop).toBe("일시정지");
+    const done = presentGame(s, 0).interior.rooms.filter((x) => x.slot !== room && x.slot !== null);
+    expect(done.every((x) => x.job === null)).toBe(true);
+  });
+});

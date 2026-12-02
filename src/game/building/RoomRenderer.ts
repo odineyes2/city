@@ -1,6 +1,7 @@
 import { Container, Graphics, Text } from "pixi.js";
 import type { RoomLayout } from "./BuildingLayout";
 import type { RoomPresentation } from "../presentation/GamePresentation";
+import { formatDuration } from "../../jobs";
 export const rect = (
   g: Graphics,
   x: number,
@@ -160,6 +161,10 @@ export class RoomRenderer {
   /** 시설 단계 표시(2·3단계: 오른쪽 위 금빛 갈매기표, 보강 철판) */
   private upgrade = new Graphics();
   private title: Text;
+  /** 공사 진행 바와 "8% · 남은 3분" 글자(칸 이름 아래) */
+  private jobBar = new Graphics();
+  private jobText: Text;
+  private jobColor = 0xe3d39a;
   private data: RoomPresentation;
   private phase = 0;
   private troublePhase = 0;
@@ -427,7 +432,8 @@ export class RoomRenderer {
     this.art.addChild(this.repairCover, this.upgrade, this.lamp, this.activity, this.trouble);
     this.container.addChild(this.highlight);
     this.title = label(layout.label, 12, 32, 11);
-    this.container.addChild(this.title);
+    this.jobText = label("", 12, 56, 10, 0xe3d39a);
+    this.container.addChild(this.title, this.jobBar, this.jobText);
     this.container.eventMode = "static";
     this.container.cursor = "pointer";
     this.container.on("pointertap", () => onSelect(layout.id));
@@ -519,8 +525,30 @@ export class RoomRenderer {
       g.rect(200, 84, 26, 18).fill(0x6d6a55).stroke({ color: 0x2a2a22, width: 1 });
     }
   }
+  /** 공사 진행: 저장된 진행률에 마지막 정산 뒤 흐른 시간을 더해 매 프레임 그린다(일시정지 중에도 보인다) */
+  private drawJob() {
+    const job = this.data.job,
+      g = this.jobBar;
+    g.clear();
+    if (!job) {
+      if (this.jobText.text) this.jobText.text = "";
+      return;
+    }
+    const since = job.at === null ? 0 : Math.max(0, Date.now() - job.at),
+      p = Math.min(100, job.progress + job.rate * since),
+      w = Math.min(150, this.layout.width - 24),
+      x = 12,
+      y = 50;
+    g.roundRect(x - 1, y - 1, w + 2, 7, 3.5).fill({ color: 0x0c110e, alpha: 0.75 });
+    g.roundRect(x, y, Math.max(2, (w * p) / 100), 5, 2.5).fill(job.stop ? 0x9a8f6a : 0xd9b46a);
+    const text = `${Math.floor(p)}% · ${job.stop || `남은 ${formatDuration((100 - p) / job.rate)}`}`;
+    if (this.jobText.text !== text) this.jobText.text = text;
+    const color = job.stop ? 0xe0a080 : 0xe3d39a;
+    if (this.jobColor !== color) this.jobText.style.fill = this.jobColor = color;
+  }
   tick(dt: number, paused: boolean) {
     this.drawTrouble(dt);
+    this.drawJob();
     if (paused) return;
     this.phase += dt * this.data.activity;
     const g = this.activity;
