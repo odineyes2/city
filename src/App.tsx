@@ -1,4 +1,5 @@
 import { constructionText } from "./construction";
+import PersonName from "./PersonName";
 import MessageDialog from "./MessageDialog";
 import { CrisisDialog, EndedDialog, SuccessionDialog } from "./LeaderDialogs";
 import GameShell from "./game/GameShell";
@@ -927,10 +928,7 @@ export default function App({
                       <div className="person-avatar">{p.name.slice(0, 1)}</div>
                       <div className="person-info">
                         <strong>
-                          {p.name}{" "}
-                          {p.id === game.leader && (
-                            <span className="tiny-tag">지도자</span>
-                          )}
+                          <PersonName game={game} person={p} />{" "}
                           {p.id === game.successor && (
                             <span className="tiny-tag">후계자</span>
                           )}

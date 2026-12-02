@@ -1,5 +1,6 @@
 // 공사 인원 배정: 시작할 때 인원을 고르고, 진행 중에는 남은 시간을 보며 인원을 바꾼다.
 // 공사는 실제 시간으로 진행한다. 인원이 많을수록 빨라지고, 공사마다 배정 한도가 있다.
+import PersonName from "./PersonName";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { Command, GameState, Person } from "./model";
@@ -147,7 +148,7 @@ export function CrewPicker({
                     )
                   }
                 />
-                <span className="crew-name">{p.name}</span>
+                <PersonName game={game} person={p} className="crew-name" />
                 <small>
                   {ROLE_NAMES[p.role]}
                   {" · "}
@@ -302,7 +303,14 @@ export function JobProgress({
       {edit === null ? (
         <div className="job-crew">
           <span>
-            {crew.map((p) => p.name).join(" · ") || "배정된 주민 없음"}{" "}
+            {crew.length
+              ? crew.map((p, i) => (
+                  <span key={p.id}>
+                    {i > 0 && " · "}
+                    <PersonName game={game} person={p} />
+                  </span>
+                ))
+              : "배정된 주민 없음"}{" "}
             <small>
               ({crew.length}/{limit}명)
             </small>

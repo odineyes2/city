@@ -1,4 +1,5 @@
 // 기존 화면에 붙이는 우선순위·원장·건물 정보. 표시값은 엔진의 동일 예측을 사용한다.
+import { nameWithTitles } from "./titles";
 import { lazy, Suspense, useState } from "react";
 import type { ReactNode } from "react";
 // 시설 그림(Pixi)을 쓰므로 열 때만 불러온다
@@ -241,7 +242,7 @@ export function BuildingReport({
           <p>
             배정:{" "}
             {info.workers
-              .map((id) => game.people.find((p) => p.id === id)!.name)
+              .map((id) => nameWithTitles(game, game.people.find((p) => p.id === id)!))
               .join(" · ") || "없음"}{" "}
             · 실제 효율 {Math.round(info.efficiency * 100)}%
           </p>
@@ -270,7 +271,7 @@ export function BuildingReport({
           }
           {b.project.target ? ` 대상: ${FACILITIES[b.project.target].name}` : ""}{" "}
           · 자재 {b.project.paidMaterials} 선납 · 작업자{" "}
-          {crew.map((p) => p.name).join(" · ") || "없음 (인원을 배정해야 진행)"}
+          {crew.map((p) => nameWithTitles(game, p)).join(" · ") || "없음 (인원을 배정해야 진행)"}
         </p>
       )}
     </section>

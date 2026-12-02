@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { nameWithTitles } from "../../titles";
+import PersonName from "../../PersonName";
 import { Application } from "pixi.js";
 import {
   ChevronsUp,
@@ -636,7 +638,7 @@ export default function BuildingView({
                 if (r) scene.current?.focusFloor(r.floor);
               }}
             >
-              {p.name}
+              <PersonName game={game} person={p} />
               <small>{p.task}</small>
             </button>
           ))}
@@ -726,7 +728,7 @@ export default function BuildingView({
                         f = selectedRoom.slot !== null ? raw?.rooms[selectedRoom.slot]?.facility : null,
                         area = f ? (FACILITIES[f].resource ?? (f === "barracks" ? "guard" : null)) : null,
                         level = p && area ? masteryLevel(p, area) : 0;
-                      return p ? `${p.name}${level ? ` (${MASTERY_NAMES[area as MasteryArea]} ${level})` : ""}` : "";
+                      return p ? `${nameWithTitles(game, p)}${level ? ` (${MASTERY_NAMES[area as MasteryArea]} ${level})` : ""}` : "";
                     })
                     .filter(Boolean)
                     .join(" · ")}

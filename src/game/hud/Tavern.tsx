@@ -1,5 +1,6 @@
 // 술집: 상단 버튼(술잔)이나 술집 칸·시장 건물에서 연다. 픽서가 매일 아침 게시판에 의뢰를 건다.
 // 게시판에서 의뢰를 골라 받고(파견이면 보낼 주민을 고른다), 진행 중인 의뢰를 납품·포기한다.
+import PersonName from "../../PersonName";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Beer, X } from "lucide-react";
@@ -205,7 +206,7 @@ function TavernDialog({ game, act, onClose }: { game: GameState; act: Act; onClo
                     disabled={!!why || (!on && picked.length >= (r.count ?? 1))}
                     onChange={() => setPicked(on ? picked.filter((id) => id !== p.id) : [...picked, p.id])}
                   />
-                  <span>{p.name}</span>
+                  <PersonName game={game} person={p} />
                   <small>
                     숙련 {p.skill.toFixed(1)} · 건강 {Math.round(p.health)}
                     {why ? ` · ${why}` : ` · ${p.task}`}

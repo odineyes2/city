@@ -1,4 +1,5 @@
 // 현황판 "인원"을 누르면 펼쳐지는 무리 명단: 초상화·이름·역할·지금 하는 일·사기. 누르면 그 주민의 프로필 카드.
+import PersonName from "../../PersonName";
 import { useMemo } from "react";
 import type { GameState } from "../../model";
 import { economy } from "../../economy";
@@ -45,8 +46,7 @@ export default function ResidentRoster({
                 />
                 <span className="roster-main">
                   <b>
-                    {p.name}
-                    {game.leader === p.id && <em>지도자</em>}
+                    <PersonName game={game} person={p} />
                   </b>
                   <small>{flow.jobs[p.id] ?? p.task}</small>
                 </span>

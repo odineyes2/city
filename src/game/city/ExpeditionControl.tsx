@@ -1,5 +1,6 @@
 // 폐허 탐사: 도시 지도에서 발견한 폐허를 고르면 탐사대를 보낼 수 있다.
 // 누르면 큰 창에서 주민 1~3명을 고르고(예상 보상·위험을 보며) 출발시킨다. 다녀오는 동안 그 주민은 일하지 않는다.
+import PersonName from "../../PersonName";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -163,7 +164,7 @@ function ExpeditionDialog({
                           setPicked(on ? picked.filter((id) => id !== p.id) : [...picked, p.id])
                         }
                       />
-                      <span className="crew-name">{p.name}</span>
+                      <PersonName game={game} person={p} className="crew-name" />
                       <small>
                         {ROLE_NAMES[p.role]} · 숙련 {p.skill.toFixed(1)} · 건강 {Math.round(p.health)}
                         {reason ? ` · ${reason}` : ` · ${p.task}`}

@@ -1,5 +1,6 @@
 // 칸 인원 블록: 이 칸에 누가 사는지(주거 칸) / 누가 일하는지(생산 칸·방위 초소)와 바로 바꾸기.
 // 이미 있는 생활실·작업장 지정(home·workplace 명령)을 칸 쪽에서 쓰는 화면이다(저장 형식은 그대로).
+import PersonName from "../../PersonName";
 import { useState, type ReactNode } from "react";
 import type { Building, Command, GameState, Person } from "../../model";
 import { FACILITIES, ROLE_NAMES } from "../../data";
@@ -35,12 +36,14 @@ function Face({ p }: { p: Person }) {
   );
 }
 
-function Row({ p, note, action }: { p: Person; note: ReactNode; action?: ReactNode }) {
+function Row({ game, p, note, action }: { game: GameState; p: Person; note: ReactNode; action?: ReactNode }) {
   return (
     <div className="people-row">
       <Face p={p} />
       <div className="people-who">
-        <b>{p.name}</b>
+        <b>
+          <PersonName game={game} person={p} />
+        </b>
         <small>{note}</small>
       </div>
       {action}
@@ -91,6 +94,7 @@ export default function RoomPeople({
         {residents.map((p) => (
           <Row
             key={p.id}
+            game={game}
             p={p}
             note={
               <>
@@ -128,6 +132,7 @@ export default function RoomPeople({
             {candidates.map((p) => (
               <Row
                 key={p.id}
+                game={game}
                 p={p}
                 note={
                   <>
@@ -215,6 +220,7 @@ export default function RoomPeople({
       {staff.map((p) => (
         <Row
           key={p.id}
+          game={game}
           p={p}
           note={
             <>
@@ -251,6 +257,7 @@ export default function RoomPeople({
             return (
               <div key={p.id} className={reason ? "off" : ""}>
                 <Row
+                  game={game}
                   p={p}
                   note={
                     <>

@@ -1,0 +1,33 @@
+/* 주민 이름 옆 직책 뱃지(src/titles.ts, src/PersonName.tsx). 색은 tone 하나로 정한다. */
+.person-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.title-badge {
+  --title: #9fb08f;
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--title) 55%, transparent);
+  background: color-mix(in srgb, var(--title) 16%, transparent);
+  color: var(--title);
+  font: 700 10px/1 "Noto Sans KR", "Malgun Gothic", sans-serif;
+  letter-spacing: 0;
+  white-space: nowrap;
+  flex: none;
+  font-style: normal;
+}
+.title-badge[data-tone="gold"] {
+  --title: #e0c068;
+}
+.title-badge[data-tone="accent"] {
+  --title: #8fc4d0;
+}
+.title-badge[data-tone="muted"] {
+  --title: #9aa58f;
+}

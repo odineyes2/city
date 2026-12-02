@@ -1,5 +1,6 @@
 // 지도자의 죽음을 다루는 결정 창: 위독 경고 · 계승(사망 원인·재임 업적·후계자 고르기) · 전멸.
 // 모양은 모두 MessageDialog(넓은 창은 wide + 본문)를 쓴다.
+import PersonName from "./PersonName";
 import { useState } from "react";
 import MessageDialog from "./MessageDialog";
 import { ROLE_NAMES } from "./data";
@@ -199,10 +200,7 @@ export function EndedDialog({
           <ul className="ac-dialog-dead">
             {dead.map((p) => (
               <li key={p.id}>
-                <span>
-                  {p.name}
-                  {p.id === game.leader ? " (지도자)" : ""}
-                </span>
+                <PersonName game={game} person={p} />
                 <span>
                   {deathText(p)}
                   {p.death?.hour !== undefined ? ` · ${formatClock(p.death.hour)}` : ""}
