@@ -6,6 +6,7 @@ import { RESOURCES } from "../../config";
 import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
 import ResidentRoster from "./ResidentRoster";
+import ResourceSummaryDialog, { type SummaryResource } from "./ResourceSummary";
 import NotificationBell from "./NotificationBell";
 import TavernButton from "./Tavern";
 import { hasNote } from "../../progression";
@@ -56,8 +57,13 @@ export default function GameHUD({
 }) {
   const [roster, setRoster] = useState(false);
   const [menu, setMenu] = useState(false);
+  /** 자원 수지 요약 창(식량·식수·전력 아이콘을 누르면) */
+  const [summary, setSummary] = useState<SummaryResource | null>(null);
   return (
     <div className="world-hud">
+      {summary && (
+        <ResourceSummaryDialog game={game} resource={summary} onClose={() => setSummary(null)} />
+      )}
       <div className="world-brand">
         <button
           className="hud-menu-button"
@@ -91,6 +97,21 @@ export default function GameHUD({
           <span
             key={key}
             data-shortage={!!feedback && feedback[key].unmet > 1e-8}
+            {...(key !== "materials"
+              ? {
+                  role: "button",
+                  tabIndex: 0,
+                  "data-summary": true,
+                  "aria-haspopup": "dialog" as const,
+                  onClick: () => setSummary(key),
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSummary(key);
+                    }
+                  },
+                }
+              : {})}
             title={
               feedback
                 ? `시간당 ${feedback[key].delta >= 0 ? "+" : ""}${feedback[key].delta.toFixed(2)} · 생산 ${feedback[key].production.toFixed(2)} · 필요 ${feedback[key].demand.toFixed(2)} · 미공급 ${feedback[key].unmet.toFixed(2)}`

@@ -286,3 +286,18 @@
   padding: 4px 0;
   border-bottom: 1px dashed #26312a;
 }
+/* 자원 수지 요약 */
+.ac-sum-total {
+  float: right;
+  color: #efe8d4;
+  font-variant-numeric: tabular-nums;
+}
+.ac-sum-note {
+  display: block;
+  font-size: 11px;
+  color: #7f8b7c;
+}
+.ac-dialog-dead li > span:last-child {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}

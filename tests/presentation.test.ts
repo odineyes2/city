@@ -116,3 +116,22 @@ describe("건물 화면 공사 진행", () => {
     expect(done.every((x) => x.job === null)).toBe(true);
   });
 });
+
+describe("자원 수지 요약", () => {
+  it("생산·소비 항목의 합이 원장과 맞고, 식수 소비는 주민 수로 계산한다", async () => {
+    const { summarize } = await import("../src/game/hud/ResourceSummary");
+    const { economy } = await import("../src/economy");
+    const s = develop(withPump(newGame(727, 1000)), 1, "farm");
+    const flow = economy(s);
+    for (const key of ["food", "water", "power"] as const) {
+      const sum = summarize(s, key, flow);
+      const prod = sum.production.reduce((n, r) => n + r.amount, 0),
+        use = sum.consumption.reduce((n, r) => n + r.amount, 0);
+      expect(Math.abs(prod - flow.production[key])).toBeLessThan(1e-6);
+      expect(Math.abs(use - flow.demand[key])).toBeLessThan(1e-6);
+    }
+    const water = summarize(s, "water", flow);
+    expect(water.consumption[0].label).toBe(`주민 ${s.people.filter((p) => p.alive).length}명`);
+    expect(water.production.some((r) => r.label.includes("정수"))).toBe(true);
+  });
+});
