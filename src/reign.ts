@@ -38,12 +38,9 @@ export const DEATH_NAMES: Record<DeathCause, string> = {
   unknown: "원인 기록 없음",
 };
 
-/** 지금 몸을 해치는 결핍(굶주림·갈증). 둘 다면 더 심한 쪽, 없으면 null */
+/** 지금 몸을 해치는 결핍(굶주림·갈증). 둘 다면 훨씬 빨리 해치는 갈증, 없으면 null */
 export function needHarm(p: Person): "hunger" | "thirst" | null {
-  const thirst = p.thirst >= LIFE.criticalNeed,
-    hunger = p.hunger >= LIFE.criticalNeed;
-  if (thirst && hunger) return p.thirst >= p.hunger ? "thirst" : "hunger";
-  return thirst ? "thirst" : hunger ? "hunger" : null;
+  return p.thirst >= LIFE.criticalNeed ? "thirst" : p.hunger >= LIFE.criticalNeed ? "hunger" : null;
 }
 
 /** 원인별로 다음에 무엇을 하면 되는지 */

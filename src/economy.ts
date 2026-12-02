@@ -1,4 +1,5 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
+import { rationOut, type Fed } from "./needs";
 import { FACILITIES } from "./data";
 import { adjacencyFactor } from "./adjacency";
 import { guardSeats, levelOutput, roomLevel } from "./progression";
@@ -110,6 +111,8 @@ export interface EconomyFlow {
   chemistry: Record<string, Chemistry>;
   /** 시간당 합성 알코올 생산(화학 창고) */
   alcohol: number;
+  /** 주민마다 이번 시간에 받은 식량·식수 비율(0~1) */
+  fed: Fed;
 }
 export function economy(s: GameState): EconomyFlow {
   const alive = s.people.filter((p) => p.alive),
@@ -472,6 +475,7 @@ export function economy(s: GameState): EconomyFlow {
       s.resources[key] + production[key],
       demand[key],
     );
+  const fed = rationOut(s, alive, livingConsumption);
   const consumption = emptyStock(),
     net = emptyStock(),
     delta = emptyStock(),
@@ -518,6 +522,7 @@ export function economy(s: GameState): EconomyFlow {
     shortageHours,
     chemistry,
     alcohol,
+    fed,
   };
 }
 /** 시설 칸의 작업 분야(화학 창고는 재활용·자재 분야로 친다) */

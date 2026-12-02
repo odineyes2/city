@@ -4,7 +4,7 @@ import { useState } from "react";
 import MessageDialog from "./MessageDialog";
 import { ROLE_NAMES } from "./data";
 import { formatClock } from "./daytime";
-import { LIFE } from "./config";
+import { needDamage } from "./needs";
 import { living, owned } from "./engine";
 import { TRAITS } from "./origins";
 import type { Command, GameState, Person } from "./model";
@@ -61,7 +61,7 @@ export function CrisisDialog({ game, act }: { game: GameState; act: (c: Command)
   const c = game.crisis!,
     p = game.people.find((x) => x.id === c.person);
   if (!p) return null;
-  const hours = Math.max(1, Math.ceil(p.health / LIFE.starvationDamage));
+  const hours = Math.max(1, Math.ceil(p.health / Math.max(0.1, needDamage(game, p))));
   return (
     <MessageDialog
       icon="warning"

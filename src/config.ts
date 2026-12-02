@@ -171,7 +171,10 @@ export const LIFE = {
   migrationMorale: 55,
   offlineHealthFloor: 25,
   offlineMoraleFloor: 40,
-  starvationDamage: 8,
+  /** 갈증이 위험선을 넘으면 시간당 체력 피해(기준값, 사람마다 needDamage로 달라진다). 약 하루 반 */
+  thirstDamage: 3,
+  /** 굶주림의 시간당 체력 피해 기준값. 약 4~5일 */
+  hungerDamage: 0.9,
   shortageMorale: 3,
   rationMorale: 0.35,
   salvageMorale: 0.15,

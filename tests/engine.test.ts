@@ -17,7 +17,8 @@ import {
 } from "../src/engine";
 import type { Command, GameState, Role } from "../src/model";
 import { develop, operate, finishWork } from "./rooms-helpers";
-import { TIME } from "../src/config";
+import { ECONOMY, TIME } from "../src/config";
+import { needDamage, rationOut } from "../src/needs";
 
 function run(s: GameState, command: Command) {
   const result = dispatch(s, command);
@@ -219,21 +220,83 @@ describe("전투와 지도자", () => {
     s.resources.water = 0;
     s.people.forEach((p) => {
       p.thirst = 100;
-      p.health = 45;
+      p.health = 42;
     });
-    // 정수 칸을 없애 식수가 다시 들어오지 않게 한다
+    // 정수 칸을 없애고 쉘터 기본 정수도 멈춰 식수가 전혀 들어오지 않게 한다
     s.buildings.forEach((b) => b.rooms.forEach((r) => r.facility === "pump" && (r.facility = null)));
+    const base = ECONOMY.baseProduction.water;
+    ECONOMY.baseProduction.water = 0;
+    try {
     s = advance(s, 1);
     expect(s.crisis).toMatchObject({ person: s.leader, cause: "thirst" });
     expect(s.clock.speed).toBe(0);
     expect(advance(s, 5).hour).toBe(s.hour);
     s = run(s, { type: "ack" });
     expect(s.crisis).toBeNull();
-    s = advance(s, 50);
+    // 사람마다 쓰러지는 시각이 달라 중간에 지도자가 먼저 죽으면 계승하며 끝까지 본다
+    for (let i = 0; i < 60 && !s.ended; i++) {
+      s = advance(s, 1);
+      if (s.pendingSuccession) s = run(s, { type: "succeed" });
+    }
     expect(living(s)).toHaveLength(0);
     expect(s.ended).toBe(true);
     expect(s.pendingSuccession).toBe(false);
     expect(s.people.every((p) => p.death?.cause === "thirst")).toBe(true);
+    } finally {
+      ECONOMY.baseProduction.water = base;
+    }
+  });
+});
+
+describe("굶주림·갈증의 개인차", () => {
+  const dry = (s: GameState) =>
+    s.buildings.forEach((b) => b.rooms.forEach((r) => r.facility === "pump" && (r.facility = null)));
+  it("식수가 전혀 없으면 같은 체력이어도 사람마다 다른 시각에 쓰러진다", () => {
+    let s = newGame();
+    s.clock.speed = 1;
+    s.resources.water = 0;
+    dry(s);
+    const base = ECONOMY.baseProduction.water;
+    ECONOMY.baseProduction.water = 0;
+    try {
+      for (let i = 0; i < 80 && living(s).length; i++) {
+        s = advance(s, 1);
+        if (s.crisis) s = run(s, { type: "ack" });
+        if (s.pendingSuccession) s = run(s, { type: "succeed" });
+      }
+    } finally {
+      ECONOMY.baseProduction.water = base;
+    }
+    const hours = s.people.map((p) => p.death?.hour).filter((h): h is number => h !== undefined);
+    expect(hours.length).toBe(s.people.length);
+    expect(new Set(hours).size).toBeGreaterThan(3);
+    // 갈증은 대략 하루 반 안팎
+    expect(Math.min(...hours)).toBeGreaterThanOrEqual(20);
+    expect(Math.max(...hours)).toBeLessThanOrEqual(60);
+  });
+  it("모자란 식수는 가장 목마른 사람부터 온전히, 절약 배급이면 모두 같은 비율로 나눈다", () => {
+    const s = newGame();
+    const alive = living(s);
+    alive.forEach((p, i) => (p.thirst = i * 5));
+    const half = (alive.length * ECONOMY.consumption.water) / 2;
+    const fed = rationOut(s, alive, { food: 999, water: half });
+    const thirstiest = alive[alive.length - 1].id,
+      calmest = alive[0].id;
+    expect(fed[thirstiest].water).toBe(1);
+    expect(fed[calmest].water).toBe(0);
+    s.policy = "ration";
+    const equal = rationOut(s, alive, { food: 999, water: half });
+    expect(alive.every((p) => Math.abs(equal[p.id].water - 0.5) < 1e-9)).toBe(true);
+  });
+  it("굶주림은 갈증보다 훨씬 느리게, 튼튼한 사람과 다친 사람은 다르게 체력을 잃는다", () => {
+    const s = newGame();
+    const p = { ...living(s)[0], health: 100, injury: 0, trait: null, hunger: 100, thirst: 0 };
+    const hunger = needDamage(s, p),
+      thirst = needDamage(s, { ...p, hunger: 0, thirst: 100 });
+    expect(thirst).toBeGreaterThan(hunger * 3);
+    expect(needDamage(s, { ...p, trait: "tough" })).toBeLessThan(hunger);
+    expect(needDamage(s, { ...p, injury: 60 })).toBeGreaterThan(hunger);
+    expect(needDamage(s, { ...p, hunger: 0 })).toBe(0);
   });
 });
 

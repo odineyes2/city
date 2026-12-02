@@ -39,6 +39,7 @@ import {
 } from "./config";
 import { homeComfort } from "./adjacency";
 import { blankReign, DEATH_NAMES, needHarm, tally } from "./reign";
+import { needChange, needDamage } from "./needs";
 import type { DeathCause } from "./model";
 import { resolveIncident, tickIncidents } from "./incidents";
 import { addMastery, CHEMISTRY, MASTERY_NAMES } from "./residents";
@@ -306,28 +307,23 @@ export function advance(
     for (const p of living(s)) {
       p.task = jobs[p.id];
       p.assignment = flow.assignments[p.id];
+      // 모자란 식량·식수는 사람마다 나눠 받는다(needs.ts). 덜 받은 사람만 굶주리고 목마르다.
+      const fed = flow.fed[p.id] ?? { food: 1, water: 1 },
+        hungry = fed.food < 1 - 1e-9 || fed.water < 1 - 1e-9;
       p.hunger = Math.max(
         0,
-        Math.min(
-          100,
-          p.hunger +
-            (flow.unmet.food > 1e-8 ? LIFE.hungerGain : -LIFE.hungerRecovery),
-        ),
+        Math.min(100, p.hunger + needChange(LIFE.hungerGain, LIFE.hungerRecovery, fed.food)),
       );
       p.thirst = Math.max(
         0,
-        Math.min(
-          100,
-          p.thirst +
-            (flow.unmet.water > 1e-8 ? LIFE.thirstGain : -LIFE.thirstRecovery),
-        ),
+        Math.min(100, p.thirst + needChange(LIFE.thirstGain, LIFE.thirstRecovery, fed.water)),
       );
       p.morale = Math.min(
         100,
         Math.max(
           offline ? LIFE.offlineMoraleFloor : 0,
           p.morale +
-            (shortage
+            (hungry
               ? -LIFE.shortageMorale
               : s.policy === "ration"
                 ? -LIFE.rationMorale
@@ -338,7 +334,7 @@ export function advance(
             (roomIs(s, p.home, "home")
               ? LIFE.homeMorale * homeComfort(s.buildings[p.home!.building], p.home!.room)
               : 0) +
-            (shortage ? 0 : moraleBonus(p)) +
+            (hungry ? 0 : moraleBonus(p)) +
             // 같은 건물에서 일하는 동료와의 궁합
             CHEMISTRY.morale * (flow.chemistry[p.id]?.score ?? 0),
         ),
@@ -353,20 +349,21 @@ export function advance(
       p.injury = Math.max(
         0,
         p.injury -
-          (shortage
+          (hungry
             ? LIFE.injuryRecoveryShortage
             : (LIFE.injuryRecovery +
                 operating(s).reduce((n, b) => n + b.effects.healing, 0)) *
               injuryFactor(p)),
       );
-      const before = p.health;
+      const before = p.health,
+        harm = needDamage(s, p);
       p.health = Math.min(
         100,
         Math.max(
           offline ? LIFE.offlineHealthFloor : 0,
           p.health +
-            (p.hunger >= LIFE.criticalNeed || p.thirst >= LIFE.criticalNeed
-              ? -LIFE.starvationDamage
+            (harm > 0
+              ? -harm
               : p.injury > 0
                 ? LIFE.injuredRecovery
                 : LIFE.healthRecovery),
