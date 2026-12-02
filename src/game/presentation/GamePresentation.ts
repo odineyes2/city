@@ -11,7 +11,7 @@ import type {
 } from "../../model";
 import { ECONOMY } from "../../config";
 import { economy, workerEfficiency } from "../../economy";
-import { defense } from "../../engine";
+import { defense, storage } from "../../engine";
 import { FACILITIES, STATUS_NAMES } from "../../data";
 import {
   adjacent,
@@ -186,7 +186,8 @@ export interface GamePresentation {
   warnings: string[];
   feedback: Record<
     keyof Stock,
-    { production: number; demand: number; unmet: number }
+    /** delta: 한 시간 뒤 실제로 바뀌는 양(창고가 꽉 차서 못 쌓는 몫은 뺀다) */
+    { production: number; demand: number; unmet: number; delta: number }
   >;
 }
 const kindForArea: Record<WorkArea, RoomKind> = {
@@ -736,6 +737,8 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
           production: flow.production[k],
           demand: flow.demand[k],
           unmet: flow.unmet[k],
+          delta:
+            Math.min(storage(s), Math.max(0, s.resources[k] + flow.delta[k])) - s.resources[k],
         },
       ]),
     ) as GamePresentation["feedback"],

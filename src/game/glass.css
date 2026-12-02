@@ -1339,3 +1339,16 @@
 .overlay-host[data-open="true"] .overlay-header button {
   cursor: pointer;
 }
+/* 자원 증감 삼각형: 다음 한 시간 동안 늘면 초록 ▲, 줄면 빨강 ▼ */
+.world-shell.ui-a .world-stock .hud-trend {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  margin-left: -3px;
+}
+.world-shell.ui-a .world-stock .hud-trend[data-trend="up"] {
+  fill: #6fcf7f;
+}
+.world-shell.ui-a .world-stock .hud-trend[data-trend="down"] {
+  fill: #e5604f;
+}

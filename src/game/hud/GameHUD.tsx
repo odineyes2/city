@@ -35,6 +35,8 @@ const RESOURCE_ICONS: Record<Resource, LucideIcon> = {
   materials: Package,
 };
 import type { GamePresentation } from "../presentation/GamePresentation";
+/** 이보다 작은 시간당 변화는 '그대로'로 보고 삼각형을 숨긴다 */
+const TREND_EPSILON = 0.01;
 export default function GameHUD({
   game,
   act,
@@ -91,7 +93,7 @@ export default function GameHUD({
             data-shortage={!!feedback && feedback[key].unmet > 1e-8}
             title={
               feedback
-                ? `시간당 생산 ${feedback[key].production.toFixed(2)} · 필요 ${feedback[key].demand.toFixed(2)} · 미공급 ${feedback[key].unmet.toFixed(2)}`
+                ? `시간당 ${feedback[key].delta >= 0 ? "+" : ""}${feedback[key].delta.toFixed(2)} · 생산 ${feedback[key].production.toFixed(2)} · 필요 ${feedback[key].demand.toFixed(2)} · 미공급 ${feedback[key].unmet.toFixed(2)}`
                 : undefined
             }
           >
@@ -101,6 +103,22 @@ export default function GameHUD({
             })()}
             <small>{RESOURCE_NAMES[key]}</small>
             <b>{game.resources[key].toFixed(0)}</b>
+            {(() => {
+              const d = feedback?.[key].delta ?? 0;
+              if (Math.abs(d) < TREND_EPSILON) return null;
+              const up = d > 0;
+              return (
+                <svg
+                  className="hud-trend"
+                  data-trend={up ? "up" : "down"}
+                  viewBox="0 0 10 10"
+                  role="img"
+                  aria-label={`${RESOURCE_NAMES[key]} 시간당 ${up ? "+" : ""}${d.toFixed(1)} ${up ? "증가" : "감소"} 중`}
+                >
+                  <path d={up ? "M5 1.5 9.2 8.5H.8z" : "M5 8.5.8 1.5h8.4z"} />
+                </svg>
+              );
+            })()}
             {!!feedback && feedback[key].unmet > 1e-8 && (
               <i aria-label={`${RESOURCE_NAMES[key]} 공급 부족`}>!</i>
             )}
