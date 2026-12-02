@@ -74,7 +74,7 @@
 }
 .fp-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   padding: 16px 20px;
   overflow-y: auto;
@@ -218,6 +218,166 @@
   gap: 20px;
   padding: 16px 20px;
   overflow-y: auto;
+}
+/* 술집: 픽서 머리글, 평판 줄, 게시판·진행 중 두 칸 */
+.tavern {
+  width: min(900px, 100%);
+}
+.tavern-head {
+  align-items: flex-start;
+}
+.tavern-fixer {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+}
+.tavern-fixer .resident-portrait {
+  width: 72px;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.tavern-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.tavern-greeting {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #d9c98f;
+  font-style: italic;
+}
+.tavern-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 10px 20px;
+  font-size: 12px;
+  color: #a9b49c;
+  border-bottom: 1px solid #69785c55;
+}
+.tavern-stats b {
+  color: #e3e6cf;
+  font-size: 14px;
+}
+.tavern-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  padding: 14px 20px 18px;
+  overflow-y: auto;
+}
+.tavern-body h3 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #d9c98f;
+}
+.contract {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid #4b5d4277;
+  border-left: 3px solid #b5bd83;
+  border-radius: 10px;
+  background: #1c2e26;
+}
+.contract.active {
+  background: #23331f;
+}
+.contract-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #a9b49c;
+}
+.contract-head b {
+  color: #e3e6cf;
+  font-size: 12px;
+}
+.contract-head > span:last-child {
+  margin-left: auto;
+}
+.contract-head .urgent {
+  color: #f0b39a;
+}
+.contract-kind {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.contract-kind.dispatch {
+  background: rgba(143, 174, 200, 0.18);
+  color: #c4dbe8;
+}
+.contract-want {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #eef0e2;
+}
+.contract-want small {
+  color: #a9b49c;
+}
+.contract-want small.short {
+  color: #f0b39a;
+}
+.contract-reward,
+.contract-people {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #c9e2a0;
+}
+.contract-people {
+  color: #c4dbe8;
+}
+.contract-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.contract-actions button {
+  width: auto;
+  flex: 1;
+  padding: 7px 10px;
+}
+.contract-actions:empty {
+  display: none;
+}
+.contract-pick {
+  display: grid;
+  grid-template-columns: 18px auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  font-size: 13px;
+}
+.contract-pick small {
+  font-size: 11px;
+  color: #a9b49c;
+}
+.contract-pick.off {
+  opacity: 0.45;
+}
+.contract-none,
+.tavern-note {
+  font-size: 12px;
+  color: #8f9a84;
+  line-height: 1.6;
+}
+@media (max-width: 760px) {
+  .tavern-body {
+    grid-template-columns: 1fr;
+    padding: 12px 14px;
+  }
+  .tavern-stats {
+    padding: 8px 14px;
+  }
 }
 /* 탐사대 창: 예상 보상·위험 */
 .expedition-preview {

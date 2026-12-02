@@ -45,7 +45,8 @@ export type Facility =
   | "generator"
   | "workshop"
   | "housing"
-  | "barracks";
+  | "barracks"
+  | "tavern";
 export type BuildingStatus =
   | "unknown"
   | "discovered"
@@ -115,23 +116,36 @@ export interface Room {
   /** 시설 단계(없으면 1). 설계도와 부품으로 올린다 */
   level?: number;
 }
-/** 세력 의뢰: 자원 납품 부탁. 받아들이면 deadline까지 납품해야 한다 */
+/**
+ * 의뢰: 술집 픽서의 게시판에 걸리고(board), 받으면 진행 중(requests)이 된다. 의뢰주는 세력.
+ * deliver(납품): deadline까지 자원 amount를 가져온다. dispatch(파견): 역할 role 주민 count명을 hours시간 보낸다.
+ */
 export interface FactionRequest {
   id: number;
   faction: string;
+  /** 없으면 납품(이전 저장) */
+  kind?: "deliver" | "dispatch";
   resource: Resource;
   amount: number;
+  /** 파견: 필요한 역할·인원·시간, 보낸 주민과 돌아오는 시각 */
+  role?: Role;
+  count?: number;
+  hours?: number;
+  people?: string[];
+  returns?: number;
   reward: {
     kind: "parts" | "blueprint" | "materials" | "relation";
     amount: number;
     facility?: Facility;
   };
   posted: number;
-  /** 받아들일지 답해야 하는 시각 */
+  /** 게시판에서 내려가는 시각(다음 갱신) */
   expires: number;
   accepted: boolean;
-  /** 받아들인 뒤 납품 기한 */
+  /** 받은 뒤 납품 기한 */
   deadline?: number;
+  /** 기한 임박 알림을 보냈는가 */
+  warned?: boolean;
 }
 /** 폐허 탐사대: 게임 시간 returns에 돌아온다 */
 export interface Expedition {
@@ -250,9 +264,15 @@ export interface GameState {
   nextExpedition: number;
   /** 건물별 탐사 횟수(같은 곳을 다시 뒤지면 덜 나온다) */
   scavenged: number[];
-  /** 세력 의뢰(세력마다 하나까지) */
+  /** 진행 중인 의뢰(술집 픽서에게서 받은 것) */
   requests: FactionRequest[];
   nextRequest: number;
+  /** 술집 게시판에 걸린 의뢰(매일 아침 6시에 새로 바뀐다) */
+  board: FactionRequest[];
+  /** 게시판을 마지막으로 바꾼 날(게임 일 수, 없으면 -1) */
+  boardDay: number;
+  /** 픽서 평판: 의뢰를 잘 처리할수록 오르고, 더 많은·좋은 의뢰가 걸린다 */
+  fixerRep: number;
   lastSavedAt: number;
   offlineSummary: string | null;
 }
@@ -307,7 +327,7 @@ export type Command = (
   // 폐허 탐사대 보내기
   | { type: "expedition"; building: number; people: string[] }
   // 세력 의뢰에 답하기(받기·거절/포기·납품)
-  | { type: "request"; request: number; action: "accept" | "decline" | "deliver" }
+  | { type: "request"; request: number; action: "accept" | "decline" | "deliver"; people?: string[] }
   | { type: "priority"; area: WorkArea; priority: Priority }
   | { type: "speed"; speed: Speed }
   | { type: "succeed" | "end" }

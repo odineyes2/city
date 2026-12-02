@@ -235,6 +235,14 @@ export function economy(s: GameState): EconomyFlow {
         assignments[id] = null;
         jobs[id] = `탐사 중 · ${s.buildings[e.building].name}`;
       }
+  // 술집 파견 의뢰로 나간 주민도 돌아올 때까지 일하지 않는다.
+  for (const r of s.requests ?? [])
+    if (r.kind === "dispatch")
+      for (const id of r.people ?? [])
+        if (alive.some((p) => p.id === id) && !(id in assignments)) {
+          assignments[id] = null;
+          jobs[id] = `파견 중 · ${s.factions.find((f) => f.id === r.faction)?.name ?? "의뢰"}`;
+        }
   // 공사에 배정한 주민은 그 공사만 한다(부상 중이어도 현장을 지킨다).
   for (const ref of listJobs(s)) {
     const b = ref.building;

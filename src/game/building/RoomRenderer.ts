@@ -143,6 +143,7 @@ const colors = {
   pump: 0x334a4d,
   generator: 0x4c493c,
   repair: 0x343a33,
+  tavern: 0x4a3a2c,
   empty: 0x2a3630,
   locked: 0x1e2622,
 };
@@ -219,6 +220,32 @@ export class RoomRenderer {
           .stroke({ color: 0x3d4740, width: 6 });
       rect(g, 150, 62, 36, 30, 0x4b544b);
       g.circle(168, 62, 11).stroke({ color: 0x4b544b, width: 5 });
+    } else if (k === "tavern") {
+      // 술집: 술병 선반, 바 카운터와 의자, 벽의 의뢰 게시판
+      rect(g, 60, 40, 120, 6, 0x6e5638);
+      rect(g, 60, 62, 120, 6, 0x6e5638);
+      for (let i = 0; i < 9; i++) {
+        const x = 66 + i * 12;
+        rect(g, x, 26 + (i % 3), 6, 14 - (i % 3), [0x6b8a5a, 0x8a5a3a, 0xb59a5a][i % 3]);
+        rect(g, x + 3, 48 + (i % 2), 6, 14 - (i % 2), [0x5a7a8a, 0x8a6a3a][i % 2]);
+      }
+      rect(g, 54, 90, 150, 12, 0x7a5a38);
+      rect(g, 58, 102, 142, 18, 0x4e3a26);
+      for (let i = 0; i < 4; i++) {
+        const x = 70 + i * 36;
+        rect(g, x, 108, 14, 4, 0x8a6a44);
+        rect(g, x + 6, 112, 3, 8, 0x3a2c1e);
+      }
+      // 의뢰 게시판(종이 몇 장)
+      rect(g, 218, 34, 62, 46, 0x5a4630);
+      rect(g, 222, 38, 18, 14, 0xd8cfae);
+      rect(g, 244, 40, 16, 18, 0xcfc5a0);
+      rect(g, 262, 37, 14, 12, 0xd8cfae);
+      rect(g, 226, 58, 22, 16, 0xcfc5a0);
+      rect(g, 252, 62, 20, 14, 0xd8cfae);
+      g.circle(231, 39, 1.5).fill(0xa04a3a);
+      g.circle(252, 41, 1.5).fill(0xa04a3a);
+      g.circle(262, 63, 1.5).fill(0xa04a3a);
     } else if (k === "hydro") {
       for (let row = 0; row < 2; row++) {
         const y = 74 + row * 34;
@@ -413,7 +440,7 @@ export class RoomRenderer {
       }
     }
     this.activity.alpha = data.activity;
-    if (!data.active || !data.workers.length) this.activity.clear();
+    if (!data.active || (!data.workers.length && this.layout.kind !== "tavern")) this.activity.clear();
     this.lamp.clear();
     if (data.active && data.powerSupply > 0) {
       this.lamp
@@ -477,7 +504,8 @@ export class RoomRenderer {
     this.phase += dt * this.data.activity;
     const g = this.activity;
     g.clear();
-    if (!this.data.active || !this.data.workers.length) return;
+    // 술집은 일하는 사람 없이도 등불이 흔들린다
+    if (!this.data.active || (!this.data.workers.length && this.layout.kind !== "tavern")) return;
     const a = 0.35 + Math.sin(this.phase * 3) * 0.25;
     if (this.layout.kind === "generator") {
       for (let i = 0; i < 2; i++) {
@@ -532,6 +560,12 @@ export class RoomRenderer {
           alpha: 0.22 * (1 - t),
         });
       }
+    } else if (this.layout.kind === "tavern") {
+      // 흔들리는 등불
+      const sway = Math.sin(this.phase * 1.6) * 4;
+      g.moveTo(130, 16).lineTo(130 + sway, 34).stroke({ color: 0x3a2c1e, width: 1.5 });
+      g.circle(130 + sway, 38, 5).fill({ color: 0xf2c46a, alpha: 0.9 });
+      g.circle(130 + sway, 38, 22).fill({ color: 0xf2c46a, alpha: 0.06 + a * 0.05 });
     } else if (this.layout.kind === "hydro") {
       // 관에서 떨어지는 물방울과 재배등의 은은한 깜빡임
       for (let i = 0; i < 6; i++) {

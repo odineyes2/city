@@ -7,6 +7,7 @@ import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
 import ResidentRoster from "./ResidentRoster";
 import NotificationBell from "./NotificationBell";
+import TavernButton from "./Tavern";
 import {
   Cog,
   Droplet,
@@ -196,6 +197,7 @@ export default function GameHUD({
             <SkipForward size={15} />
           </button>
         </div>
+        <TavernButton game={game} act={act} />
         <NotificationBell game={game} />
       </div>
     </div>

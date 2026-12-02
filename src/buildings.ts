@@ -10,6 +10,7 @@ const all: Facility[] = [
   "workshop",
   "housing",
   "barracks",
+  "tavern",
 ];
 type Profile = {
   label: string;

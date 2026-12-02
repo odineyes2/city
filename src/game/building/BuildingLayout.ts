@@ -10,6 +10,7 @@ export type RoomKind =
   | "pump"
   | "generator"
   | "repair"
+  | "tavern"
   | "empty"
   | "locked";
 export interface Point {
@@ -65,6 +66,7 @@ const names: Record<RoomKind, string> = {
   pump: "기초 정수 설비",
   generator: "수동·보조 발전실",
   repair: "미복구 구획",
+  tavern: "술집",
   empty: "개척 가능 공간",
   locked: "증축하면 열리는 칸",
 };

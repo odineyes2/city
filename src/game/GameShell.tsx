@@ -11,7 +11,6 @@ import {
 } from "react";
 import ResidentProfile from "./building/ResidentProfile";
 import VisitorCard from "./hud/VisitorCard";
-import RequestBoard from "./hud/RequestBoard";
 import type { Command, GameState } from "../model";
 import type { GameView } from "./GameNavigation";
 import GameHUD from "./hud/GameHUD";
@@ -260,7 +259,7 @@ export default function GameShell({
             onGuide={onOpenGuide}
           />
         )}
-        {active && (presentation.warnings.length > 0 || game.requests.length > 0) && (
+        {active && presentation.warnings.length > 0 && (
           // 지도 오른쪽 위: 운영 경고와 세력 의뢰를 위아래로 쌓는다
           <div className="world-right-stack">
             {presentation.warnings.length > 0 && (
@@ -271,7 +270,6 @@ export default function GameShell({
                 ))}
               </details>
             )}
-            <RequestBoard game={game} act={act} />
           </div>
         )}
         <div className="overlay-content" hidden={active}>

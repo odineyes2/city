@@ -112,6 +112,12 @@ export const FACILITIES: Record<
     role: "guard",
     amount: ECONOMY.facilityProduction.barracks,
   },
+  tavern: {
+    name: "술집",
+    description: "픽서가 의뢰를 걸어 두는 곳 · 게시판에서 의뢰를 고른다 · 설계도 필요",
+    role: "scavenger",
+    amount: ECONOMY.facilityProduction.tavern,
+  },
 };
 export const STATUS_NAMES = {
   unknown: "미발견",
@@ -354,6 +360,9 @@ export function newGame(
     scavenged: Array(20).fill(0),
     requests: [],
     nextRequest: 1,
+    board: [],
+    boardDay: -1,
+    fixerRep: 0,
     lastSavedAt: now,
     offlineSummary: null,
   };

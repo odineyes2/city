@@ -703,7 +703,14 @@ function execute(source: GameState, command: Command): Result {
   }
   if (command.type === "request") {
     if (s.ended || s.pendingSuccession) return fail("지금은 답할 수 없습니다.");
-    const result = answerRequest(s, command.request, command.action);
+    const result = answerRequest(
+      s,
+      command.request,
+      command.action,
+      command.people,
+      new Set(listJobs(s).flatMap((j) => j.job.crew ?? [])),
+      awayIds(s),
+    );
     if ("error" in result) return fail(result.error);
     log(s, result.log, "diplomacy", true);
     return { state: s };
@@ -1338,6 +1345,9 @@ export function facilityPrerequisite(
   room: number,
   facility: Facility,
 ): string | null {
+  // 술집은 설계도가 있어야 짓는다(폐허 탐사에서 찾을 수 있다)
+  if (facility === "tavern")
+    return s.blueprints.includes("tavern") ? null : "술집 설계도가 필요합니다. 폐허 탐사에서 찾을 수 있습니다.";
   if (facility !== "farm") return null;
   const hasPump = s.buildings.some(
     (b) =>

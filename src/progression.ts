@@ -86,8 +86,12 @@ export const scavengeable = (b: Building) => b.status === "discovered" && b.owne
 
 export const expeditionHours = (b: Building) => EXPEDITION.baseHours + Math.floor(b.danger / 10);
 
-/** 탐사 중인 주민 id */
-export const awayIds = (s: GameState) => new Set(s.expeditions.flatMap((e) => e.people));
+/** 밖에 나가 있는 주민 id(탐사대 + 술집 파견 의뢰) */
+export const awayIds = (s: GameState) =>
+  new Set([
+    ...s.expeditions.flatMap((e) => e.people),
+    ...(s.requests ?? []).flatMap((r) => (r.kind === "dispatch" && r.people ? r.people : [])),
+  ]);
 
 /** 예상 보상(같은 곳을 다시 뒤질수록 줄어든다) */
 export function expeditionPreview(s: GameState, b: Building, people: number) {

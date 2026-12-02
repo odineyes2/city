@@ -21,6 +21,7 @@ import FloatingPanel, { type Point } from "../FloatingPanel";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import FacilityPicker, { CrewDialog } from "./FacilityPicker";
 import RoomPeople from "./RoomPeople";
+import { openTavern } from "../hud/Tavern";
 import { JobProgress } from "../../JobControls";
 import { actionInfo, roomWorkBlocker } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
@@ -145,6 +146,8 @@ function RoomActions({
         ? `수용 +${LEVELS.housing}`
         : facility === "barracks"
           ? "경비 자리 +1"
+          : facility === "tavern"
+            ? "동시 의뢰 +1"
           : `효율 ×${levelOutput(level + 1).toFixed(1)}`;
   return (
     <ActionBlock
@@ -163,9 +166,14 @@ function RoomActions({
               : [`자재 ${quote.materials}`, `부품 ${quote.parts} · 보유 ${game.parts}`, gain]
       }
     >
+      {facility === "tavern" && (
+        <button className="primary-button room-develop tavern-enter" onClick={openTavern}>
+          술집 들어가기
+        </button>
+      )}
       {quote && (
         <button
-          className="primary-button room-develop"
+          className={`${facility === "tavern" ? "secondary-button" : "primary-button"} room-develop`}
           disabled={!!blocked || !!short || locked}
           onClick={() => setUpgrading(true)}
         >

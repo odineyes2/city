@@ -18,7 +18,7 @@ import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
 import { offlineElapsed } from "./time";
 import type { Assignment, GameState, JobCrew, ResidentLookChoice, Resource, Stock } from "./model";
 const roles = ["farmer", "engineer", "scavenger", "guard"],
-  facilities = ["farm", "pump", "generator", "workshop", "housing", "barracks"],
+  facilities = ["farm", "pump", "generator", "workshop", "housing", "barracks", "tavern"],
   statuses = ["unknown", "discovered", "secured", "restoring", "operating"],
   categories = ["system", "work", "combat", "diplomacy"];
 function valid(
@@ -174,31 +174,51 @@ export function decodeSave(raw: string): GameState {
           num(e.returns, 0, 1e9),
       ),
   );
-  // 세력 의뢰 이전의 저장: 의뢰 없음
+  // 세력 의뢰 이전의 저장: 의뢰 없음. 술집 게시판 이전의 저장: 세력이 직접 보낸 '아직 안 받은' 의뢰는 버리고, 받은 것만 이어 간다.
   if (s.requests === undefined) s.requests = [];
   if (s.nextRequest === undefined) s.nextRequest = 1;
+  if (s.board === undefined) {
+    s.board = [];
+    if (Array.isArray(s.requests)) s.requests = s.requests.filter((r) => r && r.accepted);
+  }
+  if (s.boardDay === undefined) s.boardDay = -1;
+  if (s.fixerRep === undefined) s.fixerRep = 0;
+  const contractOk = (r: GameState["requests"][number]) =>
+    r &&
+    typeof r === "object" &&
+    integer(r.id, 1) &&
+    r.id < s.nextRequest &&
+    s.factions.some((f) => f.id === r.faction) &&
+    (r.kind === undefined || r.kind === "deliver" || r.kind === "dispatch") &&
+    RESOURCES.includes(r.resource) &&
+    num(r.amount, 1, 1e6) &&
+    (r.kind !== "dispatch" ||
+      (roles.includes(r.role as string) &&
+        integer(r.count, 1, 6) &&
+        num(r.hours, 1, 1000) &&
+        (r.people === undefined ||
+          (Array.isArray(r.people) && r.people.every((id) => s.people.some((p) => p.id === id)))) &&
+        (r.returns === undefined || num(r.returns, 0, 1e9)))) &&
+    !!r.reward &&
+    ["parts", "blueprint", "materials", "relation"].includes(r.reward.kind) &&
+    num(r.reward.amount, 0, 1e6) &&
+    (r.reward.facility === undefined || facilities.includes(r.reward.facility)) &&
+    num(r.posted, 0, 1e9) &&
+    num(r.expires, 0, 1e9) &&
+    bool(r.accepted) &&
+    (r.deadline === undefined || num(r.deadline, 0, 1e9)) &&
+    (r.warned === undefined || bool(r.warned));
   valid(
     integer(s.nextRequest, 1) &&
       Array.isArray(s.requests) &&
       s.requests.length <= 10 &&
-      s.requests.every(
-        (r) =>
-          r &&
-          typeof r === "object" &&
-          integer(r.id, 1) &&
-          r.id < s.nextRequest &&
-          s.factions.some((f) => f.id === r.faction) &&
-          RESOURCES.includes(r.resource) &&
-          num(r.amount, 1, 1e6) &&
-          !!r.reward &&
-          ["parts", "blueprint", "materials", "relation"].includes(r.reward.kind) &&
-          num(r.reward.amount, 0, 1e6) &&
-          (r.reward.facility === undefined || facilities.includes(r.reward.facility)) &&
-          num(r.posted, 0, 1e9) &&
-          num(r.expires, 0, 1e9) &&
-          bool(r.accepted) &&
-          (r.deadline === undefined || num(r.deadline, 0, 1e9)),
-      ),
+      s.requests.every(contractOk) &&
+      Array.isArray(s.board) &&
+      s.board.length <= 10 &&
+      s.board.every((r) => contractOk(r) && !r.accepted) &&
+      Number.isInteger(s.boardDay) &&
+      s.boardDay >= -1 &&
+      num(s.fixerRep, 0, 1e6),
   );
   const traitOk = (t: unknown) => t === null || (typeof t === "string" && t in TRAITS);
   const lookOk = (l: unknown) =>
@@ -518,6 +538,13 @@ export function decodeSave(raw: string): GameState {
       (p) => assignmentValid(p.assignment) && (!p.assignment || p.alive),
     ),
   );
+  // 술집 시설 이전의 저장: 모든 건물에 술집을 지을 수 있게(적합도 1)
+  for (const b of s.buildings) {
+    if (Array.isArray(b.allowedFacilities) && !b.allowedFacilities.includes("tavern"))
+      b.allowedFacilities.push("tavern");
+    if (b.suitability && typeof b.suitability === "object" && b.suitability.tavern === undefined)
+      b.suitability.tavern = 1;
+  }
   for (const b of s.buildings) {
     valid(
       Object.hasOwn(BUILDING_TYPES, b.type) &&

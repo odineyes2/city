@@ -38,6 +38,7 @@ import { complexMain } from "../../buildings";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import RendererStats from "../hud/RendererStats";
 import ExpeditionControl from "./ExpeditionControl";
+import { openTavern } from "../hud/Tavern";
 import { scavengeable } from "../../progression";
 import "./city.css";
 import { PointerGesture } from "./CityInteraction";
@@ -599,6 +600,12 @@ export default function CityView({
         )}
         {b.owned && complexMain(game, raw).status === "restoring" && (
           <JobProgress game={game} act={act} building={complexMain(game, raw).id} compact />
+        )}
+        {/* 시장 건물을 확보·복구하면 그 안의 선술집에 들어갈 수 있다 */}
+        {b.owned && raw?.type === "market" && raw.status === "operating" && (
+          <button className="secondary-button city-tavern" onClick={openTavern}>
+            선술집 들어가기 · 픽서의 의뢰
+          </button>
         )}
         {/* 굴착·증축·병합은 건물 내부 보기의 '건물 조작'에서 한다(블록 창은 내부 보기 하나만) */}
         {b.owned &&

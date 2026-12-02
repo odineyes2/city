@@ -2490,6 +2490,13 @@ footer b {
   cursor: pointer;
   padding: 0;
 }
+.city-tavern {
+  width: 100%;
+  margin-top: 8px;
+}
+.tavern-enter {
+  margin-bottom: 6px;
+}
 .expedition-control {
   margin: 8px 0;
   display: flex;

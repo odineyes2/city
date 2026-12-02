@@ -204,6 +204,7 @@ export const kindForFacility: Record<Facility, RoomKind> = {
   workshop: "workshop",
   housing: "housing",
   barracks: "security",
+  tavern: "tavern",
 };
 const areaForKind: Partial<Record<RoomKind, WorkArea>> = {
   hydro: "food",
@@ -567,10 +568,12 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     } else if (r?.facility) {
       const f = flowRooms.find((x) => x.building === b.id && x.room === slot);
       active =
-        !!f && (r.facility === "housing" || (!!f.worker && f.efficiency > 0));
+        !!f && (r.facility === "housing" || r.facility === "tavern" || (!!f.worker && f.efficiency > 0));
       output =
         r.facility === "housing"
           ? `주거 칸 · 수용 +${ROOMS.housing + b.effects.housing / ROOMS.base + ((r.level ?? 1) - 1)}`
+          : r.facility === "tavern"
+            ? "픽서의 의뢰 게시판 · 칸을 눌러 술집에 들어가기"
           : f
             ? Object.entries(f.output)
                 .filter(([, v]) => v > 0)
@@ -584,9 +587,12 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       warning =
         f?.reason ??
         (main.status === "restoring" ? "단지 공사 중 · 운영 중단" : "");
-      activity = f
-        ? Math.max(0, Math.min(1, f.efficiency / Math.max(0.01, b.suitability[r.facility])))
-        : 0;
+      activity =
+        r.facility === "tavern"
+          ? 1
+          : f
+            ? Math.max(0, Math.min(1, f.efficiency / Math.max(0.01, b.suitability[r.facility])))
+            : 0;
     } else if (r) {
       output = home
         ? "무너진 암석이 막고 있습니다 · 개척하면 잔해를 치우고 시설을 짓습니다"

@@ -290,7 +290,9 @@ export default function FacilityPicker({
                             ? "현재 시설"
                             : blocked
                               ? "이 건물엔 설치 불가"
-                              : "정수 시설 먼저 필요"}
+                              : f === "tavern"
+                                ? "설계도 필요"
+                                : "정수 시설 먼저 필요"}
                         </span>
                       )}
                     </div>
