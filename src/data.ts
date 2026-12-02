@@ -352,6 +352,8 @@ export function newGame(
     expeditions: [],
     nextExpedition: 1,
     scavenged: Array(20).fill(0),
+    requests: [],
+    nextRequest: 1,
     lastSavedAt: now,
     offlineSummary: null,
   };

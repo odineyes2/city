@@ -351,6 +351,86 @@
   margin-top: 8px;
   line-height: 1.7;
 }
+/* 지도 오른쪽 위: 운영 경고 + 세력 의뢰를 위아래로 */
+.world-right-stack {
+  position: absolute;
+  z-index: 56;
+  right: 24px;
+  top: 145px;
+  width: min(330px, calc(100vw - 32px));
+  max-height: calc(100% - 260px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.world-right-stack .world-alerts {
+  position: static;
+}
+.world-requests {
+  width: 100%;
+  padding: 9px 12px;
+  background: #242d20ee;
+  border: 1px solid #8e8c61;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.world-requests summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #e6d39a;
+}
+.request-card {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #5a6b4f88;
+  border-left: 3px solid #b5bd83;
+  border-radius: 6px;
+  background: #1b2a21cc;
+}
+.request-card.accepted {
+  background: #23331fcc;
+}
+.request-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #a9b49c;
+}
+.request-head b {
+  color: #e3e6cf;
+}
+.request-head .urgent {
+  color: #f0b39a;
+}
+.request-card p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #d8d6c0;
+}
+.request-card p small {
+  color: #a9b49c;
+}
+.request-card .request-reward {
+  color: #c9e2a0;
+}
+.request-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.request-actions button {
+  flex: 1;
+  padding: 6px 8px;
+}
+.request-none {
+  font-size: 12px;
+  color: #8f9a84;
+}
 .management-mode {
   background:
     radial-gradient(ellipse at 40% 0, #34443844, transparent 65%),
@@ -382,6 +462,11 @@
     top: 181px;
     right: 15px;
     max-width: 260px;
+  }
+  .world-right-stack {
+    top: 181px;
+    right: 15px;
+    width: min(280px, calc(100vw - 30px));
   }
 }
 @media (prefers-reduced-motion: reduce) {

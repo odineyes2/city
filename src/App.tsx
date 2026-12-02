@@ -55,6 +55,7 @@ import {
   titleRequirements,
 } from "./engine";
 import { JobButton } from "./JobControls";
+import { FactionRequest } from "./game/hud/RequestBoard";
 import type {
   Building,
   Command,
@@ -1106,6 +1107,7 @@ export default function App({
                             ? "영토 양도 협상 가능"
                             : "관계 개선 필요"}
                       </div>
+                      <FactionRequest game={game} act={act} faction={f.id} />
                       <div className="faction-actions">
                         <ActionButton
                           compact

@@ -11,6 +11,7 @@ import {
 } from "react";
 import ResidentProfile from "./building/ResidentProfile";
 import VisitorCard from "./hud/VisitorCard";
+import RequestBoard from "./hud/RequestBoard";
 import type { Command, GameState } from "../model";
 import type { GameView } from "./GameNavigation";
 import GameHUD from "./hud/GameHUD";
@@ -259,13 +260,19 @@ export default function GameShell({
             onGuide={onOpenGuide}
           />
         )}
-        {active && presentation.warnings.length > 0 && (
-          <details className="world-alerts">
-            <summary>운영 경고 {presentation.warnings.length}건</summary>
-            {presentation.warnings.map((w) => (
-              <p key={w}>{w}</p>
-            ))}
-          </details>
+        {active && (presentation.warnings.length > 0 || game.requests.length > 0) && (
+          // 지도 오른쪽 위: 운영 경고와 세력 의뢰를 위아래로 쌓는다
+          <div className="world-right-stack">
+            {presentation.warnings.length > 0 && (
+              <details className="world-alerts">
+                <summary>운영 경고 {presentation.warnings.length}건</summary>
+                {presentation.warnings.map((w) => (
+                  <p key={w}>{w}</p>
+                ))}
+              </details>
+            )}
+            <RequestBoard game={game} act={act} />
+          </div>
         )}
         <div className="overlay-content" hidden={active}>
           <ManagementView

@@ -174,6 +174,32 @@ export function decodeSave(raw: string): GameState {
           num(e.returns, 0, 1e9),
       ),
   );
+  // 세력 의뢰 이전의 저장: 의뢰 없음
+  if (s.requests === undefined) s.requests = [];
+  if (s.nextRequest === undefined) s.nextRequest = 1;
+  valid(
+    integer(s.nextRequest, 1) &&
+      Array.isArray(s.requests) &&
+      s.requests.length <= 10 &&
+      s.requests.every(
+        (r) =>
+          r &&
+          typeof r === "object" &&
+          integer(r.id, 1) &&
+          r.id < s.nextRequest &&
+          s.factions.some((f) => f.id === r.faction) &&
+          RESOURCES.includes(r.resource) &&
+          num(r.amount, 1, 1e6) &&
+          !!r.reward &&
+          ["parts", "blueprint", "materials", "relation"].includes(r.reward.kind) &&
+          num(r.reward.amount, 0, 1e6) &&
+          (r.reward.facility === undefined || facilities.includes(r.reward.facility)) &&
+          num(r.posted, 0, 1e9) &&
+          num(r.expires, 0, 1e9) &&
+          bool(r.accepted) &&
+          (r.deadline === undefined || num(r.deadline, 0, 1e9)),
+      ),
+  );
   const traitOk = (t: unknown) => t === null || (typeof t === "string" && t in TRAITS);
   const lookOk = (l: unknown) =>
     l === null ||

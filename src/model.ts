@@ -115,6 +115,24 @@ export interface Room {
   /** 시설 단계(없으면 1). 설계도와 부품으로 올린다 */
   level?: number;
 }
+/** 세력 의뢰: 자원 납품 부탁. 받아들이면 deadline까지 납품해야 한다 */
+export interface FactionRequest {
+  id: number;
+  faction: string;
+  resource: Resource;
+  amount: number;
+  reward: {
+    kind: "parts" | "blueprint" | "materials" | "relation";
+    amount: number;
+    facility?: Facility;
+  };
+  posted: number;
+  /** 받아들일지 답해야 하는 시각 */
+  expires: number;
+  accepted: boolean;
+  /** 받아들인 뒤 납품 기한 */
+  deadline?: number;
+}
 /** 폐허 탐사대: 게임 시간 returns에 돌아온다 */
 export interface Expedition {
   id: number;
@@ -232,6 +250,9 @@ export interface GameState {
   nextExpedition: number;
   /** 건물별 탐사 횟수(같은 곳을 다시 뒤지면 덜 나온다) */
   scavenged: number[];
+  /** 세력 의뢰(세력마다 하나까지) */
+  requests: FactionRequest[];
+  nextRequest: number;
   lastSavedAt: number;
   offlineSummary: string | null;
 }
@@ -285,6 +306,8 @@ export type Command = (
   | { type: "upgrade"; building: number; room: number; crew?: string[] }
   // 폐허 탐사대 보내기
   | { type: "expedition"; building: number; people: string[] }
+  // 세력 의뢰에 답하기(받기·거절/포기·납품)
+  | { type: "request"; request: number; action: "accept" | "decline" | "deliver" }
   | { type: "priority"; area: WorkArea; priority: Priority }
   | { type: "speed"; speed: Speed }
   | { type: "succeed" | "end" }

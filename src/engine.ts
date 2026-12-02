@@ -39,6 +39,7 @@ import {
 import { homeComfort } from "./adjacency";
 import { resolveIncident, tickIncidents } from "./incidents";
 import { addMastery, CHEMISTRY, MASTERY_NAMES } from "./residents";
+import { answerRequest, tickRequests } from "./requests";
 import {
   awayIds,
   EXPEDITION,
@@ -378,6 +379,8 @@ export function advance(
       s.visitors.push(v);
       log(s, `${v.name}이(가) 찾아와 합류를 청합니다. ${v.story}`, "system", true);
     }
+    // 세력 의뢰: 기한 정리(언제나), 새 의뢰(접속 중일 때만)
+    for (const text of tickRequests(s, () => random(s), !offline)) log(s, text, "diplomacy", true);
     // 탐사대 귀환(부재 중에도 시간이 흐르면 돌아온다)
     for (const text of returnExpeditions(s, () => random(s))) log(s, text, "work", true);
     // 운영 중 사건(고장·침수): 접속 중일 때만 생기고 번진다
@@ -696,6 +699,13 @@ function execute(source: GameState, command: Command): Result {
         "work",
       );
     }
+    return { state: s };
+  }
+  if (command.type === "request") {
+    if (s.ended || s.pendingSuccession) return fail("지금은 답할 수 없습니다.");
+    const result = answerRequest(s, command.request, command.action);
+    if ("error" in result) return fail(result.error);
+    log(s, result.log, "diplomacy", true);
     return { state: s };
   }
   if (command.type === "incident") {
