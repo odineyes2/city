@@ -121,10 +121,12 @@ export class BuildingScene {
     }
   }
   private tick = (ticker: Ticker) => {
-    const dt = Math.min(0.08, ticker.deltaMS / 1000);
+    const dt = Math.min(0.08, ticker.deltaMS / 1000),
+      // 게임 배속만큼 주민 걷기와 칸 움직임을 빠르게(2배속이면 두 배)
+      scale = this.model.timeScale || 1;
     visualDiagnostics.buildingFrames++;
-    for (const room of this.rooms) room.tick(dt, this.model.paused);
-    for (const actor of this.actors.values()) actor.draw(dt, this.model.paused);
+    for (const room of this.rooms) room.tick(dt * scale, this.model.paused);
+    for (const actor of this.actors.values()) actor.draw(dt, this.model.paused, scale);
     if (!this.model.paused) this.motionTicks++;
     this.reportElapsed += dt;
     if (this.reportElapsed > 1) {

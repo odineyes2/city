@@ -170,11 +170,12 @@ export class ResidentRenderer {
         .ellipse(0, -1, 16, 5)
         .stroke({ color: 0xe3d7a6, width: 2 });
   }
-  draw(dt: number, paused: boolean) {
+  /** scale: 게임 배속(걷는 속도·순찰 주기가 이만큼 빨라진다) */
+  draw(dt: number, paused: boolean, scale = 1) {
     if (!paused) {
-      this.phase += dt;
-      this.motion = moveResident(this.motion, dt, this.current.speed, false);
-      this.patrol += dt;
+      this.phase += dt * scale;
+      this.motion = moveResident(this.motion, dt, this.current.speed * scale, false);
+      this.patrol += dt * scale;
       if (
         !this.motion.walking &&
         this.patrol > 7 &&

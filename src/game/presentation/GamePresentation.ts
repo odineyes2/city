@@ -149,6 +149,8 @@ export interface BuildingPresentation {
   residents: ResidentPresentation[];
   offsite: number;
   paused: boolean;
+  /** 게임 배속(일시정지 0, 1·2·4): 주민 걷기·칸 움직임이 이만큼 빨라진다 */
+  timeScale: number;
   progress: number;
   warning: string;
 }
@@ -173,6 +175,8 @@ export interface TowerPresentation {
 }
 export interface GamePresentation {
   paused: boolean;
+  /** 게임 배속(일시정지 0, 1·2·4) */
+  timeScale: number;
   city: CityBuildingPresentation[];
   towers: TowerPresentation[];
   /** 시계 시각(0–24, 소수). 하늘·조명이 이 값을 따라간다. */
@@ -662,6 +666,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     });
   return {
     paused,
+    timeScale: paused ? 0 : s.clock.speed,
     city,
     towers,
     dayTime: clockHour(s.hour + s.clock.onlineRemainderMs / TIME.onlineHourMs),
@@ -684,6 +689,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       residents,
       offsite: home ? residents.filter((p) => !p.present).length : 0,
       paused,
+      timeScale: paused ? 0 : s.clock.speed,
       progress: b.progress,
       warning:
         b.status === "restoring" && !crewOn(b.id)

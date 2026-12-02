@@ -48,11 +48,14 @@ function Walker({
   v,
   index,
   paused,
+  timeScale = 1,
   onOpen,
 }: {
   v: Visitor;
   index: number;
   paused: boolean;
+  /** 게임 배속: 걷는 속도가 이만큼 빨라진다 */
+  timeScale?: number;
   onOpen?: (id: string) => void;
 }) {
   const body = useRef<Group>(null),
@@ -67,7 +70,7 @@ function Walker({
     tag.dispose();
   }, [tag]);
   useFrame((_, delta) => {
-    if (!paused) clock.current += Math.min(delta, 0.1);
+    if (!paused) clock.current += Math.min(delta, 0.1) * (timeScale || 1);
     const t = clock.current,
       // 걷다가 가끔 멈춰 둘러본다
       walking = Math.sin(t * 0.35 + index) > -0.55,
@@ -114,18 +117,20 @@ export default function CityVisitors({
   visitors,
   home,
   paused,
+  timeScale = 1,
   onOpen,
 }: {
   visitors: Visitor[];
   /** 쉘터 블록 중심 */
   home: [number, number, number];
   paused: boolean;
+  timeScale?: number;
   onOpen?: (id: string) => void;
 }) {
   return (
     <group position={[home[0], 0, home[2]]}>
       {visitors.map((v, i) => (
-        <Walker key={v.id} v={v} index={i} paused={paused} onOpen={onOpen} />
+        <Walker key={v.id} v={v} index={i} paused={paused} timeScale={timeScale} onOpen={onOpen} />
       ))}
     </group>
   );

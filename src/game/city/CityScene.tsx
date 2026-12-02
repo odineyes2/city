@@ -141,6 +141,7 @@ export default function CityScene({
           visitors={visitors}
           home={presentation.city[0].position}
           paused={presentation.paused || !active}
+          timeScale={presentation.timeScale}
           onOpen={onVisitor}
         />
       )}
