@@ -2513,6 +2513,11 @@ footer b {
 .room-develop {
   margin-top: 8px;
 }
+/* 개척·굴착 블록 버튼 아래 안내 한 줄(두 블록 같은 모양) */
+.room-develop-note {
+  display: block;
+  margin-top: 6px;
+}
 .interior-inspector .room-row {
   margin-top: 10px;
 }

@@ -197,23 +197,36 @@ function DigControl({
   shelter: Building;
 }) {
   const [open, setOpen] = useState(false);
+  // 빈 칸의 '개척' 블록(RoomRow)과 같은 모양: 점선 상자 + 머리글 + 버튼 + 안내 한 줄
+  const head = (
+    <div className="room-row-head">
+      <b>지하 {shelter.level}층</b>
+      <span>암반 · 굴착하면 빈 칸 2개</span>
+    </div>
+  );
   if (shelter.status === "restoring" && shelter.project?.kind === "expand")
-    return <JobProgress game={game} act={act} building={shelter.id} />;
+    return (
+      <div className="room-row empty">
+        {head}
+        <JobProgress game={game} act={act} building={shelter.id} />
+      </div>
+    );
   const command: Command = { type: "expand", building: shelter.id },
     info = actionInfo(game, command),
     // 인원 문제는 인원 고르기에서 정한다
     blocked = !info.allowed && !info.reason.includes("인원"),
     title = `지하 ${shelter.level}층 암반 굴착`;
   return (
-    <div className="action-control">
+    <div className="room-row empty">
+      {head}
       <button
         className="primary-button room-develop"
         disabled={blocked || game.ended || game.pendingSuccession}
         onClick={() => setOpen(true)}
       >
-        굴착 · 빈 칸 +2
+        굴착
       </button>
-      <small className={blocked ? "action-help negative" : "action-help"}>
+      <small className={blocked ? "action-help negative room-develop-note" : "action-help room-develop-note"}>
         {blocked ? info.reason : info.cost}
       </small>
       {open && (
