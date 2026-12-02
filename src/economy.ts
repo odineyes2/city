@@ -14,7 +14,9 @@ import {
   WORK_NAMES,
   WORK_ROLES,
 } from "./config";
+import { chemistryFactor, chemistryOf, masteryFactor, type Chemistry } from "./residents";
 import {
+  complexMain,
   complexMembers,
   growthOutput,
   isOperating,
@@ -100,6 +102,8 @@ export interface EconomyFlow {
   powerDemand: number;
   powerUsed: number;
   shortageHours: Record<Resource, number | null>;
+  /** 주민마다 같은 건물에서 일하는 동료와의 궁합 */
+  chemistry: Record<string, Chemistry>;
 }
 export function economy(s: GameState): EconomyFlow {
   const alive = s.people.filter((p) => p.alive),
@@ -211,6 +215,7 @@ export function economy(s: GameState): EconomyFlow {
           ECONOMY.baseProduction[task.area] *
           p.skill *
           workerEfficiency(p) *
+          masteryFactor(p, task.area) *
           (task.area === "materials" && s.policy === "salvage"
             ? ECONOMY.salvageMultiplier
             : 1);
@@ -278,7 +283,9 @@ export function economy(s: GameState): EconomyFlow {
         (a, b) =>
           Number(same(b, task)) - Number(same(a, task)) ||
           Number(b.role === task.role) - Number(a.role === task.role) ||
-          b.skill * workerEfficiency(b) - a.skill * workerEfficiency(a) ||
+          // 그 분야 숙련이 높은 주민을 먼저
+          b.skill * workerEfficiency(b) * masteryFactor(b, task.area) -
+            a.skill * workerEfficiency(a) * masteryFactor(a, task.area) ||
           a.id.localeCompare(b.id),
       );
     const chosen = candidates.slice(0, task.slots);
@@ -288,6 +295,11 @@ export function economy(s: GameState): EconomyFlow {
     assignments[p.id] = null;
     jobs[p.id] = workerEfficiency(p) > 0 ? "수요 없음 · 대기" : "의무실 회복";
   }
+  // 궁합: 같은 건물(단지 본관 기준, 쉘터 기초 작업은 쉘터)에서 일하는 동료끼리
+  const workplaceOf: Record<string, number | undefined> = {};
+  for (const [id, a] of Object.entries(assignments))
+    if (a) workplaceOf[id] = complexMain(s, s.buildings[a.building ?? 0]).id;
+  const chemistry = chemistryOf(s, workplaceOf);
   demand.food =
     alive.reduce((n, p) => n + foodFactor(p), 0) *
     ECONOMY.consumption.food *
@@ -345,7 +357,11 @@ export function economy(s: GameState): EconomyFlow {
       roleFit = worker && worker.role !== f.role ? ROLE_MISMATCH : 1,
       // 운영 중 사건: 고장·침수면 0, 임시 수리면 70%
       trouble = incidentFactor(s, r.building, r.room),
-      health = worker ? workerEfficiency(worker) * roleFit * trouble : 0;
+      // 그 분야 작업 숙련 × 같은 건물 동료와의 궁합
+      people = worker
+        ? masteryFactor(worker, f.resource ?? "guard") * chemistryFactor(chemistry[worker.id])
+        : 1,
+      health = worker ? workerEfficiency(worker) * roleFit * trouble * people : 0;
     r.efficiency =
       fit *
       growth *
@@ -466,5 +482,6 @@ export function economy(s: GameState): EconomyFlow {
     powerDemand: demand.power,
     powerUsed: consumption.power,
     shortageHours,
+    chemistry,
   };
 }

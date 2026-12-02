@@ -83,6 +83,8 @@ export interface Person {
   skill: number;
   /** 시공 숙련: 굴착·증축 현장 책임자 조건. 소수점 아래는 다음 단계까지의 경험 */
   construction: number;
+  /** 분야별 작업 숙련(0~5, 소수점 아래는 경험). 없으면 모두 0 */
+  mastery?: Partial<Record<"food" | "water" | "power" | "materials" | "guard", number>>;
   morale: number;
   health: number;
   hunger: number;

@@ -38,6 +38,7 @@ import {
 } from "./config";
 import { homeComfort } from "./adjacency";
 import { resolveIncident, tickIncidents } from "./incidents";
+import { addMastery, CHEMISTRY, MASTERY_NAMES } from "./residents";
 import {
   awayIds,
   EXPEDITION,
@@ -309,9 +310,18 @@ export function advance(
             (roomIs(s, p.home, "home")
               ? LIFE.homeMorale * homeComfort(s.buildings[p.home!.building], p.home!.room)
               : 0) +
-            (shortage ? 0 : moraleBonus(p)),
+            (shortage ? 0 : moraleBonus(p)) +
+            // 같은 건물에서 일하는 동료와의 궁합
+            CHEMISTRY.morale * (flow.chemistry[p.id]?.score ?? 0),
         ),
       );
+      // 작업 숙련: 일한 분야의 경험(시설 칸은 온전히, 쉘터 기초 작업은 절반)
+      const work = flow.assignments[p.id];
+      if (work && work.area !== "repair") {
+        const up = addMastery(p, work.area, work.room !== undefined);
+        if (up !== null)
+          log(s, `${p.name} ${MASTERY_NAMES[work.area as keyof typeof MASTERY_NAMES]} 숙련 ${up} 달성. 이 분야 생산 +${Math.round(up * 8)}%.`, "work", true);
+      }
       p.injury = Math.max(
         0,
         p.injury -

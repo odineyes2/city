@@ -1,7 +1,9 @@
 // 주민 정보 칸의 작업장·생활실 지정. 작업장은 생산 칸(역할이 다르면 생산 ×0.6), 생활실은 주거 칸(정원까지).
 import type { Command, GameState, RoomRef } from "../../model";
 import { FACILITIES } from "../../data";
-import { homeCapacity } from "../../buildings";
+import { complexMain, homeCapacity } from "../../buildings";
+import { economy } from "../../economy";
+import { affinity, MASTERY_NAMES, masteryLevel, type MasteryArea } from "../../residents";
 import { ROLE_MISMATCH } from "../../config";
 
 const key = (r: RoomRef | null) => (r ? `${r.building}:${r.room}` : "");
@@ -22,6 +24,7 @@ export default function AssignmentControls({
 }) {
   const p = game.people.find((x) => x.id === person && x.alive);
   if (!p) return null;
+  const flow = economy(game);
   const rooms = game.buildings
     .filter((b) => b.owner === "player" && b.status === "operating")
     .flatMap((b) =>
@@ -47,10 +50,22 @@ export default function AssignmentControls({
           <option value="">자동 배정 (역할·우선순위)</option>
           {work.map(({ b, r, ref }) => {
             const f = FACILITIES[r.facility!],
-              other = holder(ref, "workplace").find((x) => x.id !== p.id);
+              other = holder(ref, "workplace").find((x) => x.id !== p.id),
+              level = masteryLevel(p, f.resource ?? "guard"),
+              // 그 건물(단지)에서 지금 일하는 동료와의 궁합
+              main = complexMain(game, b).id,
+              mates = game.people.filter((q) => {
+                const a = flow.assignments[q.id];
+                return q.alive && q.id !== p.id && a && complexMain(game, game.buildings[a.building ?? 0]).id === main;
+              }),
+              likes = mates.filter((q) => affinity(p, q) > 0).length,
+              dislikes = mates.filter((q) => affinity(p, q) < 0).length;
             return (
               <option key={key(ref)} value={key(ref)}>
                 {b.name} {ref.room + 1}번 칸 · {f.name}
+                {level ? ` · ${MASTERY_NAMES[(f.resource ?? "guard") as MasteryArea]} 숙련 ${level}` : ""}
+                {likes ? ` · 잘 맞는 동료 ${likes}` : ""}
+                {dislikes ? ` · 안 맞는 동료 ${dislikes}` : ""}
                 {f.role !== p.role ? ` · 역할 다름 ×${ROLE_MISMATCH}` : ""}
                 {other ? ` · ${other.name} 지정 중` : ""}
               </option>

@@ -183,6 +183,18 @@ export function decodeSave(raw: string): GameState {
       integer((l as ResidentLookChoice).hair, 0, 4) &&
       ["long", "ponytail", "bob", "short", "crop", "swept"].includes((l as ResidentLookChoice).style));
   valid(s.people.every((p) => traitOk(p.trait) && lookOk(p.look)));
+  // 작업 숙련(없으면 0): 분야 이름과 0~5 값만
+  valid(
+    s.people.every(
+      (p) =>
+        p.mastery === undefined ||
+        (!!p.mastery &&
+          typeof p.mastery === "object" &&
+          Object.entries(p.mastery).every(
+            ([k, v]) => ["food", "water", "power", "materials", "guard"].includes(k) && num(v, 0, 5),
+          )),
+    ),
+  );
   const roomRef = (r: unknown) =>
     r === null ||
     (!!r &&

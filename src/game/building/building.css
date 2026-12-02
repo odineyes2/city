@@ -266,6 +266,65 @@
   }
 }
 
+/* 주민 프로필: 분야별 작업 숙련 */
+.resident-mastery {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 6px 0;
+}
+.resident-mastery > div {
+  padding: 4px 5px;
+  border: 1px solid #4b5d4277;
+  border-radius: 6px;
+  font-size: 10px;
+  color: #a9b49c;
+  text-align: center;
+}
+.resident-mastery > div.on {
+  border-color: #d0cb96aa;
+  color: #e3e6cf;
+}
+.resident-mastery b {
+  display: block;
+  font-size: 14px;
+  color: #e3e6cf;
+}
+.resident-mastery i {
+  display: block;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: #ffffff1a;
+  overflow: hidden;
+}
+.resident-mastery em {
+  display: block;
+  height: 100%;
+  background: #b5bd83;
+}
+/* 주민 프로필: 궁합 */
+.resident-chemistry {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: #a9b49c;
+}
+.resident-chemistry span b {
+  font-weight: 500;
+  margin-right: 5px;
+}
+.resident-chemistry .good b {
+  color: #c9e2a0;
+}
+.resident-chemistry .bad b {
+  color: #f0b39a;
+}
+.resident-chemistry b.with {
+  text-decoration: underline;
+}
+
 /* 칸 정보: 운영 중 사건과 대응 */
 .incident-panel {
   margin: 8px 0 10px;

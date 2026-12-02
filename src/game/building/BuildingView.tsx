@@ -25,6 +25,7 @@ import { actionInfo } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
 import { LEVELS, levelOutput, roomLevel, upgradeBlocker, upgradeQuote } from "../../progression";
 import { FACILITIES } from "../../data";
+import { MASTERY_NAMES, masteryLevel, type MasteryArea } from "../../residents";
 import {
   CHOICE_NAMES,
   INCIDENT_NAMES,
@@ -619,7 +620,15 @@ export default function BuildingView({
                   )}
                 <small>
                   {selectedRoom.workers
-                    .map((id) => b.residents.find((p) => p.id === id)?.name)
+                    .map((id) => {
+                      // 일하는 주민과 그 분야 작업 숙련
+                      const p = game.people.find((x) => x.id === id),
+                        f = selectedRoom.slot !== null ? raw?.rooms[selectedRoom.slot]?.facility : null,
+                        area = f ? (FACILITIES[f].resource ?? (f === "barracks" ? "guard" : null)) : null,
+                        level = p && area ? masteryLevel(p, area) : 0;
+                      return p ? `${p.name}${level ? ` (${MASTERY_NAMES[area as MasteryArea]} ${level})` : ""}` : "";
+                    })
+                    .filter(Boolean)
                     .join(" · ")}
                 </small>
               </>
