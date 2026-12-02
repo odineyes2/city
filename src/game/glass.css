@@ -258,6 +258,115 @@
   margin-right: 8px;
   white-space: nowrap;
 }
+/* 알림(종): 시계 막대 오른쪽 끝. 안 읽은 수 배지, 누르면 아래로 펼침 */
+.hud-bell {
+  position: relative;
+  display: flex;
+}
+.hud-bell-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.26);
+  color: var(--a-sub, #c5c9b0);
+  cursor: pointer;
+}
+.hud-bell-button:hover,
+.hud-bell-button[aria-expanded="true"] {
+  color: var(--a-txt, #e3e6cf);
+  background: rgba(255, 255, 255, 0.1);
+}
+.hud-bell-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #d9734f;
+  color: #fff;
+  font: 600 10px/17px sans-serif;
+  font-style: normal;
+  text-align: center;
+}
+.hud-bell-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 80;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--a-line, #69785c77);
+  background: var(--a-glass-strong, #17271df5);
+  -webkit-backdrop-filter: var(--a-blur);
+  backdrop-filter: var(--a-blur);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  color: var(--a-txt, #e3e6cf);
+  text-align: left;
+}
+.hud-bell-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.hud-bell-panel header button {
+  display: flex;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.hud-bell-offline {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.hud-bell-offline.new {
+  box-shadow: inset 3px 0 0 #d9c98f;
+}
+.hud-bell-offline span {
+  font-size: 11px;
+  color: #d9c98f;
+}
+.hud-bell-offline p,
+.hud-bell-panel li p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.hud-bell-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hud-bell-panel li {
+  padding: 7px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.hud-bell-panel li.new {
+  box-shadow: inset 3px 0 0 #d9734f;
+  padding-left: 9px;
+}
+.hud-bell-panel li small {
+  font-size: 10px;
+  color: var(--a-sub, #a9b49c);
+}
+.hud-bell-empty {
+  font-size: 12px;
+  color: var(--a-sub, #a9b49c);
+}
 .world-shell.ui-a .world-speeds {
   display: flex;
   gap: 0;

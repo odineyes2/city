@@ -305,12 +305,7 @@ export default function GameShell({
             {saveError ? "저장 오류 · 관리에서 진행을 내보내세요." : notice}
           </div>
         )}
-        {view !== "management" && game.offlineSummary && (
-          <details className="world-offline">
-            <summary>부재 중 공동체 기록</summary>
-            <p>{game.offlineSummary}</p>
-          </details>
-        )}
+        {/* 부재 중 공동체 기록은 상단 알림(종)에서 본다 */}
         {active && (game.ended || game.pendingSuccession) && (
           <MessageDialog
             icon={game.pendingSuccession ? "crown" : "flag"}

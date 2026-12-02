@@ -34,13 +34,7 @@ import type { CameraAction, CameraIntent } from "./CityCamera";
 import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
 import { JobButton, JobProgress } from "../../JobControls";
-import {
-  complexMain,
-  complexMaxLevel,
-  complexMembers,
-  mergeNeighbors,
-} from "../../buildings";
-import { GROWTH } from "../../config";
+import { complexMain } from "../../buildings";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import RendererStats from "../hud/RendererStats";
 import ExpeditionControl from "./ExpeditionControl";
@@ -559,15 +553,6 @@ export default function CityView({
             <Building2 size={16} />
             내부 보기
           </button>
-          <button
-            onClick={() => {
-              onManageBuilding?.();
-              onView("management");
-            }}
-          >
-            <Settings2 size={16} />
-            건물 관리
-          </button>
         </div>
         {b.status === "unknown" && (
           <ActionButton
@@ -615,45 +600,7 @@ export default function CityView({
         {b.owned && complexMain(game, raw).status === "restoring" && (
           <JobProgress game={game} act={act} building={complexMain(game, raw).id} compact />
         )}
-        {b.owned &&
-          complexMain(game, raw).status === "operating" &&
-          (() => {
-            const main = complexMain(game, raw),
-              room =
-                complexMembers(game, main).length < GROWTH.maxComplex;
-            return (
-              <div className="city-quick-actions">
-                {main.level < complexMaxLevel(game, main) && (
-                  <JobButton
-                    compact
-                    game={game}
-                    act={act}
-                    command={{ type: "expand", building: main.id }}
-                  >
-                    {main.id === 0
-                      ? `지하 ${main.level}층 굴착`
-                      : `${main.level + 1}단계 증축`}
-                  </JobButton>
-                )}
-                {room &&
-                  mergeNeighbors(game, main).map((t) => (
-                    <JobButton
-                      key={t.id}
-                      compact
-                      game={game}
-                      act={act}
-                      command={{
-                        type: "merge",
-                        building: main.id,
-                        target: t.id,
-                      }}
-                    >
-                      {t.name} 병합
-                    </JobButton>
-                  ))}
-              </div>
-            );
-          })()}
+        {/* 굴착·증축·병합은 건물 내부 보기의 '건물 조작'에서 한다(블록 창은 내부 보기 하나만) */}
         {b.owned &&
           raw.rooms.some((r) => !r.facility && !r.build) && (
             <p className="selection-note">

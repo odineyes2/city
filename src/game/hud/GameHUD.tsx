@@ -6,6 +6,7 @@ import { RESOURCES } from "../../config";
 import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
 import ResidentRoster from "./ResidentRoster";
+import NotificationBell from "./NotificationBell";
 import {
   Cog,
   Droplet,
@@ -195,6 +196,7 @@ export default function GameHUD({
             <SkipForward size={15} />
           </button>
         </div>
+        <NotificationBell game={game} />
       </div>
     </div>
   );
