@@ -1,5 +1,6 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { FACILITIES } from "./data";
+import { adjacencyFactor } from "./adjacency";
 import { foodFactor, outputFactor } from "./origins";
 import { listJobs } from "./jobs";
 import { clockHour, lightingFactor } from "./daytime";
@@ -322,7 +323,10 @@ export function economy(s: GameState): EconomyFlow {
   function produce(r: RoomFlow, powerFactor: number) {
     const f = FACILITIES[r.facility],
       building = s.buildings[r.building],
-      fit = building.suitability[r.facility],
+      // 이 건물 적합도 × 칸 배치 효과(옆·위아래 칸의 시설). 생활실은 사기에서 따로 반영한다.
+      fit =
+        building.suitability[r.facility] *
+        (r.facility === "housing" ? 1 : adjacencyFactor(building, r.room)),
       growth = growthOutput(s, mainOf[r.building]),
       worker = r.worker ? s.people.find((p) => p.id === r.worker)! : null,
       // 역할이 맞지 않는 칸에 직접 배정된 주민은 생산이 줄어든다

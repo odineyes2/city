@@ -266,6 +266,36 @@
   }
 }
 
+/* 칸 정보: 칸 배치 효과 */
+.room-adjacency {
+  margin: 8px 0;
+  font-size: 12px;
+}
+.room-adjacency > span {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #8da483;
+  margin-bottom: 3px;
+}
+.room-adjacency ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.room-adjacency li.good {
+  color: #c9e2a0;
+}
+.room-adjacency li.bad {
+  color: #f0b39a;
+}
+.room-adjacency small {
+  color: #a9b49c;
+}
+
 /* 건물 조작 패널(증축·병합·칸). 기본은 접혀 있고, 오른쪽 가장자리 손잡이·조작 버튼으로 편다.
    PC에서 펴면 오른쪽에 붙고 단면은 그 왼쪽 너비에 맞춘다. 휴대폰에서는 단면 위에 덮는다. */
 .building-panel {

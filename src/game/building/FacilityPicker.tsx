@@ -9,6 +9,12 @@ import type { Building, Command, Facility, GameState } from "../../model";
 import { FACILITIES } from "../../data";
 import { roomQuote } from "../../buildings";
 import {
+  adjacencyEffects,
+  adjacencyFactor,
+  effectText,
+  neighborImpact,
+} from "../../adjacency";
+import {
   actionInfo,
   facilityPrerequisite,
   jobEligibility,
@@ -254,7 +260,11 @@ export default function FacilityPicker({
                   disabled = blocked || current || !!prerequisite,
                   fit = b.suitability[f],
                   q = roomQuote(b, index, f),
-                  on = selected === f;
+                  on = selected === f,
+                  // 이 자리에 지으면 받는 배치 효과, 이웃 칸에 주는 효과
+                  here = adjacencyEffects(b, index, f),
+                  impact = neighborImpact(b, index, f),
+                  adj = f === "housing" ? 1 : adjacencyFactor(b, index, f);
                 return (
                   <button
                     key={f}
@@ -287,10 +297,25 @@ export default function FacilityPicker({
                     </div>
                     <small className="fp-desc">
                       {info.resource
-                        ? `숙련 1 주민 1명 ${(info.amount * fit).toFixed(2)}/h · `
+                        ? `숙련 1 주민 1명 ${(info.amount * fit * adj).toFixed(2)}/h · `
                         : ""}
                       자재 {q.materials}
                     </small>
+                    {!blocked && (here.length > 0 || impact.length > 0) && (
+                      <ul className="fp-adj" aria-label="칸 배치 효과">
+                        {here.map((e, i) => (
+                          <li key={`h${i}`} className={e.value > 0 ? "good" : "bad"} title={e.detail}>
+                            {e.label} {effectText(e, f === "housing")}
+                          </li>
+                        ))}
+                        {impact.map((e, i) => (
+                          <li key={`n${i}`} className={`${e.value > 0 ? "good" : "bad"} other`} title={e.detail}>
+                            옆 {e.target ? FACILITIES[e.target].name : ""} {e.label}{" "}
+                            {effectText(e, e.target === "housing")}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </button>
                 );
               })}
@@ -303,7 +328,7 @@ export default function FacilityPicker({
                         ? selectedInfo?.cost
                         : selectedInfo?.reason
                     }`
-                  : "지을 시설을 고르세요. 고른 카드를 한 번 더 누르면 바로 다음 단계로 넘어갑니다."}
+                  : "지을 시설을 고르세요. 카드 아래 칩은 이 자리에 지으면 받는 배치 효과, 점선 칩은 옆 칸이 받게 되는 효과입니다. 고른 카드를 한 번 더 누르면 다음 단계로 넘어갑니다."}
               </p>
               <div className="fp-actions">
                 <button className="secondary-button" onClick={onClose}>

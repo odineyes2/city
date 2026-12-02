@@ -36,6 +36,7 @@ import {
   VISIT,
   CONSTRUCTION,
 } from "./config";
+import { homeComfort } from "./adjacency";
 import {
   addConstruction,
   canDig,
@@ -288,8 +289,10 @@ export function advance(
                 : s.policy === "salvage"
                   ? -LIFE.salvageMorale
                   : LIFE.moraleRecovery) +
-            // 자기 생활실이 있으면 조금 더 회복한다
-            (roomIs(s, p.home, "home") ? LIFE.homeMorale : 0) +
+            // 자기 생활실이 있으면 조금 더 회복한다. 옆 칸이 시끄러우면(발전실·작업장) 줄거나 깎이고, 녹지(수경 농장) 옆이면 는다.
+            (roomIs(s, p.home, "home")
+              ? LIFE.homeMorale * homeComfort(s.buildings[p.home!.building], p.home!.room)
+              : 0) +
             (shortage ? 0 : moraleBonus(p)),
         ),
       );

@@ -153,6 +153,35 @@
   font-size: 11px;
   color: #a9b49c;
 }
+/* 칸 배치 효과 칩: 초록 = 이득, 붉은색 = 손해, 점선 = 이웃 칸이 받는 효과 */
+.fp-adj {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fp-adj li {
+  padding: 1px 7px;
+  font-size: 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.fp-adj li.good {
+  color: #c9e2a0;
+  background: #3f5a2f66;
+  border-color: #7fa25a66;
+}
+.fp-adj li.bad {
+  color: #f0b39a;
+  background: #5a352866;
+  border-color: #a8664c66;
+}
+.fp-adj li.other {
+  border-style: dashed;
+  background: transparent;
+}
 .fp-foot {
   display: flex;
   align-items: center;

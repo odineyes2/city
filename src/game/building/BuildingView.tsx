@@ -21,8 +21,37 @@ import { visualDiagnostics, type RenderMetrics } from "../performance";
 import { CrewDialog } from "./FacilityPicker";
 import { JobProgress } from "../../JobControls";
 import { actionInfo } from "../../engine";
+import { adjacencyEffects, effectText } from "../../adjacency";
 import type { Building, Command, GameState } from "../../model";
 import "./building.css";
+
+/** 이 칸이 받는 칸 배치 효과(옆·위아래 칸 시설) */
+function AdjacencyList({ building, index }: { building: Building; index: number }) {
+  const facility = building.rooms[index]?.facility;
+  if (!facility) return null;
+  const effects = adjacencyEffects(building, index),
+    housing = facility === "housing";
+  return (
+    <div className="room-adjacency">
+      <span>칸 배치</span>
+      {effects.length ? (
+        <ul>
+          {effects.map((e, i) => (
+            <li key={i} className={e.value > 0 ? "good" : "bad"}>
+              {e.label} {effectText(e, housing)} <small>· {e.detail}</small>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <small>
+          {housing
+            ? "주변 영향 없음 · 수경 농장 옆이면 휴식이 늘고, 발전·작업장 옆은 시끄럽습니다"
+            : "주변 영향 없음"}
+        </small>
+      )}
+    </div>
+  );
+}
 
 /** 쉘터 암반 칸: 굴착 버튼(누르면 바로 인원 고르기) 또는 진행 중인 굴착 */
 function DigControl({
@@ -403,6 +432,9 @@ export default function BuildingView({
                 </p>
                 {selectedRoom.warning && (
                   <p className="warning">{selectedRoom.warning}</p>
+                )}
+                {selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot]?.facility && (
+                  <AdjacencyList building={raw} index={selectedRoom.slot} />
                 )}
                 {selectedRoom.progress !== null && (
                   <progress max={100} value={selectedRoom.progress} />
