@@ -37,6 +37,7 @@ import {
   CONSTRUCTION,
 } from "./config";
 import { homeComfort } from "./adjacency";
+import { resolveIncident, tickIncidents } from "./incidents";
 import {
   addConstruction,
   canDig,
@@ -352,6 +353,17 @@ export function advance(
       s.visitors.push(v);
       log(s, `${v.name}이(가) 찾아와 합류를 청합니다. ${v.story}`, "system", true);
     }
+    // 운영 중 사건(고장·침수): 접속 중일 때만 생기고 번진다
+    if (!offline) {
+      const short = new Set(
+        Object.values(flow.facilities)
+          .flatMap((f) => f.rooms)
+          .filter((r) => r.reason.startsWith("유지"))
+          .map((r) => `${r.building}:${r.room}`),
+      );
+      for (const text of tickIncidents(s, () => random(s), (b, r) => short.has(`${b}:${r}`)))
+        log(s, text, "work", true);
+    }
     if (s.contract && s.hour % ACTIONS.obligationsEvery === 0) {
       if (offline)
         log(
@@ -642,6 +654,13 @@ function execute(source: GameState, command: Command): Result {
         "work",
       );
     }
+    return { state: s };
+  }
+  if (command.type === "incident") {
+    if (s.ended || s.pendingSuccession) return fail("지금은 대응할 수 없습니다.");
+    const result = resolveIncident(s, command.incident, command.choice);
+    if ("error" in result) return fail(result.error);
+    log(s, result.log, "work", true);
     return { state: s };
   }
   if (command.type === "visitor") {

@@ -305,6 +305,9 @@ export function roomIs(s: GameState, ref: { building: number; room: number } | n
   const b = s.buildings[ref.building],
     r = b?.rooms[ref.room];
   if (!b || !r || b.owner !== "player" || b.status !== "operating" || r.build || !r.facility) return false;
+  // 침수 등으로 멈춘 칸은 쓸 수 없다
+  if (s.incidents?.some((i) => i.building === ref.building && i.room === ref.room && i.kind !== "patched"))
+    return false;
   return kind === "home" ? r.facility === "housing" : r.facility !== "housing";
 }
 /** 칸 개발(빈 칸) 또는 재개발(다른 시설 칸) 견적 */

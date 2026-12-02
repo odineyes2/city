@@ -204,9 +204,28 @@ export interface GameState {
   background: BackgroundId | null;
   /** 찾아와 합류 답을 기다리는 방문자 대기열(먼저 온 순서, 최대 VISIT.maxQueue) */
   visitors: Visitor[];
+  /** 운영 중 사건(고장·침수 등). 칸마다 하나까지 */
+  incidents: Incident[];
+  nextIncident: number;
   lastSavedAt: number;
   offlineSummary: string | null;
 }
+/**
+ * 운영 중 사건. breakdown(고장)·flood(침수)·sealed(침수 봉쇄)는 칸이 멈추고,
+ * patched(임시 수리)는 until까지 효율이 떨어진 채 돌다가 다시 고장날 수 있다.
+ */
+export type IncidentKind = "breakdown" | "patched" | "flood" | "sealed";
+export interface Incident {
+  id: number;
+  kind: IncidentKind;
+  building: number;
+  room: number;
+  /** 생긴(또는 마지막으로 번진) 게임 시각 */
+  since: number;
+  /** 임시 수리가 버티는 시각 */
+  until?: number;
+}
+export type IncidentChoice = "repair" | "patch" | "drain" | "seal";
 export type Command = (
   | {
       type: "explore" | "secure" | "negotiate";
@@ -235,6 +254,8 @@ export type Command = (
   | { type: "workplace" | "home"; person: string; target: RoomRef | null }
   // visitor: 방문자 아이디(명령의 id는 중복 요청 방지용이라 따로 둔다)
   | { type: "visitor"; visitor: string; accept: boolean }
+  // 운영 중 사건에 대응(incident: 사건 번호)
+  | { type: "incident"; incident: number; choice: IncidentChoice }
   | { type: "priority"; area: WorkArea; priority: Priority }
   | { type: "speed"; speed: Speed }
   | { type: "succeed" | "end" }

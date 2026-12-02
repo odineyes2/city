@@ -2490,6 +2490,10 @@ footer b {
   cursor: pointer;
   padding: 0;
 }
+.room-trouble {
+  font-style: normal;
+  color: #f2b07a;
+}
 /* 빈 칸의 개척 버튼: 누르면 큰 창에서 시설 그림을 고른다 */
 .room-develop {
   margin-top: 8px;

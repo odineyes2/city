@@ -266,6 +266,57 @@
   }
 }
 
+/* 칸 정보: 운영 중 사건과 대응 */
+.incident-panel {
+  margin: 8px 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #c98a5a88;
+  background: #4a2a1e55;
+}
+.incident-panel.flood,
+.incident-panel.sealed {
+  border-color: #5a9aa888;
+  background: #1e3a4255;
+}
+.incident-panel.patched {
+  border-color: #c9b25a88;
+  background: #4a421e55;
+}
+.incident-panel > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #f2d3a8;
+}
+.incident-panel p {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #d8d6c0;
+}
+.incident-actions {
+  display: flex;
+  gap: 6px;
+}
+.incident-actions button {
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  padding: 7px 8px;
+}
+.incident-actions button span {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 400;
+}
+.incident-list summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #f2c48a;
+}
+
 /* 칸 정보: 칸 배치 효과 */
 .room-adjacency {
   margin: 8px 0;

@@ -26,6 +26,8 @@ import {
 } from "../../buildings";
 import { GROWTH, ROOMS, TIME } from "../../config";
 import { clockHour } from "../../daytime";
+import { incidentAt } from "../../incidents";
+import type { IncidentKind } from "../../model";
 import { weatherAt, type Weather } from "../../weather";
 import {
   createBuildingLayout,
@@ -123,6 +125,8 @@ export interface RoomPresentation {
   powerSupply: number;
   activity: number;
   restored: boolean;
+  /** 운영 중 사건(고장·침수 등) */
+  incident: IncidentKind | null;
   /** 건물 칸이면 칸 번호 */
   slot: number | null;
 }
@@ -561,7 +565,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     } else if (r) {
       output = home
         ? "무너진 암석이 막고 있습니다 · 개척하면 잔해를 치우고 시설을 짓습니다"
-        : "잔해 더미가 막고 있습니다 · 인원을 배정해 치우고 시설을 지으세요";
+        : "잔해 더미가 막고 있습니다 · 개척하면 잔해를 치우고 시설을 짓습니다";
     } else if (room.kind === "locked") {
       output = home
         ? `단단한 암반 · 굴착하면 이 층에 칸 ${ROOMS.base}개가 열립니다`
@@ -588,6 +592,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       powerSupply: accessible ? supply(main.id) : 0,
       activity: accessible ? activity : 0,
       restored: b.structure >= 99 && b.status !== "restoring",
+      incident: slot !== null && r?.facility && !r.build ? (incidentAt(s, b.id, slot)?.kind ?? null) : null,
       slot,
     };
   };

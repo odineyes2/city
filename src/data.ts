@@ -345,6 +345,8 @@ export function newGame(
     mapId: "basic-1",
     background: null,
     visitors: [],
+    incidents: [],
+    nextIncident: 1,
     lastSavedAt: now,
     offlineSummary: null,
   };

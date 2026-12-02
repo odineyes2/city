@@ -1,6 +1,7 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { FACILITIES } from "./data";
 import { adjacencyFactor } from "./adjacency";
+import { INCIDENT_NAMES, incidentAt, incidentFactor, roomDown } from "./incidents";
 import { foodFactor, outputFactor } from "./origins";
 import { listJobs } from "./jobs";
 import { clockHour, lightingFactor } from "./daytime";
@@ -304,7 +305,7 @@ export function economy(s: GameState): EconomyFlow {
   for (const r of ordered) {
     const main = mainOf[r.building],
       cost =
-        r.worker || r.facility === "housing"
+        (r.worker || r.facility === "housing") && !roomDown(s, r.building, r.room)
           ? (ECONOMY.maintenance[r.facility] / ECONOMY.facilityWorkers) *
             maintenanceFactor(s, main)
           : 0;
@@ -331,13 +332,15 @@ export function economy(s: GameState): EconomyFlow {
       worker = r.worker ? s.people.find((p) => p.id === r.worker)! : null,
       // 역할이 맞지 않는 칸에 직접 배정된 주민은 생산이 줄어든다
       roleFit = worker && worker.role !== f.role ? ROLE_MISMATCH : 1,
-      health = worker ? workerEfficiency(worker) * roleFit : 0;
+      // 운영 중 사건: 고장·침수면 0, 임시 수리면 70%
+      trouble = incidentFactor(s, r.building, r.room),
+      health = worker ? workerEfficiency(worker) * roleFit * trouble : 0;
     r.efficiency =
       fit *
       growth *
       funded.get(r)! *
       powerFactor *
-      (r.facility === "housing" ? 1 : health);
+      (r.facility === "housing" ? trouble : health);
     if (f.resource && worker) {
       const output =
         f.amount *
@@ -354,7 +357,10 @@ export function economy(s: GameState): EconomyFlow {
       production[f.resource] += output;
       r.output[f.resource] = output;
     }
-    if (!worker && f.resource) r.reason = "인력 부족 · 생산 중단";
+    const incident = incidentAt(s, r.building, r.room);
+    if (incident && incident.kind !== "patched")
+      r.reason = `${INCIDENT_NAMES[incident.kind]} · ${r.facility === "housing" ? "사용 불가" : "생산 중단"}`;
+    else if (!worker && f.resource) r.reason = "인력 부족 · 생산 중단";
     else if (funded.get(r)! < 1) r.reason = "유지 자재 부족 · 효율 저하";
   }
   for (const r of ordered.filter((r) => r.facility === "generator"))
@@ -363,7 +369,9 @@ export function economy(s: GameState): EconomyFlow {
   livingConsumption.power = Math.min(powerBudget, livingPower);
   powerBudget -= livingConsumption.power;
   for (const r of ordered.filter((r) => r.facility !== "generator")) {
-    r.powerDemand = r.worker ? ECONOMY.facilityPower[r.facility] : 0;
+    // 멈춘 칸(고장·침수)은 전력을 쓰지 않는다
+    r.powerDemand =
+      r.worker && !roomDown(s, r.building, r.room) ? ECONOMY.facilityPower[r.facility] : 0;
     demand.power += r.powerDemand;
     r.powerUsed = Math.min(powerBudget, r.powerDemand);
     powerBudget -= r.powerUsed;
@@ -392,9 +400,10 @@ export function economy(s: GameState): EconomyFlow {
     const reasons = info.rooms.map((r) => r.reason).filter(Boolean);
     const power = reasons.find((r) => r.startsWith("전력")),
       material = reasons.find((r) => r.startsWith("유지")),
+      trouble = reasons.find((r) => /^(고장|침수)/.test(r)),
       idle = reasons.filter((r) => r.startsWith("인력")).length;
     info.reason =
-      power ?? material ?? (idle ? `인력 부족 · ${idle}칸 생산 중단` : "");
+      trouble ?? power ?? material ?? (idle ? `인력 부족 · ${idle}칸 생산 중단` : "");
     if (info.reason) warnings.push(`${main.name}: ${info.reason}`);
   }
   for (const key of ["food", "water"] as const)

@@ -7,6 +7,7 @@ import {
   Hammer,
   ArrowUp,
   ArrowDown,
+  AlertTriangle,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -22,8 +23,69 @@ import { CrewDialog } from "./FacilityPicker";
 import { JobProgress } from "../../JobControls";
 import { actionInfo } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
+import {
+  CHOICE_NAMES,
+  INCIDENT_NAMES,
+  incidentAt,
+  incidentChoices,
+  incidentCost,
+  incidentText,
+} from "../../incidents";
 import type { Building, Command, GameState } from "../../model";
 import "./building.css";
+
+/** 칸에 생긴 운영 중 사건과 대응 버튼 */
+function IncidentPanel({
+  game,
+  act,
+  building,
+  room,
+}: {
+  game: GameState;
+  act: (c: Command) => void;
+  building: number;
+  room: number;
+}) {
+  const i = incidentAt(game, building, room);
+  if (!i) return null;
+  const { title, body } = incidentText(game, i),
+    locked = game.ended || game.pendingSuccession;
+  return (
+    <div className={`incident-panel ${i.kind}`} role="alert">
+      <b>
+        <AlertTriangle size={14} /> {title}
+      </b>
+      <p>{body}</p>
+      <div className="incident-actions">
+        {incidentChoices(i).map((choice) => {
+          const cost = incidentCost(game, i, choice),
+            short =
+              game.resources.materials < cost.materials
+                ? `자재 ${cost.materials} 부족`
+                : game.resources.power < cost.power
+                  ? `전력 ${cost.power} 부족`
+                  : "",
+            price =
+              [cost.materials ? `자재 ${cost.materials}` : "", cost.power ? `전력 ${cost.power}` : ""]
+                .filter(Boolean)
+                .join(" · ") || "비용 없음";
+          return (
+            <button
+              key={choice}
+              className={choice === "repair" || choice === "drain" ? "primary-button" : "secondary-button"}
+              disabled={locked || !!short}
+              title={short || price}
+              onClick={() => act({ type: "incident", incident: i.id, choice })}
+            >
+              {CHOICE_NAMES[choice]}
+              <span>{short || price}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 /** 이 칸이 받는 칸 배치 효과(옆·위아래 칸 시설) */
 function AdjacencyList({ building, index }: { building: Building; index: number }) {
@@ -222,7 +284,8 @@ export default function BuildingView({
   }, [room, ready, b.layoutKey]);
   const selectedRoom = b.rooms.find((r) => r.id === room),
     selectedPerson = b.residents.find((r) => r.id === person),
-    visible = b.residents.filter((r) => r.present);
+    visible = b.residents.filter((r) => r.present),
+    troubles = game.incidents.filter((i) => i.building === b.id);
   return (
     <div
       className={`building-view ${controls ? "with-panel" : ""} ${panel ? "panel-open" : ""}`}
@@ -363,6 +426,30 @@ export default function BuildingView({
         </aside>
       )}
       <div className="interior-lists">
+        {troubles.length > 0 && (
+          <details className="incident-list" open>
+            <summary>
+              <AlertTriangle size={13} /> 사건 · {troubles.length}건
+            </summary>
+            {troubles.map((i) => {
+              const r = b.layout.floors.flatMap((f) => f.rooms).find((x) => x.slot === i.room);
+              return (
+                <button
+                  key={i.id}
+                  aria-pressed={r?.id === room}
+                  onClick={() => {
+                    if (!r) return;
+                    selectInterior(r.id, "");
+                    scene.current?.focusFloor(r.floor);
+                  }}
+                >
+                  {i.room + 1}번 칸 {INCIDENT_NAMES[i.kind]}
+                  <small>{incidentText(game, i).where.replace(/^.*?\d+번 칸 ?/, "") || " "}</small>
+                </button>
+              );
+            })}
+          </details>
+        )}
         <details>
           <summary>현장 주민 · {visible.length}명</summary>
           {visible.map((p) => (
@@ -423,6 +510,9 @@ export default function BuildingView({
                   </div>
                 </div>
                 <h2>{selectedRoom.label}</h2>
+                {selectedRoom.slot !== null && controls && (
+                  <IncidentPanel game={game} act={act} building={b.id} room={selectedRoom.slot} />
+                )}
                 <p>
                   {selectedRoom.active ? "운영 중" : "비가동 공간"} · 배정{" "}
                   {selectedRoom.workers.length}명

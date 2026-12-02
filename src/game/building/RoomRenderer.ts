@@ -153,9 +153,12 @@ export class RoomRenderer {
   readonly activity = new Graphics();
   readonly highlight = new Graphics();
   private repairCover = new Graphics();
+  /** 운영 중 사건 표시(고장 연기·경고, 침수 물, 봉쇄 판자, 임시 수리 테이프) */
+  private trouble = new Graphics();
   private title: Text;
   private data: RoomPresentation;
   private phase = 0;
+  private troublePhase = 0;
   constructor(
     readonly layout: RoomLayout,
     data: RoomPresentation,
@@ -371,7 +374,7 @@ export class RoomRenderer {
       rect(g, 235, 71, 18, 7, 0x3f5846);
       rect(g, 259, 80, 20, 40, 0x4d6352);
     }
-    this.art.addChild(this.repairCover, this.lamp, this.activity);
+    this.art.addChild(this.repairCover, this.lamp, this.activity, this.trouble);
     this.container.addChild(this.highlight);
     this.title = label(layout.label, 12, 32, 11);
     this.container.addChild(this.title);
@@ -411,7 +414,51 @@ export class RoomRenderer {
         .rect(1, 1, this.layout.width - 2, 134)
         .stroke({ color: 0xd0cb96, width: 2 });
   }
+  /** 사건 표시: 일시정지 중에도 보이도록 따로 움직인다 */
+  private drawTrouble(dt: number) {
+    const g = this.trouble,
+      kind = this.data.incident;
+    g.clear();
+    if (!kind) return;
+    this.troublePhase += dt;
+    const t = this.troublePhase;
+    if (kind === "flood" || kind === "sealed") {
+      // 바닥부터 차오른 물과 물결
+      const level = kind === "flood" ? 78 + Math.sin(t * 1.3) * 2 : 92;
+      const pts = [0, 136, 0, level];
+      for (let x = 0; x <= 300; x += 20) pts.push(x, level + Math.sin(x / 22 + t * 2.2) * 2.5);
+      pts.push(300, 136);
+      g.poly(pts).fill({ color: 0x3f7f8f, alpha: 0.55 });
+      for (let i = 0; i < 4; i++) {
+        const x = (i * 83 + t * 18) % 300;
+        g.moveTo(x, level + 6).lineTo(x + 18, level + 6).stroke({ color: 0xbfe3e8, width: 1.5, alpha: 0.5 });
+      }
+      if (kind === "sealed") {
+        // 봉쇄: 칸을 가로지르는 판자 두 장
+        g.poly([20, 40, 280, 70, 280, 82, 20, 52]).fill(0x8a7552);
+        g.poly([20, 82, 280, 52, 280, 64, 20, 94]).fill(0x7a6646);
+      }
+    } else if (kind === "breakdown") {
+      // 멈춘 설비에서 오르는 연기와 깜빡이는 경고
+      for (let i = 0; i < 4; i++) {
+        const k = (t * 0.35 + i / 4) % 1;
+        g.circle(150 + Math.sin(k * 5 + i) * 10, 92 - k * 60, 7 + k * 10).fill({
+          color: 0x2b2b26,
+          alpha: 0.45 * (1 - k),
+        });
+      }
+      const on = Math.sin(t * 6) > 0;
+      g.poly([268, 12, 290, 50, 246, 50]).fill({ color: 0xd9a441, alpha: on ? 1 : 0.45 });
+      g.rect(266, 24, 4, 14).fill(0x1b1b14);
+      g.rect(266, 41, 4, 4).fill(0x1b1b14);
+    } else if (kind === "patched") {
+      // 임시 수리: 노란 테이프와 덧댄 판
+      g.poly([40, 100, 260, 60, 262, 68, 42, 108]).fill({ color: 0xd8c25a, alpha: 0.85 });
+      g.rect(200, 84, 26, 18).fill(0x6d6a55).stroke({ color: 0x2a2a22, width: 1 });
+    }
+  }
   tick(dt: number, paused: boolean) {
+    this.drawTrouble(dt);
     if (paused) return;
     this.phase += dt * this.data.activity;
     const g = this.activity;

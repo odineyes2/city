@@ -25,6 +25,7 @@ import {
   roomsOf,
 } from "./buildings";
 import { JobButton, JobProgress } from "./JobControls";
+import { INCIDENT_NAMES, incidentAt } from "./incidents";
 import { ECONOMY, GROWTH, PRIORITY_NAMES, RESOURCES, ROOMS, WORK_NAMES } from "./config";
 type Act = (command: Command) => void;
 const signed = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}`;
@@ -341,6 +342,7 @@ export function RoomRow({
   worker?: string | null;
 }) {
   const room = b.rooms[index],
+    trouble = incidentAt(game, b.id, index),
     // 개척·재개발 큰 창(① 시설 그림 고르기 → ② 인원)
     [picking, setPicking] = useState(false);
   return (
@@ -357,6 +359,7 @@ export function RoomRow({
                     : ""
                 }`
               : "개척 가능 공간"}
+          {trouble && <em className="room-trouble"> · ⚠ {INCIDENT_NAMES[trouble.kind]}</em>}
         </span>
         {!room.build && room.facility && (
           <button

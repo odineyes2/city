@@ -122,6 +122,26 @@ export function decodeSave(raw: string): GameState {
       if (v && typeof v === "object" && v.construction === undefined)
         v.construction = v.role === "engineer" ? 0.5 : 0;
     });
+  // 운영 중 사건 이전의 저장: 사건 없음
+  if (s.incidents === undefined) s.incidents = [];
+  if (s.nextIncident === undefined) s.nextIncident = 1;
+  valid(
+    integer(s.nextIncident, 1) &&
+      Array.isArray(s.incidents) &&
+      s.incidents.length <= 50 &&
+      s.incidents.every(
+        (i) =>
+          i &&
+          typeof i === "object" &&
+          integer(i.id, 1) &&
+          i.id < s.nextIncident &&
+          ["breakdown", "patched", "flood", "sealed"].includes(i.kind) &&
+          integer(i.building, 0, 19) &&
+          integer(i.room, 0, 200) &&
+          num(i.since, 0, 1e9) &&
+          (i.until === undefined || num(i.until, 0, 1e9)),
+      ),
+  );
   const traitOk = (t: unknown) => t === null || (typeof t === "string" && t in TRAITS);
   const lookOk = (l: unknown) =>
     l === null ||

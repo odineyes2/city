@@ -47,6 +47,7 @@ function previewRoom(f: Facility) {
       powerSupply: 1,
       activity: 1,
       restored: true,
+      incident: null,
       slot: null,
     };
   return new RoomRenderer(
