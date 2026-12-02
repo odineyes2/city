@@ -14,16 +14,16 @@ export const DEFAULT_MAP: MapId = "basic-1";
 
 export const BACKGROUNDS: Record<BackgroundId, { name: string; description: string }> = {
   guard: { name: "전직 경비대", description: "탐사대 전투력 ×1.15" },
-  engineer: { name: "기술자 집안", description: "복구·칸 공사 속도 ×1.2" },
+  engineer: { name: "기술자 집안", description: "복구·칸 공사 속도 ×1.2 · 지도자 시공 숙련 +1(첫 굴착 가능)" },
   farmer: { name: "농가 출신", description: "식량 생산 ×1.1" },
   merchant: { name: "떠돌이 상인", description: "선물 보급 관계 +4 추가" },
 };
 
 export const TRAITS: Record<TraitId, { name: string; description: string; good: boolean }> = {
-  diligent: { name: "부지런함", description: "생산 +15%", good: true },
-  handy: { name: "손재주", description: "복구·칸 공사 +25%", good: true },
+  diligent: { name: "부지런함", description: "생산 +15% · 작업 숙련 경험 ×1.25", good: true },
+  handy: { name: "손재주", description: "복구·칸 공사 +25% · 시공 숙련 경험 ×1.25", good: true },
   tough: { name: "튼튼함", description: "부상 회복 ×1.5", good: true },
-  cheerful: { name: "낙천적", description: "사기 회복 +0.1/h", good: true },
+  cheerful: { name: "낙천적", description: "사기 회복 +0.1/h · 누구와도 안 맞는 궁합이 없음", good: true },
   sharpshooter: { name: "명사수", description: "전투 기여 ×1.3", good: true },
   glutton: { name: "대식가", description: "식량 소비 ×1.4", good: false },
   timid: { name: "겁쟁이", description: "전투 기여 ×0.6", good: false },

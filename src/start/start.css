@@ -307,6 +307,23 @@
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
+/* 시작 화면: 지도자 시공 숙련 안내(1 이상이면 초록) */
+.wizard-construction {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+  line-height: 1.55;
+  color: #cfc8b0;
+}
+.wizard-construction b {
+  color: #e6d39a;
+}
+.wizard-construction.good {
+  background: rgba(157, 184, 132, 0.12);
+  color: #d8e6c0;
+}
 .wizard-backgrounds {
   display: grid;
   grid-template-columns: 1fr 1fr;

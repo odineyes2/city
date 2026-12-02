@@ -55,6 +55,7 @@ import {
 import {
   addConstruction,
   canDig,
+  constructionGain,
   constructionLevel,
   DIG_MIN_LEVEL,
   expandRequirement,
@@ -605,10 +606,18 @@ export function jobEligibility(
   if (command.type !== "expand") return null;
   const b = s.buildings[command.building];
   if (!b || complexMain(s, b).id !== 0) return null;
+  // 시공 1에 가장 가까운 주민과, 칸 공사를 몇 번 끝내면 1이 되는지 알려 준다
+  const best = living(s)
+    .filter((p) => !canDig(p))
+    .map((p) => ({ p, n: Math.ceil((DIG_MIN_LEVEL - (p.construction ?? 0)) / constructionGain(p, "room")) }))
+    .sort((a, c) => a.n - c.n)[0];
+  const hint = best
+    ? ` 가장 가까운 주민: ${best.p.name}(${ROLE_NAMES[best.p.role]}, 시공 ${(best.p.construction ?? 0).toFixed(2)}) · 칸 공사·복구를 약 ${best.n}번 끝내면 시공 ${DIG_MIN_LEVEL}이 됩니다. 기술자·손재주 주민이 빨리 오릅니다.`
+    : "";
   return {
     test: canDig,
     label: `시공 ${DIG_MIN_LEVEL} 이상만`,
-    reason: `암반 굴착은 시공 숙련 ${DIG_MIN_LEVEL} 이상인 주민만 할 수 있습니다. 칸 개발·복구에 참여하면 숙련이 오릅니다.`,
+    reason: `암반 굴착은 시공 숙련 ${DIG_MIN_LEVEL} 이상인 주민만 할 수 있습니다.${hint}`,
   };
 }
 /** 다른 공사에 있던 주민을 빼서 이 공사로 옮긴다 */

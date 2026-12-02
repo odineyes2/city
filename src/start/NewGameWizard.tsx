@@ -16,6 +16,7 @@ import {
 import type { BackgroundId } from "../model";
 import ResidentPortrait, { BACKDROP } from "../game/building/ResidentPortrait";
 import { css, HAIRS, SKINS } from "../game/building/residentLook";
+import { startingConstruction } from "../construction";
 
 const STYLE_NAMES = {
   long: "긴 머리",
@@ -27,7 +28,7 @@ const STYLE_NAMES = {
 } as const;
 const ROLE_HINTS: Record<Role, string> = {
   farmer: "농장·식량",
-  engineer: "복구·공사·발전",
+  engineer: "복구·공사·발전 · 시공 0.5",
   scavenger: "탐색·자재",
   guard: "전투·방어",
 };
@@ -257,6 +258,19 @@ export default function NewGameWizard({
                   ))}
                 </div>
               </div>
+              {/* 시공 숙련: 쉘터 굴착은 시공 1 이상인 주민만 할 수 있다 */}
+              {(() => {
+                const c = startingConstruction(role, background === "engineer");
+                return (
+                  <p className={`wizard-construction ${c >= 1 ? "good" : ""}`}>
+                    지도자 시공 숙련 <b>{Math.floor(c)}</b>
+                    {c % 1 ? ` (다음 단계까지 ${Math.round((c % 1) * 100)}%)` : ""} ·{" "}
+                    {c >= 1
+                      ? "바로 쉘터 굴착을 할 수 있어요."
+                      : "굴착하려면 시공 1이 필요해요. 기술자를 칸 공사·복구에 넣으면 오릅니다(기술자 집안이면 처음부터 1)."}
+                  </p>
+                );
+              })()}
             </div>
           </section>
         )}
@@ -278,7 +292,8 @@ export default function NewGameWizard({
                     <Hero id={`p${i + 1}`} name={f.name} gender={f.gender} role={f.role} look={f.look} size={110} />
                     <b>{f.name}</b>
                     <small>
-                      {ROLE_NAMES[f.role]} · {f.gender === "female" ? "여성" : "남성"} · 숙련 {f.skill.toFixed(1)}
+                      {ROLE_NAMES[f.role]} · {f.gender === "female" ? "여성" : "남성"} · 숙련 {f.skill.toFixed(1)} · 시공{" "}
+                      {startingConstruction(f.role).toFixed(1)}
                     </small>
                     <p className={`resident-trait ${t.good ? "good" : "bad"}`}>
                       특성 <b>{t.name}</b> · {t.description}
