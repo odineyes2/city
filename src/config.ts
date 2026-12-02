@@ -188,6 +188,14 @@ export const LIFE = {
   thirstGain: 15,
   thirstRecovery: 12,
   criticalNeed: 60,
+  /** 사기가 이 이하인 주민이 굶주리거나 목마르면 떠날 수 있다(지도자·탐사·파견 중인 주민은 제외) */
+  desertMorale: 15,
+  /** 위 조건에서 시간당 떠날 확률(사기 0이면 두 배) */
+  desertChance: 0.05,
+  /** 떠나면서 챙겨 가는 식량·식수(남은 만큼) */
+  desertTake: 3,
+  /** 누가 떠나면 남은 주민 사기 하락 */
+  desertMoraleLoss: 4,
   /** 결핍으로 체력이 이 아래로 떨어지면 경고(지도자면 시간을 멈춘다) */
   dangerHealth: 40,
   logEvery: 6,

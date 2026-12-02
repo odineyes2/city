@@ -936,7 +936,7 @@ export default function App({
                           )}
                         </strong>
                         <small>
-                          {p.alive ? (flow.jobs[p.id] ?? p.task) : "사망"} ·
+                          {p.alive ? (flow.jobs[p.id] ?? p.task) : p.departed ? "떠남" : "사망"} ·
                           숙련 {p.skill.toFixed(1)} · {constructionText(p)}
                         </small>
                         <div className="needs">

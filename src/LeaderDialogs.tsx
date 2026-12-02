@@ -145,8 +145,9 @@ export function EndedDialog({
 }) {
   const alive = living(game),
     leader = game.people.find((p) => p.id === game.leader),
+    gone = game.people.filter((p) => p.departed),
     dead = game.people
-      .filter((p) => !p.alive)
+      .filter((p) => !p.alive && !p.departed)
       .sort((a, b) => (b.death?.hour ?? -1) - (a.death?.hour ?? -1)),
     wiped = alive.length === 0,
     last = dead[0],
@@ -176,6 +177,19 @@ export function EndedDialog({
         <p className="ac-dialog-advice">{DEATH_ADVICE[last.death.cause]}</p>
       )}
       {leader && <ReignSummary game={game} until={until} />}
+      {gone.length > 0 && (
+        <section className="ac-dialog-section">
+          <h3>떠난 사람 {gone.length}명</h3>
+          <ul className="ac-dialog-dead">
+            {gone.map((p) => (
+              <li key={p.id}>
+                <span>{p.name}</span>
+                <span>{formatClock(p.departed!.hour)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {dead.length > 0 && (
         <section className="ac-dialog-section">
           <h3>

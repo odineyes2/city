@@ -108,6 +108,8 @@ export interface Person {
   home: RoomRef | null;
   /** 사망 기록(언제·왜·어디서). 살아 있거나 기록 이전에 죽었으면 없음 */
   death?: Death;
+  /** 굶주림·갈증을 못 견디고 공동체를 떠난 기록(alive는 false, 체력은 그대로). 챙겨 간 식량·식수 */
+  departed?: { hour: number; food: number; water: number };
 }
 /** 사망 원인: 굶주림·갈증(탈수)·전투 부상. 옛 저장에서 기록 없이 죽은 주민은 unknown */
 export type DeathCause = "hunger" | "thirst" | "battle" | "unknown";
@@ -130,8 +132,10 @@ export interface Reign {
   battlesLost: number;
   /** 합류한 주민 */
   joined: number;
-  /** 잃은 주민 */
+  /** 잃은 주민(사망) */
   lost: number;
+  /** 떠난 주민 */
+  departed: number;
   /** 다녀온 탐사 */
   expeditions: number;
   /** 끝낸 의뢰 */

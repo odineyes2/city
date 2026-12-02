@@ -265,6 +265,35 @@ function deaths(s: GameState, battle?: { place: string }) {
     );
   }
 }
+/**
+ * 사기가 바닥난 채 굶주리거나 목마른 주민은 식량·식수를 조금 챙겨 떠날 수 있다.
+ * 지도자와 탐사·파견으로 나가 있는 주민은 떠나지 않는다. 떠난 주민은 alive=false, death 없이 departed로 남는다.
+ */
+function desert(s: GameState, p: Person, away: Set<string>) {
+  if (p.id === s.leader || away.has(p.id) || p.morale > LIFE.desertMorale) return;
+  const chance = LIFE.desertChance * (2 - p.morale / LIFE.desertMorale);
+  if (random(s) >= chance) return;
+  const food = Math.min(LIFE.desertTake, Math.floor(s.resources.food)),
+    water = Math.min(LIFE.desertTake, Math.floor(s.resources.water));
+  s.resources.food -= food;
+  s.resources.water -= water;
+  p.alive = false;
+  p.assignment = null;
+  p.workplace = null;
+  p.home = null;
+  p.task = "떠남";
+  p.departed = { hour: s.hour, food, water };
+  if (s.successor === p.id) s.successor = living(s).find((q) => q.id !== s.leader)?.id ?? null;
+  tally(s, "departed");
+  const took = [food && `식량 ${food}`, water && `식수 ${water}`].filter(Boolean).join("·");
+  log(
+    s,
+    `${p.name}이(가) 굶주림을 견디지 못하고 ${took ? `${took}을 챙겨 ` : ""}공동체를 떠났습니다.`,
+    "system",
+    true,
+  );
+  living(s).forEach((q) => (q.morale = Math.max(0, q.morale - LIFE.desertMoraleLoss)));
+}
 /** 결핍으로 체력이 위험선 아래로 처음 떨어지면 알린다. 지도자면 시간을 멈추고 위독 경고를 띄운다. */
 function warnHealth(s: GameState, p: Person, before: number, offline: boolean) {
   const harm = needHarm(p);
@@ -303,8 +332,10 @@ export function advance(
         storage(s),
         Math.max(0, s.resources[key] + delta[key]),
       );
-    const shortage = flow.unmet.food > 1e-8 || flow.unmet.water > 1e-8;
+    const shortage = flow.unmet.food > 1e-8 || flow.unmet.water > 1e-8,
+      away = awayIds(s);
     for (const p of living(s)) {
+      if (!p.alive) continue; // 이번 시간에 먼저 떠난 주민
       p.task = jobs[p.id];
       p.assignment = flow.assignments[p.id];
       // 모자란 식량·식수는 사람마다 나눠 받는다(needs.ts). 덜 받은 사람만 굶주리고 목마르다.
@@ -370,6 +401,7 @@ export function advance(
         ),
       );
       warnHealth(s, p, before, offline);
+      if (!offline && hungry) desert(s, p, away);
     }
     if (s.hour % LIFE.logEvery === 0) {
       const worker =

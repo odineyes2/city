@@ -241,7 +241,7 @@ describe("전투와 지도자", () => {
     expect(living(s)).toHaveLength(0);
     expect(s.ended).toBe(true);
     expect(s.pendingSuccession).toBe(false);
-    expect(s.people.every((p) => p.death?.cause === "thirst")).toBe(true);
+    expect(s.people.every((p) => p.departed || p.death?.cause === "thirst")).toBe(true);
     } finally {
       ECONOMY.baseProduction.water = base;
     }
@@ -268,7 +268,8 @@ describe("굶주림·갈증의 개인차", () => {
       ECONOMY.baseProduction.water = base;
     }
     const hours = s.people.map((p) => p.death?.hour).filter((h): h is number => h !== undefined);
-    expect(hours.length).toBe(s.people.length);
+    // 사기가 바닥나 떠난 주민을 빼면 모두 갈증으로 쓰러진다
+    expect(hours.length + s.people.filter((p) => p.departed).length).toBe(s.people.length);
     expect(new Set(hours).size).toBeGreaterThan(3);
     // 갈증은 대략 하루 반 안팎
     expect(Math.min(...hours)).toBeGreaterThanOrEqual(20);
@@ -287,6 +288,35 @@ describe("굶주림·갈증의 개인차", () => {
     s.policy = "ration";
     const equal = rationOut(s, alive, { food: 999, water: half });
     expect(alive.every((p) => Math.abs(equal[p.id].water - 0.5) < 1e-9)).toBe(true);
+  });
+  it("사기가 바닥난 채 목마른 주민은 식수를 챙겨 떠나고, 지도자는 떠나지 않는다", () => {
+    let s = newGame();
+    s.clock.speed = 1;
+    s.resources.water = 0;
+    s.people.forEach((p) => {
+      p.morale = 0;
+      p.thirst = 50;
+    });
+    dry(s);
+    const base = ECONOMY.baseProduction.water;
+    ECONOMY.baseProduction.water = 0;
+    try {
+      // 떠나는 사람이 나올 때까지 진행
+      for (let i = 0; i < 40 && !s.people.some((p) => p.departed); i++) {
+        s = advance(s, 1);
+        if (s.crisis) s = run(s, { type: "ack" });
+      }
+    } finally {
+      ECONOMY.baseProduction.water = base;
+    }
+    const gone = s.people.filter((p) => p.departed);
+    expect(gone.length).toBeGreaterThan(0);
+    expect(gone.every((p) => !p.alive && !p.death && p.id !== s.leader)).toBe(true);
+    expect(s.reign.departed).toBe(gone.length);
+    expect(s.logs.some((l) => l.text.includes("공동체를 떠났습니다"))).toBe(true);
+    // 저장했다 불러와도 그대로
+    const back = deserialize(serialize(s, 1000), 1000);
+    expect(back.people.filter((p) => p.departed)).toHaveLength(gone.length);
   });
   it("굶주림은 갈증보다 훨씬 느리게, 튼튼한 사람과 다친 사람은 다르게 체력을 잃는다", () => {
     const s = newGame();

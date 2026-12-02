@@ -205,10 +205,11 @@ export function decodeSave(raw: string): GameState {
   // 업적·사망 원인 기록 이전의 저장: 지금부터 센다(그 전 업적은 기록 없음), 위독 경고 없음
   if (s.reign === undefined) s.reign = { ...blankReign(0), trackedFrom: num(s.hour, 0, 1e9) ? s.hour : 0 };
   if (s.crisis === undefined) s.crisis = null;
+  if (s.reign && typeof s.reign === "object" && s.reign.departed === undefined) s.reign.departed = 0;
   // 기록 이전에 죽은 주민: 남은 굶주림·갈증 수치로 원인만 추정한다(시각은 모름)
   if (Array.isArray(s.people))
     for (const p of s.people)
-      if (p && p.alive === false && p.death === undefined)
+      if (p && p.alive === false && p.death === undefined && p.departed === undefined)
         p.death = { cause: needHarm(p) ?? "unknown" };
   // 예전에는 전원이 죽어도 계승을 기다렸다: 이을 사람이 없으면 전멸로 끝낸다
   if (s.pendingSuccession && Array.isArray(s.people) && !s.people.some((p) => p?.alive)) {
@@ -330,7 +331,7 @@ export function decodeSave(raw: string): GameState {
         ) &&
         bool(p.alive) &&
         text(p.task) &&
-        (!p.alive ? p.health === 0 : true),
+        (!p.alive ? p.health === 0 || p.departed !== undefined : true),
     ),
   );
   valid(new Set(s.people.map((p) => p.id)).size === s.people.length);
@@ -345,6 +346,19 @@ export function decodeSave(raw: string): GameState {
           (p.death.hour === undefined || num(p.death.hour, 0, 1e9)) &&
           causes.includes(p.death.cause) &&
           (p.death.place === undefined || text(p.death.place, 100))),
+    ),
+  );
+  valid(
+    s.people.every(
+      (p) =>
+        p.departed === undefined ||
+        (!p.alive &&
+          p.death === undefined &&
+          !!p.departed &&
+          typeof p.departed === "object" &&
+          num(p.departed.hour, 0, 1e9) &&
+          num(p.departed.food, 0, 1e6) &&
+          num(p.departed.water, 0, 1e6)),
     ),
   );
   valid(

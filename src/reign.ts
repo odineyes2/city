@@ -9,6 +9,7 @@ export const blankReign = (since: number): Reign => ({
   battlesLost: 0,
   joined: 0,
   lost: 0,
+  departed: 0,
   expeditions: 0,
   requests: 0,
   built: 0,
@@ -21,6 +22,7 @@ export const REIGN_COUNTS: ReignCount[] = [
   "battlesLost",
   "joined",
   "lost",
+  "departed",
   "expeditions",
   "requests",
   "built",
@@ -68,6 +70,7 @@ export function reignFacts(r: Reign): { label: string; value: string }[] {
     ["다녀온 탐사", r.expeditions, "회"],
     ["끝낸 의뢰", r.requests, "건"],
     ["잃은 주민", r.lost, "명"],
+    ["떠난 주민", r.departed, "명"],
   ];
   return facts.filter(([, n]) => n > 0).map(([label, n, unit]) => ({ label, value: `${n}${unit}` }));
 }
