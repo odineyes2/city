@@ -31,10 +31,13 @@ interface Look {
   role: Role;
   mood: Mood;
 }
-/** 사진 크기(CSS 픽셀 기준, 실제는 2배) — 지금 초상화 비율(120:136)과 같게 */
+/**
+ * 사진 크기(CSS 픽셀 기준) — 지금 초상화 비율(120:136)과 같게. SCALE배로 저장한다(기본 2).
+ * 주소에 &shot=7 처럼 주면 크게 찍는다(AI 다시 그리기용 밑그림: 7이면 840×952).
+ */
 const SHOT_W = 120,
   SHOT_H = 136,
-  SCALE = 2;
+  SCALE = Math.min(10, Math.max(2, Number(new URLSearchParams(location.search).get("shot")) || 2));
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
@@ -252,7 +255,8 @@ export default function PortraitLab() {
   useEffect(() => {
     const el = host.current!;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(SCALE);
+    // 미리보기 칸은 240×272, 그리는 해상도는 저장 크기(SCALE배) 이상
+    renderer.setPixelRatio(Math.max(2, SCALE / 2));
     renderer.setSize(SHOT_W * 2, SHOT_H * 2);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     el.appendChild(renderer.domElement);
