@@ -1,0 +1,189 @@
+/* 3D 프로필 사진 실험 화면 */
+.lab {
+  min-height: 100dvh;
+  padding: 24px 16px 40px;
+  background: radial-gradient(circle at 30% 0, #33433a, #141d18 70%);
+  color: #e3e6cf;
+  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  overflow-y: auto;
+}
+.lab header {
+  max-width: 900px;
+  margin: 0 auto 18px;
+}
+.lab header span {
+  font: 10px monospace;
+  letter-spacing: 3px;
+  color: #8da483;
+}
+.lab header h1 {
+  margin: 4px 0 6px;
+  font-size: 22px;
+}
+.lab header p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #c5c9b0;
+}
+.lab-stage {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.lab-compare {
+  display: flex;
+  gap: 14px;
+}
+.lab-compare figure {
+  margin: 0;
+  text-align: center;
+}
+.lab-compare figcaption {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #a9b49c;
+}
+.lab-3d {
+  position: relative;
+  width: 240px;
+  height: 272px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #83907366;
+}
+.lab-3d canvas {
+  display: block;
+  width: 240px !important;
+  height: 272px !important;
+}
+.lab-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: #e3e6cf;
+  background: #0006;
+}
+.lab-compare .resident-portrait {
+  border-radius: 8px;
+  border: 1px solid #83907366;
+}
+.lab-controls {
+  flex: 1;
+  min-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lab-controls label {
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #d9c98f;
+}
+.lab-swatches {
+  display: flex;
+  gap: 8px;
+}
+.lab-swatches button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.lab-swatches button[aria-pressed="true"] {
+  outline: 2px solid #d9c98f;
+  outline-offset: 2px;
+}
+.lab-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lab-chips button,
+.lab-actions button {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid #4b5d42;
+  background: #1c2e26;
+  color: #e3e6cf;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lab-chips button[aria-pressed="true"] {
+  border-color: #d9c98f;
+  background: #2e3a26;
+}
+.lab-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.lab-actions button.primary {
+  background: #9db884;
+  border-color: #9db884;
+  color: #15241a;
+  font-weight: 600;
+}
+.lab-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lab-stats {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #a9b49c;
+}
+.lab-shots {
+  max-width: 900px;
+  margin: 24px auto 0;
+}
+.lab-shots h2 {
+  font-size: 13px;
+  color: #d9c98f;
+  letter-spacing: 1px;
+}
+.lab-shots > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lab-shots figure {
+  margin: 0;
+  text-align: center;
+}
+.lab-shots img {
+  display: block;
+  border-radius: 6px;
+}
+.lab-shots figcaption {
+  margin-top: 3px;
+  font-size: 10px;
+  color: #a9b49c;
+}
+.lab footer {
+  max-width: 900px;
+  margin: 28px auto 0;
+  font-size: 11px;
+  color: #8f9a84;
+}
+@media (max-width: 560px) {
+  .lab-compare {
+    width: 100%;
+    justify-content: center;
+  }
+  .lab-3d,
+  .lab-3d canvas {
+    width: 160px !important;
+    height: 181px !important;
+  }
+  .lab-compare .resident-portrait {
+    width: 160px;
+    height: 181px;
+  }
+}
