@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { Application, Container, Rectangle } from "pixi.js";
 import { ChevronLeft, X } from "lucide-react";
 import type { Building, Command, Facility, GameState } from "../../model";
-import { FACILITIES } from "../../data";
+import { FACILITIES, facilityName } from "../../data";
 import { roomQuote } from "../../buildings";
 import {
   adjacencyEffects,
@@ -373,7 +373,8 @@ export default function FacilityPicker({
                     <LiveSlot canvas={canvas} />
                   </div>
                   <div>
-                    <b>{FACILITIES[selected].name}</b>
+                    <b>{facilityName(selected)}</b>
+                    <small>{FACILITIES[selected].name} 1단계 · 업그레이드하면 {facilityName(selected, 2)} → {facilityName(selected, 3)}</small>
                     <small>{FACILITIES[selected].description}</small>
                     <small>
                       1명 {formatDuration(quote.ms)} · 자재 {roomQuote(b, index, selected).materials}

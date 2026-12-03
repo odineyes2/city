@@ -125,6 +125,29 @@ export const FACILITIES: Record<
     amount: ECONOMY.facilityProduction.chemlab,
   },
 };
+// 시설은 단계마다 다른 이름이다(폐품으로 버팀 → 고쳐 쓴 기계 → 되살린 전쟁 전 기술).
+// FACILITIES[f].name은 분류 이름(칸 개발 메뉴·설계도·적합도), 지은 칸은 facilityName(f, 단계)로 부른다.
+export const FACILITY_STAGES: Record<Facility, { short: string; names: [string, string, string] }> = {
+  generator: { short: "발전", names: ["인력 발전기", "디젤 발전기", "연료전지 발전소"] },
+  pump: { short: "정수", names: ["빗물 여과통", "모래 여과 정수기", "역삼투 정수 설비"] },
+  farm: { short: "식량", names: ["버섯 재배 상자", "수경 재배대", "자동 수경 농장"] },
+  workshop: { short: "재활용", names: ["고물 분해대", "용접 작업장", "정밀 가공 공방"] },
+  housing: { short: "주거", names: ["침낭 바닥", "2층 침상 칸", "개인 거주실"] },
+  barracks: { short: "경비", names: ["바리케이드 초소", "철판 경비소", "무장 경비대 본부"] },
+  tavern: { short: "술집", names: ["드럼통 술판", "지하 선술집", "픽서 라운지"] },
+  chemlab: { short: "화학", names: ["약품 보관함", "증류 작업실", "화학 실험실"] },
+};
+/** 단계별 시설 이름(1단계부터) */
+export const facilityName = (f: Facility, level = 1) => {
+  const names = FACILITY_STAGES[f].names;
+  return names[Math.max(1, Math.min(names.length, level)) - 1];
+};
+/** 지은 칸의 이름(단계 반영) */
+export const roomName = (room: { facility: Facility | null; level?: number }) =>
+  room.facility ? facilityName(room.facility, room.level ?? 1) : "";
+/** "디젤 발전기 · 발전 2단계" */
+export const stageLabel = (f: Facility, level = 1) =>
+  `${facilityName(f, level)} · ${FACILITY_STAGES[f].short} ${level}단계`;
 export const STATUS_NAMES = {
   unknown: "미발견",
   discovered: "발견",

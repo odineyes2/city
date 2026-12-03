@@ -1,5 +1,8 @@
 import {
   FACILITIES,
+  FACILITY_STAGES,
+  facilityName,
+  roomName,
   newGame,
   ROLE_NAMES,
   VISITOR_NAMES,
@@ -506,7 +509,8 @@ function finishJob(s: GameState, ref: JobRef) {
     const b = ref.building,
       room = b.rooms[ref.room],
       build = room.build!;
-    const before = room.facility;
+    const before = room.facility,
+      prevLevel = room.level ?? 1;
     room.facility = build.target;
     room.build = null;
     if (build.level) {
@@ -514,7 +518,7 @@ function finishJob(s: GameState, ref: JobRef) {
       room.level = build.level;
       log(
         s,
-        `${b.name} ${ref.room + 1}번 칸 ${FACILITIES[build.target].name} ${build.level}단계 완공.`,
+        `${b.name} ${ref.room + 1}번 칸 ${facilityName(build.target, build.level - 1)} → ${facilityName(build.target, build.level)} 업그레이드 완공(${FACILITY_STAGES[build.target].short} ${build.level}단계).`,
         "work",
         true,
       );
@@ -525,7 +529,7 @@ function finishJob(s: GameState, ref: JobRef) {
     syncFacility(b);
     log(
       s,
-      `${b.name} ${ref.room + 1}번 칸 ${before ? `${FACILITIES[before].name} → ` : ""}${FACILITIES[build.target].name} 완공.`,
+      `${b.name} ${ref.room + 1}번 칸 ${before ? `${facilityName(before, prevLevel)} → ` : ""}${facilityName(build.target)} 완공.`,
       "work",
       true,
     );
@@ -758,7 +762,7 @@ function execute(source: GameState, command: Command): Result {
       log(
         s,
         t
-          ? `${p.name} 작업장 지정: ${s.buildings[t.building].name} ${t.room + 1}번 칸 ${FACILITIES[s.buildings[t.building].rooms[t.room].facility!].name}.`
+          ? `${p.name} 작업장 지정: ${s.buildings[t.building].name} ${t.room + 1}번 칸 ${roomName(s.buildings[t.building].rooms[t.room])}.`
           : `${p.name} 작업장을 자동 배정으로 돌렸습니다.`,
         "work",
       );
@@ -1161,7 +1165,7 @@ function execute(source: GameState, command: Command): Result {
       startJob(s, room.build, crew, quote.ms, now);
       log(
         s,
-        `${b.name} ${index + 1}번 칸 ${quote.rebuild ? "재개발" : "개발"} 착수: ${FACILITIES[command.facility].name}. 자재 -${quote.materials}.${crewNote(crew, quote.ms)}${quote.rebuild ? " 공사 중 기존 시설은 멈춥니다." : ""}`,
+        `${b.name} ${index + 1}번 칸 ${quote.rebuild ? "재개발" : "개발"} 착수: ${facilityName(command.facility)}. 자재 -${quote.materials}.${crewNote(crew, quote.ms)}${quote.rebuild ? " 공사 중 기존 시설은 멈춥니다." : ""}`,
         "work",
       );
     }
@@ -1193,7 +1197,7 @@ function execute(source: GameState, command: Command): Result {
       startJob(s, room.build, crew, quote.ms, now);
       log(
         s,
-        `${b.name} ${index + 1}번 칸 ${FACILITIES[room.facility!].name} ${quote.next}단계 업그레이드 착수. 자재 -${quote.materials}, 부품 -${quote.parts}.${crewNote(crew, quote.ms)} 공사 중 이 칸은 멈춥니다.`,
+        `${b.name} ${index + 1}번 칸 ${roomName(room)} → ${facilityName(room.facility!, quote.next)} 업그레이드 착수. 자재 -${quote.materials}, 부품 -${quote.parts}.${crewNote(crew, quote.ms)} 공사 중 이 칸은 멈춥니다.`,
         "work",
       );
     }

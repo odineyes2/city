@@ -54,7 +54,7 @@ describe("시각화 투영", () => {
     s = dispatch(s, { type: "room", building: 1, room: 0, facility: "pump" }).state;
     const rebuilding = presentGame(s, 1).interior.rooms.find((r) => r.slot === 0)!;
     expect(rebuilding.kind).toBe("repair");
-    expect(rebuilding.output).toContain("정수 시설 재개발");
+    expect(rebuilding.output).toContain("빗물 여과통 재개발");
   });
   it("새 쉘터는 지상 출입층(출입구 + 빈 칸 2개)과 굴착 예정 지하층으로 시작한다", () => {
     const a = presentGame(newGame()).interior.layout,
@@ -132,6 +132,6 @@ describe("자원 수지 요약", () => {
     }
     const water = summarize(s, "water", flow);
     expect(water.consumption[0].label).toBe(`주민 ${s.people.filter((p) => p.alive).length}명`);
-    expect(water.production.some((r) => r.label.includes("정수"))).toBe(true);
+    expect(water.production.some((r) => r.label.includes("여과"))).toBe(true);
   });
 });

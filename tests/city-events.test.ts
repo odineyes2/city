@@ -59,7 +59,7 @@ describe("지도 순간 사건", () => {
     before = s;
     const n = finishWork(before);
     expect(
-      diffEvents(before, n).some((e) => e.kind === "room" && e.label === "수경 농장 칸 완공"),
+      diffEvents(before, n).some((e) => e.kind === "room" && e.label === "버섯 재배 상자 완공"),
     ).toBe(true);
   });
 

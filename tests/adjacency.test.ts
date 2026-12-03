@@ -27,7 +27,7 @@ describe("칸 배치 효과", () => {
     const s = operate(newGame(), 5, ["farm", "pump"]); // 골목 정비소: 모든 시설 가능
     const b = s.buildings[5];
     expect(adjacencyEffects(b, 0)).toEqual([
-      { label: "물길", detail: "2번 칸 정수 시설", value: 0.25 },
+      { label: "물길", detail: "2번 칸 빗물 여과통", value: 0.25 },
     ]);
     expect(adjacencyFactor(b, 0)).toBeCloseTo(1.25);
     b.rooms[1].facility = "generator";
@@ -67,7 +67,7 @@ describe("칸 배치 효과", () => {
     });
     // 1번 칸에 발전실을 지으면 2번 칸 생활실이 시끄러워진다
     expect(neighborImpact(b, 0, "generator")).toEqual([
-      { label: "소음", detail: "2번 칸 주거 구역", value: -0.75, target: "housing" },
+      { label: "소음", detail: "2번 칸 침낭 바닥", value: -0.75, target: "housing" },
     ]);
   });
 });

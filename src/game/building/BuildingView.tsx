@@ -30,7 +30,7 @@ import { actionInfo, roomWorkBlocker } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
 import { LEVELS, levelOutput, roomLevel, upgradeBlocker, upgradeQuote } from "../../progression";
 import { complexMain, growthStage, nextExpandLevel } from "../../buildings";
-import { FACILITIES } from "../../data";
+import { FACILITIES, facilityName, stageLabel } from "../../data";
 import { MASTERY_NAMES, masteryLevel, type MasteryArea } from "../../residents";
 import {
   CHOICE_NAMES,
@@ -110,7 +110,7 @@ function RoomActions({
     />
   );
   if (room.build) {
-    const target = FACILITIES[room.build.target].name;
+    const target = facilityName(room.build.target, room.build.level ?? 1);
     return (
       <ActionBlock
         label="공사 중"
@@ -156,7 +156,7 @@ function RoomActions({
   return (
     <ActionBlock
       label="시설"
-      sub={`${FACILITIES[facility].name} · ${level}/${LEVELS.max}단계`}
+      sub={`${stageLabel(facility, level)} / ${LEVELS.max}`}
       negative={!!notReady || (!!quote && (!!blocked || !!short))}
       chips={
         notReady
@@ -181,7 +181,7 @@ function RoomActions({
           disabled={!!blocked || !!short || locked}
           onClick={() => setUpgrading(true)}
         >
-          {quote.next}단계 업그레이드
+          {quote.next}단계 업그레이드 → {facilityName(facility, quote.next)}
         </button>
       )}
       <button className="link-button room-action-link" disabled={locked} onClick={() => setPicking(true)}>
@@ -194,7 +194,7 @@ function RoomActions({
           act={act}
           command={{ type: "upgrade", building: b.id, room: index }}
           kicker={`${b.name} · ${index + 1}번 칸`}
-          title={`${FACILITIES[facility].name} ${quote.next}단계 업그레이드`}
+          title={`${facilityName(facility, level)} → ${facilityName(facility, quote.next)}`}
           detail={`끝나면 ${gain}. 공사 중에는 이 칸이 멈춥니다. 재개발하면 1단계로 돌아갑니다.`}
           onClose={() => setUpgrading(false)}
         />

@@ -1,7 +1,7 @@
 // 현황판 자원(식량·식수·전력) 아이콘을 누르면 뜨는 수지 요약: 어디서 얼마나 나오고, 누가 얼마나 쓰는지.
 import MessageDialog from "../../MessageDialog";
 import { ECONOMY } from "../../config";
-import { FACILITIES, RESOURCE_NAMES } from "../../data";
+import { FACILITIES, RESOURCE_NAMES, facilityName } from "../../data";
 import { economy, type EconomyFlow } from "../../economy";
 import { living, storage } from "../../engine";
 import { foodFactor } from "../../origins";
@@ -40,7 +40,7 @@ export function summarize(s: GameState, key: SummaryResource, flow: EconomyFlow 
       roomsTotal += v;
       const worker = s.people.find((p) => p.id === r.worker);
       production.push({
-        label: `${s.buildings[r.building].name} ${r.room + 1}번 칸 · ${FACILITIES[r.facility].name}`,
+        label: `${s.buildings[r.building].name} ${r.room + 1}번 칸 · ${facilityName(r.facility, s.buildings[r.building].rooms[r.room]?.level ?? 1)}`,
         note: [worker?.name, r.reason].filter(Boolean).join(" · ") || undefined,
         amount: v,
       });
@@ -67,7 +67,7 @@ export function summarize(s: GameState, key: SummaryResource, flow: EconomyFlow 
       for (const r of f.rooms)
         if (r.powerDemand > 1e-6)
           consumption.push({
-            label: `${s.buildings[r.building].name} ${r.room + 1}번 칸 · ${FACILITIES[r.facility].name}`,
+            label: `${s.buildings[r.building].name} ${r.room + 1}번 칸 · ${facilityName(r.facility, s.buildings[r.building].rooms[r.room]?.level ?? 1)}`,
             note: r.powerUsed < r.powerDemand - 1e-6 ? `전력 부족 · ${r.powerUsed.toFixed(2)}만 받음` : undefined,
             amount: r.powerDemand,
           });

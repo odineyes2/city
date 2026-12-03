@@ -46,7 +46,7 @@ describe("건물 칸", () => {
     ]);
     const rooms = economy(s).facilities[1].rooms;
     expect(rooms.map((r) => r.facility)).toEqual(["farm", "workshop"]);
-    expect(s.logs.some((l) => l.text.includes("2번 칸 재활용 작업장 완공"))).toBe(
+    expect(s.logs.some((l) => l.text.includes("2번 칸 고물 분해대 완공"))).toBe(
       true,
     );
   });

@@ -13,7 +13,7 @@ import type {
   WorkArea,
 } from "./model";
 import { actionInfo, economy, roomWorkBlocker } from "./engine";
-import { FACILITIES, RESOURCE_NAMES } from "./data";
+import { FACILITIES, RESOURCE_NAMES, facilityName, roomName } from "./data";
 import {
   BUILDING_TYPES,
   complexMain,
@@ -356,9 +356,9 @@ export function RoomRow({
         <b>{label}</b>
         <span>
           {room.build
-            ? `${FACILITIES[room.build.target].name} 공사 ${Math.round(room.build.progress)}%`
+            ? `${facilityName(room.build.target, room.build.level ?? 1)} 공사 ${Math.round(room.build.progress)}%`
             : room.facility
-              ? `${FACILITIES[room.facility].name}${
+              ? `${roomName(room)}${
                   FACILITIES[room.facility].resource || room.facility === "barracks"
                     ? ` · ${worker ? game.people.find((p) => p.id === worker)?.name : "인력 대기"}`
                     : ""

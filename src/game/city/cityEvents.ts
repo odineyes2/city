@@ -1,6 +1,6 @@
 // 지도 위 순간 사건: 직전 상태와 지금 상태를 비교해 찾는다(표시 전용, 저장하지 않음).
 import type { Building, GameState } from "../../model";
-import { FACILITIES } from "../../data";
+import { FACILITIES, roomName } from "../../data";
 import { GROWTH } from "../../config";
 
 export type CityEventKind =
@@ -103,7 +103,7 @@ export function diffEvents(prev: GameState, next: GameState): CityEvent[] {
         events.push({
           kind: "room",
           building: b.id,
-          label: `${FACILITIES[r.facility].name} 칸 완공`,
+          label: `${roomName(r)} 완공`,
         });
     });
   }

@@ -2,7 +2,7 @@
 // 생산 시설·경계실은 효율(생산량)에, 생활실은 그 방에 사는 주민의 사기 회복에 반영한다.
 // 저장 데이터에는 아무것도 더하지 않는다(칸 배치에서 매번 계산).
 import { ROOMS } from "./config";
-import { FACILITIES } from "./data";
+import { FACILITIES, facilityName } from "./data";
 import type { Building, Facility } from "./model";
 
 export interface AdjacencyEffect {
@@ -74,7 +74,7 @@ export function adjacencyEffects(
       if (rule.target === facility && rule.neighbor === f)
         effects.push({
           label: rule.label,
-          detail: `${n + 1}번 칸 ${FACILITIES[f].name}`,
+          detail: `${n + 1}번 칸 ${facilityName(f, b.rooms[n]?.level ?? 1)}`,
           value: rule.value,
         });
   }
@@ -93,7 +93,7 @@ export function neighborImpact(b: Building, index: number, facility: Facility): 
       if (rule.target === f && rule.neighbor === facility)
         out.push({
           label: rule.label,
-          detail: `${n + 1}번 칸 ${FACILITIES[f].name}`,
+          detail: `${n + 1}번 칸 ${facilityName(f, b.rooms[n]?.level ?? 1)}`,
           value: rule.value,
           target: f,
         });

@@ -5,7 +5,7 @@
 //   배수(전력·자재) / 봉쇄(비용 없이 번지지 않게 막지만 칸은 계속 멈춤, 나중에 배수).
 // 사건은 접속 중일 때만 생기고(부재 중 없음), 동시에 최대 INCIDENTS.max개.
 import { roomNeighbors } from "./adjacency";
-import { FACILITIES } from "./data";
+import { FACILITIES, roomName } from "./data";
 import { ROOMS } from "./config";
 import type { Building, Facility, GameState, Incident, IncidentChoice, IncidentKind } from "./model";
 
@@ -91,8 +91,8 @@ export const CHOICE_NAMES: Record<IncidentChoice, string> = {
 
 export function incidentText(s: GameState, i: Incident) {
   const b = s.buildings[i.building],
-    f = b?.rooms[i.room]?.facility,
-    where = `${b?.name ?? "건물"} ${i.room + 1}번 칸${f ? ` ${FACILITIES[f].name}` : ""}`;
+    room = b?.rooms[i.room],
+    where = `${b?.name ?? "건물"} ${i.room + 1}번 칸${room?.facility ? ` ${roomName(room)}` : ""}`;
   switch (i.kind) {
     case "breakdown":
       return { where, title: `${where} 고장`, body: "설비가 멈췄습니다. 고치기 전까지 이 칸은 생산하지 않습니다." };

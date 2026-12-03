@@ -1,6 +1,6 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { rationOut, type Fed } from "./needs";
-import { FACILITIES } from "./data";
+import { FACILITIES, facilityName } from "./data";
 import { adjacencyFactor } from "./adjacency";
 import { guardSeats, levelOutput, roomLevel } from "./progression";
 import { INCIDENT_NAMES, incidentAt, incidentFactor, roomDown } from "./incidents";
@@ -263,7 +263,7 @@ export function economy(s: GameState): EconomyFlow {
       builders.push(p);
       jobs[p.id] =
         ref.room !== undefined && b.rooms[ref.room].build
-          ? `${b.name} · ${FACILITIES[b.rooms[ref.room].build!.target].name} 칸 공사`
+          ? `${b.name} · ${facilityName(b.rooms[ref.room].build!.target, b.rooms[ref.room].build!.level ?? 1)} 공사`
           : `${b.name} · ${
               b.id === 0 && ref.kind === "expand"
                 ? "굴착"

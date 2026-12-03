@@ -12,7 +12,7 @@ import type {
 import { ECONOMY } from "../../config";
 import { economy, workerEfficiency } from "../../economy";
 import { defense, storage } from "../../engine";
-import { FACILITIES, STATUS_NAMES } from "../../data";
+import { FACILITIES, STATUS_NAMES, facilityName, roomName } from "../../data";
 import {
   adjacent,
   complexMain,
@@ -421,13 +421,13 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       ? {
           kind: "repair",
           slot: i,
-          label: `${i + 1}번 칸 · ${FACILITIES[r.build.target].name} 공사`,
+          label: `${i + 1}번 칸 · ${facilityName(r.build.target, r.build.level ?? 1)} 공사`,
         }
       : r.facility
         ? {
             kind: kindForFacility[r.facility],
             slot: i,
-            label: `${i + 1}번 칸 · ${FACILITIES[r.facility].name}`,
+            label: `${i + 1}번 칸 · ${roomName(r)}`,
           }
         : {
             kind: "empty",
@@ -608,7 +608,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       active = workers.length > 0;
       progress = r.build.progress;
       job = roomJob(s, findJob(s, b.id, slot ?? undefined));
-      output = `${FACILITIES[r.build.target].name} ${r.build.level ? `${r.build.level}단계 업그레이드` : r.facility ? "재개발" : "개발"} ${Math.round(r.build.progress)}% · 인원 ${workers.length}명`;
+      output = `${facilityName(r.build.target, r.build.level ?? 1)} ${r.build.level ? `${r.build.level}단계 업그레이드` : r.facility ? "재개발" : "개발"} ${Math.round(r.build.progress)}% · 인원 ${workers.length}명`;
       warning = active ? "" : "공사 인원 없음 · 멈춤";
       activity = active ? 1 : 0;
     } else if (r?.facility) {
