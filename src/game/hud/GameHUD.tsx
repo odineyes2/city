@@ -102,23 +102,34 @@ export default function GameHUD({
         <span className="hud-logo">
           ASHEN <b>CITY</b>
         </span>
-        {(onSave || onLoad) && (
-          <span className="hud-save">
-            {onSave && (
-              <button onClick={onSave} title="지금 진행을 계정에 저장">
-                <Save size={14} aria-hidden /> 저장
-              </button>
-            )}
-            {onLoad && (
-              <button onClick={() => setAskLoad(true)} title="계정에 저장한 진행 불러오기">
-                <FolderOpen size={14} aria-hidden /> 불러오기
-              </button>
-            )}
-          </span>
-        )}
+
         {menu && (
           <div className="hud-menu" role="menu" aria-label="게임 메뉴">
             <small>DAWN DISTRICT / SECTOR 07</small>
+            {onSave && (
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false);
+                  onSave();
+                }}
+                title="지금 진행을 계정에 저장"
+              >
+                <Save size={14} /> 저장하기
+              </button>
+            )}
+            {onLoad && (
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false);
+                  setAskLoad(true);
+                }}
+                title="계정에 저장한 진행 불러오기"
+              >
+                <FolderOpen size={14} /> 불러오기
+              </button>
+            )}
             {onExit && (
               <button
                 role="menuitem"

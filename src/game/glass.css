@@ -116,40 +116,6 @@
   color: var(--a-acc);
   font-weight: 700;
 }
-/* 지도 상단 저장·불러오기 */
-.world-shell.ui-a .hud-save {
-  display: flex;
-  gap: 2px;
-  margin-left: 6px;
-  padding-left: 8px;
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
-}
-.world-shell.ui-a .hud-save button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: none;
-  color: var(--a-sub);
-  font-size: 13px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.world-shell.ui-a .hud-save button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--a-txt);
-}
-@media (max-width: 1180px) {
-  .world-shell.ui-a .hud-save button {
-    padding: 0 8px;
-    font-size: 0;
-    gap: 0;
-  }
-}
 .world-shell.ui-a .hud-menu {
   position: absolute;
   top: calc(100% + 8px);
@@ -168,7 +134,7 @@
   letter-spacing: 0.18em;
   color: var(--a-sub);
 }
-.world-shell.ui-a .hud-menu .world-exit {
+.world-shell.ui-a .hud-menu button {
   display: flex;
   align-items: center;
   gap: 8px;
