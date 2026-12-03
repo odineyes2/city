@@ -19,6 +19,7 @@
   display: contents;
 }
 .overlay-host[data-open="false"] .world-navigation,
+.overlay-host[data-open="false"] .world-dock,
 .overlay-host[data-open="false"] .world-alerts,
 .overlay-host[data-open="false"] .world-offline {
   pointer-events: auto;

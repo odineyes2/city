@@ -23,7 +23,8 @@ import OverlayHeader from "./OverlayHeader";
 import { useOverlayNavigation } from "./useOverlayNavigation";
 import "./world.css";
 import "./glass.css";
-import { Flag, House, Map as MapIcon, Users } from "lucide-react";
+import { Compass, Flag, House, Map as MapIcon, Users } from "lucide-react";
+import { outingCount } from "./hud/Outings";
 import GuideDialogue from "./guide/GuideDialogue";
 import MessageDialog from "../MessageDialog";
 import { CrisisDialog } from "../LeaderDialogs";
@@ -75,6 +76,9 @@ export default function GameShell({
   saveError: boolean;
   children: ReactNode;
 }) {
+  // 탐사 창(하단 바의 탐사 버튼). 창은 현황판 층(GameHUD)에 그린다
+  const [outings, setOutings] = useState(false),
+    out = outingCount(game);
   const { overlay, previousOverlay, go } = useOverlayNavigation();
   const view: GameView = overlay === "none" ? "city" : overlay,
     active = overlay === "none";
@@ -201,6 +205,8 @@ export default function GameShell({
           onExit={onExit}
           onSave={onSave}
           onLoad={onLoad}
+          outings={outings}
+          onCloseOutings={() => setOutings(false)}
         />
       </div>
       <OverlayHost
@@ -228,18 +234,27 @@ export default function GameShell({
               [
                 ["shelter", "쉘터 운영", House],
                 ["people", "주민", Users],
+                ["outings", "탐사", Compass],
                 ["diplomacy", "외교", Flag],
               ] as const
             ).map(([tab, label, Icon]) => (
               <button
                 key={tab}
+                className={tab === "outings" ? "dock-outings" : undefined}
                 onClick={() => {
+                  // 탐사는 운영실 탭이 아니라 탐사 창(나가 있는 팀·탐사지 목록)
+                  if (tab === "outings") return setOutings(true);
                   onOpenTab?.(tab);
                   go("management");
                 }}
               >
                 <Icon size={19} />
                 <span>{label}</span>
+                {tab === "outings" && out > 0 && (
+                  <em className="dock-badge" aria-label={`나가 있는 팀 ${out}`}>
+                    {out}
+                  </em>
+                )}
               </button>
             ))}
           </nav>

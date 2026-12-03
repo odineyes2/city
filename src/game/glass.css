@@ -1363,3 +1363,21 @@
   outline: 2px solid var(--a-acc);
   outline-offset: -2px;
 }
+/* 하단 바 탐사 버튼: 나가 있는 팀 수 배지 */
+.world-shell.ui-a .world-dock .dock-outings {
+  position: relative;
+}
+.world-shell.ui-a .world-dock .dock-badge {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #8fd3e0;
+  color: #10201f;
+  font: 700 11px/17px "Noto Sans KR", sans-serif;
+  font-style: normal;
+  text-align: center;
+}

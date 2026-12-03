@@ -6,7 +6,7 @@ import { RESOURCES } from "../../config";
 import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
 import MessageDialog from "../../MessageDialog";
-import { OutingsDialog, ReportDialog, outingCount } from "./Outings";
+import { OutingsDialog, ReportDialog } from "./Outings";
 import ResidentRoster from "./ResidentRoster";
 import ResourceSummaryDialog, { AlcoholDialog, PartsDialog, type SummaryTarget } from "./ResourceSummary";
 import NotificationBell from "./NotificationBell";
@@ -15,7 +15,6 @@ import { hasNote } from "../../progression";
 import { ALCOHOL } from "../../requests";
 import {
   Cog,
-  Compass,
   FlaskConical,
   Droplet,
   FolderOpen,
@@ -52,6 +51,8 @@ export default function GameHUD({
   onExit,
   onSave,
   onLoad,
+  outings = false,
+  onCloseOutings,
 }: {
   game: GameState;
   act: (c: Command) => void;
@@ -65,12 +66,13 @@ export default function GameHUD({
   onSave?: () => void;
   /** 계정에 저장한 진행을 불러오기(확인 창을 거친다) */
   onLoad?: () => void;
+  /** 탐사 창이 열려 있는가(하단 바의 탐사 버튼) */
+  outings?: boolean;
+  onCloseOutings?: () => void;
 }) {
   const [roster, setRoster] = useState(false);
   const [askLoad, setAskLoad] = useState(false);
-  const [outings, setOutings] = useState(false);
-  const report = !game.ended && !game.pendingSuccession ? game.reports?.[0] : undefined,
-    out = outingCount(game);
+  const report = !game.ended && !game.pendingSuccession ? game.reports?.[0] : undefined;
   const [menu, setMenu] = useState(false);
   /** 자원 수지 요약 창(식량·식수·전력 아이콘을 누르면) */
   const [summary, setSummary] = useState<SummaryTarget | null>(null);
@@ -93,7 +95,7 @@ export default function GameHUD({
       {report ? (
         <ReportDialog key={report.id} game={game} act={act} report={report} />
       ) : (
-        outings && <OutingsDialog game={game} act={act} onClose={() => setOutings(false)} />
+        outings && <OutingsDialog game={game} act={act} onClose={() => onCloseOutings?.()} />
       )}
       {askLoad && onLoad && (
         <MessageDialog
@@ -230,28 +232,6 @@ export default function GameHUD({
             <FlaskConical size={15} className="hud-icon" aria-hidden />
             <small>알코올</small>
             <b>{Math.floor(game.alcohol ?? 0)}</b>
-          </span>
-        )}
-        {/* 탐사: 나가 있는 팀 수. 누르면 현황과 탐사지 목록 */}
-        {(
-          <span
-            className="world-parts world-outings"
-            role="button"
-            tabIndex={0}
-            data-summary
-            aria-haspopup="dialog"
-            title="탐사 · 나가 있는 팀 현황과 탐사지 목록(눌러서 보내기)"
-            onClick={() => setOutings(true)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setOutings(true);
-              }
-            }}
-          >
-            <Compass size={15} className="hud-icon" aria-hidden />
-            <small>탐사</small>
-            <b>{out}</b>
           </span>
         )}
         {/* 인원(현재/수용)과 공동체 사기 */}
