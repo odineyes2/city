@@ -7,6 +7,7 @@
 import { tally } from "./reign";
 import { FACILITIES, RESOURCE_NAMES, ROLE_NAMES } from "./data";
 import { clockHour } from "./daytime";
+import { addReport } from "./progression";
 import type { FactionRequest, GameState, Person, Resource, Role } from "./model";
 
 /** 설계도 보상 후보(업그레이드용 6종). progression과 같은 목록(서로 가져오지 않게 여기 둔다) */
@@ -210,7 +211,16 @@ export function tickRequests(s: GameState, random: () => number, online: boolean
     if (isDispatch(r)) {
       if (s.hour >= (r.returns ?? 0)) {
         s.requests = s.requests.filter((x) => x !== r);
-        out.push(`${t.faction} 파견 의뢰 완료(${t.want}). 보상: ${succeed(s, r)}.`);
+        const reward = succeed(s, r);
+        out.push(`${t.faction} 파견 의뢰 완료(${t.want}). 보상: ${reward}.`);
+        addReport(s, {
+          kind: "dispatch",
+          place: t.faction,
+          people: (r.people ?? []).filter((id) => s.people.some((p) => p.id === id && p.alive)),
+          found: reward.split(" · "),
+          hurt: [],
+          note: `${t.want} · 픽서 의뢰 완료`,
+        });
       }
     } else if (s.hour >= (r.deadline ?? 0)) {
       s.requests = s.requests.filter((x) => x !== r);

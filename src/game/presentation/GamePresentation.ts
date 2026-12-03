@@ -86,6 +86,8 @@ export interface CityBuildingPresentation {
   /** 단지 동 수(독립 건물은 1) */
   complexSize: number;
   projectKind: "restore" | "convert" | "expand" | "merge" | null;
+  /** 탐사대가 가 있으면 귀환까지 남은 게임 시간, 없으면 null */
+  expedition: number | null;
   /** 이 건물에서 그리는 연결동: 상대 건물까지의 x/z 거리, 공사 중이면 pending */
   links: { dx: number; dz: number; pending: boolean }[];
 }
@@ -383,6 +385,10 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       annexOf: b.annexOf,
       complexSize: complexMembers(s, b).length,
       projectKind: b.project?.kind ?? null,
+      expedition: (() => {
+        const e = s.expeditions.find((x) => x.building === b.id);
+        return e ? Math.max(0, e.returns - s.hour) : null;
+      })(),
       links: [
         // 같은 단지의 맞닿은 동 사이에 연결동 하나(큰 id 쪽에서 그림)
         ...s.buildings

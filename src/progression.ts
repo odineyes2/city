@@ -4,10 +4,10 @@
 // - 설계도: 시설 종류마다 하나. 있으면 그 시설 칸을 2·3단계로 올릴 수 있다.
 // - 업그레이드: 칸 공사(실제 시간)로 진행하고, 공사 중에는 그 칸이 멈춘다. 재개발하면 1단계로 돌아간다.
 import { tally } from "./reign";
-import { FACILITIES } from "./data";
+import { FACILITIES, facilityName } from "./data";
 import { JOBS, ROOMS } from "./config";
 import { jobDuration } from "./jobs";
-import type { Building, Facility, GameState, Person } from "./model";
+import type { Building, Facility, GameState, OutingReport, Person } from "./model";
 
 export const LEVELS = {
   max: 3,
@@ -126,6 +126,13 @@ export function expeditionPreview(s: GameState, b: Building, people: number) {
   };
 }
 
+/** 귀환 보고서를 남긴다(확인할 때까지 저장에 남고, 너무 쌓이면 오래된 것부터 버린다) */
+export function addReport(s: GameState, r: Omit<OutingReport, "id" | "hour">) {
+  const list = s.reports ?? [],
+    id = list.reduce((n, x) => Math.max(n, x.id), 0) + 1;
+  s.reports = [...list, { ...r, id, hour: s.hour }].slice(-REPORT_LIMIT);
+}
+export const REPORT_LIMIT = 20;
 /**
  * 돌아온 탐사대를 정산한다. 기록 문장들을 돌려준다.
  * random은 게임 시드 난수.
@@ -143,18 +150,22 @@ export function returnExpeditions(s: GameState, random: () => number): string[] 
     const p = expeditionPreview(s, b, people.length);
     s.scavenged[b.id] = (s.scavenged[b.id] ?? 0) + 1;
     s.parts += p.parts;
-    const found: string[] = [`부품 +${p.parts}`];
+    const found: string[] = [`부품 +${p.parts}`],
+      // 보고서용(조금 더 자세히)
+      report: string[] = [`희귀 부품 +${p.parts}`];
     if (random() < p.blueprint) {
       const unknown = BLUEPRINT_FACILITIES.filter((f) => !s.blueprints.includes(f));
       if (unknown.length) {
         const f = unknown[Math.floor(random() * unknown.length)];
         s.blueprints.push(f);
         found.push(`${FACILITIES[f].name} 설계도`);
+        report.push(`${FACILITIES[f].name} 설계도 · ${[1, 2, 3].map((l) => facilityName(f, l)).join(" → ")} 업그레이드를 열어 줍니다`);
       }
     }
     if (p.note && random() < p.note) {
       s.items = [...(s.items ?? []), DISTILL_NOTE];
       found.push(`${ITEM_NAMES[DISTILL_NOTE]}(합성 알코올 제조법 · 화학 창고·술집을 지을 수 있다)`);
+      report.push(`${ITEM_NAMES[DISTILL_NOTE]} · 화학 창고·술집을 지을 수 있습니다`);
     }
     const hurt: string[] = [];
     for (const q of people)
@@ -166,6 +177,15 @@ export function returnExpeditions(s: GameState, random: () => number): string[] 
     out.push(
       `${b.name} 탐사대 귀환(${people.map((q) => q.name).join(", ")}): ${found.join(", ")}.${hurt.length ? ` ${hurt.join(", ")} 부상.` : ""}`,
     );
+    addReport(s, {
+      kind: "expedition",
+      place: b.name,
+      building: b.id,
+      people: people.map((q) => q.id),
+      found: report,
+      hurt,
+      note: `${b.name}은(는) ${s.scavenged[b.id]}번 뒤졌습니다. 다시 가면 덜 나옵니다.`,
+    });
   }
   return out;
 }

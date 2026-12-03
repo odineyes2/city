@@ -382,6 +382,7 @@ export function newGame(
     requests: [],
     nextRequest: 1,
     items: [],
+    reports: [],
     alcohol: 0,
     board: [],
     boardDay: -1,

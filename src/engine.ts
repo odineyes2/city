@@ -783,6 +783,12 @@ function execute(source: GameState, command: Command): Result {
     }
     return { state: s };
   }
+  if (command.type === "report") {
+    const before = s.reports?.length ?? 0;
+    s.reports = (s.reports ?? []).filter((r) => r.id !== command.report);
+    if (s.reports.length === before) return fail("이미 확인한 보고서입니다.");
+    return { state: s };
+  }
   if (command.type === "request") {
     if (s.ended || s.pendingSuccession) return fail("지금은 답할 수 없습니다.");
     const result = answerRequest(

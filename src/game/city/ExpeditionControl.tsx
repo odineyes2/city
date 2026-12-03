@@ -53,16 +53,19 @@ export default function ExpeditionControl({
   );
 }
 
-function ExpeditionDialog({
+export function ExpeditionDialog({
   game,
   act,
   building: b,
   onClose,
+  initial,
 }: {
   game: GameState;
   act: Act;
   building: Building;
   onClose: () => void;
+  /** 처음 골라 둘 대원(귀환 보고서의 '다시 보내기') */
+  initial?: string[];
 }) {
   const away = awayIds(game),
     busy = new Set(listJobs(game).flatMap((j) => j.job.crew ?? [])),
@@ -80,9 +83,10 @@ function ExpeditionDialog({
         Number(c.role === "scavenger") - Number(a.role === "scavenger") ||
         c.skill - a.skill,
     ),
-    [picked, setPicked] = useState<string[]>(() =>
-      candidates.filter((p) => !why(p.id)).slice(0, 2).map((p) => p.id),
-    ),
+    [picked, setPicked] = useState<string[]>(() => {
+      const again = (initial ?? []).filter((id) => candidates.some((p) => p.id === id) && !why(id));
+      return again.length ? again : candidates.filter((p) => !why(p.id)).slice(0, 2).map((p) => p.id);
+    }),
     anchor = useRef<HTMLSpanElement>(null),
     [host, setHost] = useState<HTMLElement | null>(null),
     close = useRef(onClose);

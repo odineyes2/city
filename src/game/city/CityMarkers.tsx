@@ -158,6 +158,20 @@ function Problem({ b, selected, grid }: { b: CityBuildingPresentation; selected:
   );
 }
 
+/** 탐사대가 가 있는 폐허: 위아래로 떠 있는 "탐사 중 · 3h" 표지 */
+function Expedition({ b }: { b: CityBuildingPresentation }) {
+  const material = usePill(`탐사 중 · ${b.expedition}h`, "#8fd3e0", false),
+    sprite = useRef<Sprite>(null),
+    base = topOf(b) + 2.6,
+    phase = b.id * 0.9;
+  useFrame(({ clock }) => {
+    if (sprite.current) sprite.current.position.y = base + (reduced ? 0 : Math.sin(clock.elapsedTime * 2 + phase) * 0.35);
+  });
+  return (
+    <sprite ref={sprite} position={[b.position[0], base, b.position[2]]} scale={[7.5, 2.8, 1]} material={material} renderOrder={25} />
+  );
+}
+
 function CityMarkers({
   buildings,
   grid,
@@ -173,7 +187,12 @@ function CityMarkers({
         .filter((b) => nextStep(b))
         // 그리드 보기에는 이미 "탐색 가능/확보 가능" 글이 있으니 숨쉬는 테두리만
         .map((b) => (
-          <Frontier key={`f${b.id}:${b.status}`} b={b} showTag={!grid} />
+          <Frontier key={`f${b.id}:${b.status}`} b={b} showTag={!grid && b.expedition === null} />
+        ))}
+      {buildings
+        .filter((b) => b.expedition !== null)
+        .map((b) => (
+          <Expedition key={`e${b.id}`} b={b} />
         ))}
       {buildings
         .filter((b) => problemKind(b))
@@ -199,6 +218,7 @@ export default memo(
       return (
         nextStep(x) === nextStep(y) &&
         problemKind(x) === problemKind(y) &&
+        x.expedition === y.expedition &&
         x.level === y.level &&
         x.complexSize === y.complexSize
       );

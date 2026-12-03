@@ -219,6 +219,32 @@ export function decodeSave(raw: string): GameState {
   }
   // 증류 노트·합성 알코올 이전의 저장: 물건 없음, 알코올 0. 술집 설계도를 얻어 두었으면 증류 노트로 바꿔 준다
   if (s.items === undefined) s.items = [];
+  if (s.reports === undefined) s.reports = [];
+  const short = (t: unknown) => typeof t === "string" && t.length <= 300;
+  valid(
+    Array.isArray(s.reports) &&
+      s.reports.length <= 20 &&
+      s.reports.every(
+        (r) =>
+          r &&
+          typeof r === "object" &&
+          integer(r.id, 1) &&
+          (r.kind === "expedition" || r.kind === "dispatch") &&
+          num(r.hour, 0, 1e9) &&
+          short(r.place) &&
+          (r.building === undefined || integer(r.building, 0, 19)) &&
+          Array.isArray(r.people) &&
+          r.people.length <= 10 &&
+          r.people.every(short) &&
+          Array.isArray(r.found) &&
+          r.found.length <= 10 &&
+          r.found.every(short) &&
+          Array.isArray(r.hurt) &&
+          r.hurt.length <= 10 &&
+          r.hurt.every(short) &&
+          (r.note === undefined || short(r.note)),
+      ),
+  );
   if (s.alcohol === undefined) s.alcohol = 0;
   if (Array.isArray(s.blueprints) && (s.blueprints as string[]).includes("tavern")) {
     s.blueprints = s.blueprints.filter((f) => f !== "tavern");

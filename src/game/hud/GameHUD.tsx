@@ -6,6 +6,7 @@ import { RESOURCES } from "../../config";
 import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
 import MessageDialog from "../../MessageDialog";
+import { OutingsDialog, ReportDialog, outingCount } from "./Outings";
 import ResidentRoster from "./ResidentRoster";
 import ResourceSummaryDialog, { AlcoholDialog, PartsDialog, type SummaryTarget } from "./ResourceSummary";
 import NotificationBell from "./NotificationBell";
@@ -14,6 +15,7 @@ import { hasNote } from "../../progression";
 import { ALCOHOL } from "../../requests";
 import {
   Cog,
+  Compass,
   FlaskConical,
   Droplet,
   FolderOpen,
@@ -66,6 +68,9 @@ export default function GameHUD({
 }) {
   const [roster, setRoster] = useState(false);
   const [askLoad, setAskLoad] = useState(false);
+  const [outings, setOutings] = useState(false);
+  const report = !game.ended && !game.pendingSuccession ? game.reports?.[0] : undefined,
+    out = outingCount(game);
   const [menu, setMenu] = useState(false);
   /** 자원 수지 요약 창(식량·식수·전력 아이콘을 누르면) */
   const [summary, setSummary] = useState<SummaryTarget | null>(null);
@@ -85,6 +90,11 @@ export default function GameHUD({
   });
   return (
     <div className="world-hud">
+      {report ? (
+        <ReportDialog key={report.id} game={game} act={act} report={report} />
+      ) : (
+        outings && <OutingsDialog game={game} onClose={() => setOutings(false)} />
+      )}
       {askLoad && onLoad && (
         <MessageDialog
           icon="restart"
@@ -220,6 +230,28 @@ export default function GameHUD({
             <FlaskConical size={15} className="hud-icon" aria-hidden />
             <small>알코올</small>
             <b>{Math.floor(game.alcohol ?? 0)}</b>
+          </span>
+        )}
+        {/* 밖에 나간 주민(탐사·파견)이 있을 때만: 누르면 현황 창 */}
+        {out > 0 && (
+          <span
+            className="world-parts world-outings"
+            role="button"
+            tabIndex={0}
+            data-summary
+            aria-haspopup="dialog"
+            title="밖에 나간 주민 · 눌러서 탐사·파견 현황 보기"
+            onClick={() => setOutings(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setOutings(true);
+              }
+            }}
+          >
+            <Compass size={15} className="hud-icon" aria-hidden />
+            <small>탐사</small>
+            <b>{out}</b>
           </span>
         )}
         {/* 인원(현재/수용)과 공동체 사기 */}

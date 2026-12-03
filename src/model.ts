@@ -191,6 +191,24 @@ export interface FactionRequest {
   /** 기한 임박 알림을 보냈는가 */
   warned?: boolean;
 }
+/** 밖에 나갔던 주민(탐사대·파견)이 돌아왔을 때의 보고서. 확인할 때까지 남는다. */
+export interface OutingReport {
+  id: number;
+  kind: "expedition" | "dispatch";
+  /** 돌아온 게임 시간 */
+  hour: number;
+  /** 탐사한 건물 이름 또는 의뢰한 세력 이름 */
+  place: string;
+  /** 탐사한 건물 id(다시 보내기용) */
+  building?: number;
+  people: string[];
+  /** 얻은 것(한 줄씩) */
+  found: string[];
+  /** 다친 주민 이름 */
+  hurt: string[];
+  /** 덧붙이는 안내(다시 뒤지면 줄어든다 등) */
+  note?: string;
+}
 /** 폐허 탐사대: 게임 시간 returns에 돌아온다 */
 export interface Expedition {
   id: number;
@@ -311,6 +329,8 @@ export interface GameState {
   blueprints: Facility[];
   /** 나가 있는 탐사대 */
   expeditions: Expedition[];
+  /** 확인하지 않은 귀환 보고서(이전 저장에는 없다) */
+  reports?: OutingReport[];
   nextExpedition: number;
   /** 건물별 탐사 횟수(같은 곳을 다시 뒤지면 덜 나온다) */
   scavenged: number[];
@@ -380,6 +400,8 @@ export type Command = (
   | { type: "upgrade"; building: number; room: number; crew?: string[] }
   // 폐허 탐사대 보내기
   | { type: "expedition"; building: number; people: string[] }
+  // 귀환 보고서 확인(닫기)
+  | { type: "report"; report: number }
   // 세력 의뢰에 답하기(받기·거절/포기·납품)
   | { type: "request"; request: number; action: "accept" | "decline" | "deliver"; people?: string[] }
   | { type: "priority"; area: WorkArea; priority: Priority }
