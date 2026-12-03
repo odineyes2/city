@@ -273,7 +273,7 @@ export function decodeSave(raw: string): GameState {
     (!!l &&
       typeof l === "object" &&
       integer((l as ResidentLookChoice).skin, 0, 3) &&
-      integer((l as ResidentLookChoice).hair, 0, 4) &&
+      integer((l as ResidentLookChoice).hair, 0, 6) &&
       ["long", "ponytail", "bob", "short", "crop", "swept"].includes((l as ResidentLookChoice).style));
   valid(s.people.every((p) => traitOk(p.trait) && lookOk(p.look)));
   // 작업 숙련(없으면 0): 분야 이름과 0~5 값만

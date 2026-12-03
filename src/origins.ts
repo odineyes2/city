@@ -141,7 +141,7 @@ export function rollFollower(used: string[], random: () => number = Math.random)
     ...rolled,
     look: {
       skin: Math.floor(random() * 4),
-      hair: Math.floor(random() * 5),
+      hair: Math.floor(random() * 7),
       style: styles[Math.floor(random() * styles.length)],
     },
   };

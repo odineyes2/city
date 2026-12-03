@@ -8,7 +8,8 @@ import { residentPose } from "./ResidentAnimator";
 import { moveResident, redirectMotion, type Motion } from "./ResidentMovement";
 import { rect, label } from "./RoomRenderer";
 import { residentLook } from "./residentLook";
-import { dressRefugeResident } from "./RefugeResidentArt";
+import { dressRefugeResident, type FaceRig } from "./RefugeResidentArt";
+import { drawBubble, residentBubble, type BubbleKind } from "./ResidentBubble";
 // 화면 전환 동안만 표시 위치를 보존한다. 게임 저장에는 쓰지 않으며 캠페인 변경 시 폐기한다.
 const memory = new Map<
   string,
@@ -24,6 +25,11 @@ export class ResidentRenderer {
   private rightArm = new Container();
   private selection = new Graphics();
   private gear = new Graphics();
+  /** 머리 위 상태 말풍선(좌우로 뒤집히지 않게 몸 밖에 둔다) */
+  private bubble = new Graphics();
+  private bubbleKind: BubbleKind = null;
+  private face!: FaceRig;
+  private seed = 0;
   private name: Text;
   private phase: number;
   private current: ResidentPresentation;
@@ -39,6 +45,7 @@ export class ResidentRenderer {
   ) {
     this.current = person;
     const seed = [...person.id].reduce((n, c) => n + c.charCodeAt(0), 0);
+    this.seed = seed;
     this.phase = seed * 0.9;
     const start =
       model.layout.nodes.find((n) => n.id === person.roomId) ??
@@ -56,12 +63,13 @@ export class ResidentRenderer {
     const look = residentLook(person.id, person.gender, person.role, person.look);
     this.selection.addChild(new Graphics().ellipse(0, 0, 11, 3)
       .fill({ color: 0x121c1c, alpha: 0.67 }));
-    dressRefugeResident({
+    this.face = dressRefugeResident({
       body: this.body, leftLeg: this.leftLeg, rightLeg: this.rightLeg,
       leftArm: this.leftArm, rightArm: this.rightArm,
     }, person.role, seed, look, person.gender === "female");
     this.body.addChild(this.gear);
-    this.name = label(person.name, -20, -67, 9, 0xe6dfbb);
+    this.container.addChild(this.bubble);
+    this.name = label(person.name, -20, -72, 9, 0xe6dfbb);
     this.name.visible = false;
     this.container.addChild(this.name);
     this.container.eventMode = "static";
@@ -145,63 +153,62 @@ export class ResidentRenderer {
     this.container.visible = !this.departed || this.motion.walking;
     if (!this.container.visible) return;
     this.container.position.set(this.motion.x, this.motion.y);
-    this.body.scale.x = this.motion.facing;
     const state: AnimationState = this.motion.walking
         ? "walking"
         : this.current.state,
-      p = residentPose(state, this.phase, this.current.area);
+      p = residentPose(state, this.phase, this.current.area, this.seed);
+    // 통통한 몸: 숨쉬기·걸음에 맞춰 살짝 눌렸다 늘어난다(발밑 기준)
+    this.body.scale.set(this.motion.facing, p.squash);
     this.body.rotation = p.lean;
-    this.body.y = p.bob + (p.sit ? 9 : 0);
+    this.body.y = p.bob + (p.sit ? 6 : 0);
     this.leftLeg.rotation = p.leftLeg;
     this.rightLeg.rotation = p.rightLeg;
     this.leftArm.rotation = p.leftArm;
     this.rightArm.rotation = p.rightArm;
-    this.gear.clear();
-    if (this.current.warning) {
-      this.gear.poly([-14, -57, -7, -45, -21, -45]).fill(0xc5ac70);
-      rect(this.gear, -15, -53, 2, 4, 0x283b2c);
+    this.face.head.rotation = p.head;
+    this.face.head.scale.x = p.lookBack ? -1 : 1;
+    // 깜빡임(사람마다 박자가 다르다), 쉬는 사람은 눈을 감는다
+    const blink = (this.phase + (this.seed % 7) * 0.53) % (3.2 + (this.seed % 5) * 0.4) < 0.13;
+    this.face.eyes.scale.y = state === "resting" || blink ? 0.15 : 1;
+    const kind = residentBubble(this.current, this.phase, this.seed);
+    if (kind !== this.bubbleKind) {
+      this.bubbleKind = kind;
+      drawBubble(this.bubble, kind);
     }
+    this.bubble.visible = !!kind;
+    this.bubble.position.set(10, -64 + Math.sin(this.phase * 2.2) * 1.5 + (p.sit ? 6 : 0));
+    this.gear.clear();
     if (this.current.state === "injured") {
-      rect(this.gear, -6, -31, 13, 4, 0xdbd6b6);
-      this.gear
-        .moveTo(-5, -34)
-        .lineTo(7, -23)
-        .stroke({ color: 0xdbd6b6, width: 3 });
+      // 팔걸이 붕대
+      rect(this.gear, -6, -25, 13, 3, 0xdbd6b6);
+      this.gear.moveTo(-5, -30).lineTo(6, -18).stroke({ color: 0xdbd6b6, width: 2.4 });
     }
     if (this.current.area === "materials") {
-      rect(this.gear, 7, -26, 15, 14, 0xa39069);
-      this.gear
-        .moveTo(7, -26)
-        .lineTo(22, -12)
-        .stroke({ color: 0x5c644b, width: 2 });
+      // 고물 상자를 안고 다닌다
+      this.gear.roundRect(5, -25, 13, 11, 2).fill(0xa39069).stroke({ color: 0x5c513a, width: 1.2 });
+      this.gear.moveTo(5, -20).lineTo(18, -20).stroke({ color: 0x5c644b, width: 1.4 });
     }
     if (state === "repairing") {
-      const y = -35 + Math.sin(this.phase * 6) * 10;
-      this.gear
-        .moveTo(13, y + 9)
-        .lineTo(18, y - 7)
-        .stroke({ color: 0xb6a27d, width: 3 });
-      rect(this.gear, 12, y - 10, 13, 5, 0xb9b9a1);
+      const y = -27 + Math.sin(this.phase * 6) * 7;
+      this.gear.moveTo(11, y + 7).lineTo(15, y - 5).stroke({ color: 0xb6a27d, width: 2.6 });
+      this.gear.roundRect(10, y - 8, 10, 4.5, 1.5).fill(0xb9b9a1);
     }
     if (state === "working" && this.current.area === "food") {
       const can = this.gear;
-      const y = -23 + Math.sin(this.phase * 3) * 2.5;
-      can.roundRect(11, y, 12, 9, 2).fill(0x5f908c)
-        .stroke({ color: 0x253b3e, width: 1.3 });
-      can.ellipse(13, y + 3, 4, 3.2)
-        .stroke({ color: 0x85aaa3, width: 1.2 });
-      can.moveTo(22, y + 5).lineTo(28, y).lineTo(31, y + 1)
-        .stroke({ color: 0xa3beb4, width: 1.8 });
+      const y = -21 + Math.sin(this.phase * 3) * 2;
+      can.roundRect(9, y, 11, 8, 2.5).fill(0x5f908c).stroke({ color: 0x253b3e, width: 1.2 });
+      can.moveTo(19, y + 4).lineTo(25, y - 1).lineTo(27, y).stroke({ color: 0xa3beb4, width: 1.6 });
       for (let i = 0; i < 3; i++) {
         const fall = (this.phase * 20 + i * 3) % 8;
-        can.circle(31 + i * 1.5, y + 2 + fall, .65).fill(0xabd9d0);
+        can.circle(27 + i * 1.4, y + 1 + fall, 0.65).fill(0xabd9d0);
       }
     }
     if (state === "working" && this.current.area === "power") {
-      this.gear
-        .moveTo(10, -20)
-        .lineTo(22, -34)
-        .stroke({ color: 0xced0ae, width: 3 });
+      // 크랭크 돌리기
+      const a = this.phase * 5;
+      this.gear.moveTo(12, -20).lineTo(12 + Math.cos(a) * 6, -20 + Math.sin(a) * 6)
+        .stroke({ color: 0xced0ae, width: 2.4 });
+      this.gear.circle(12, -20, 2).fill(0x8a8f78);
     }
   }
   get id() {

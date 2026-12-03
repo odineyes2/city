@@ -46,6 +46,10 @@ export default function ResidentPortrait({
     female = gender === "female",
     [bgA, bgB] = BACKDROP[role],
     mood = injured ? "hurt" : morale >= 65 ? "happy" : morale >= 40 ? "calm" : "low",
+    accent = css(look.accent),
+    helmet = role === "guard" || role === "engineer",
+    // 건물 안 인물과 같은 규칙: 철모·안전모 위의 두건·헤드폰은 스카프로
+    gear = helmet && (look.accessory === "bandana" || look.accessory === "headphones") ? "scarf" : look.accessory,
     gid = `pg-${id}`;
   return (
     <svg
@@ -127,6 +131,53 @@ export default function ResidentPortrait({
           <circle cx="48" cy="43" r="6" fill="#6f8f8c" stroke="#3d3a32" strokeWidth="2.5" />
           <circle cx="72" cy="43" r="6" fill="#6f8f8c" stroke="#3d3a32" strokeWidth="2.5" />
         </>
+      )}
+      {/* 개인 소품(개인 색) */}
+      {gear === "scarf" && (
+        <>
+          <path d="M42 95 Q60 108 78 95 L81 103 Q60 117 39 103 Z" fill={accent} />
+          <path d="M70 104 L80 124 L72 126 L64 107 Z" fill={shade(accent, 0.85)} />
+        </>
+      )}
+      {gear === "backpack" && (
+        <path d="M38 100 L32 136 M82 100 L88 136" stroke={accent} strokeWidth="7" strokeLinecap="round" />
+      )}
+      {gear === "bandana" && (
+        <>
+          <path d="M33 47 Q60 38 87 47 L87 54 Q60 45 33 54 Z" fill={accent} />
+          <path d="M86 49 L100 42 L98 58 Z" fill={shade(accent, 0.85)} />
+        </>
+      )}
+      {gear === "goggles" && role !== "scavenger" && (
+        <>
+          <rect x="34" y={helmet ? 46 : 40} width="52" height="5" fill="#2f3431" />
+          <circle cx="48" cy={helmet ? 48.5 : 42.5} r="6.5" fill="#8fd3e0" stroke="#2f3431" strokeWidth="2.5" />
+          <circle cx="72" cy={helmet ? 48.5 : 42.5} r="6.5" fill="#8fd3e0" stroke="#2f3431" strokeWidth="2.5" />
+        </>
+      )}
+      {gear === "headphones" && (
+        <>
+          <path d="M30 62 Q30 20 60 20 Q90 20 90 62" fill="none" stroke="#2f3431" strokeWidth="5" />
+          <rect x="24" y="54" width="12" height="18" rx="5" fill={accent} stroke="#2f3431" strokeWidth="2.5" />
+          <rect x="84" y="54" width="12" height="18" rx="5" fill={accent} stroke="#2f3431" strokeWidth="2.5" />
+        </>
+      )}
+      {gear === "flower" &&
+        [0, 1, 2, 3, 4].map((i) => (
+          <circle
+            key={i}
+            cx={helmet ? 30 + Math.cos((i / 5) * Math.PI * 2) * 4.5 : 80 + Math.cos((i / 5) * Math.PI * 2) * 4.5}
+            cy={helmet ? 40 + Math.sin((i / 5) * Math.PI * 2) * 4.5 : 38 + Math.sin((i / 5) * Math.PI * 2) * 4.5}
+            r="3.6"
+            fill={accent}
+          />
+        ))}
+      {gear === "flower" && <circle cx={helmet ? 30 : 80} cy={helmet ? 40 : 38} r="2.6" fill="#ffe48a" />}
+      {gear === "bandaid" && (
+        <rect x="70" y="72" width="11" height="5" rx="2" fill="#e9cfa0" transform="rotate(-20 75 74)" />
+      )}
+      {(gear === "goggles" || gear === "bandaid") && (
+        <circle cx="96" cy="118" r="6" fill={accent} stroke={shade(accent, 0.7)} strokeWidth="1.5" />
       )}
       {/* 부상: 이마 붕대 */}
       {injured && (
