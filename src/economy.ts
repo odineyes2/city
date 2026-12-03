@@ -67,6 +67,8 @@ export interface RoomFlow {
   worker: string | null;
   /** 첫 근무자 말고 더 선 사람(방위 초소는 단계만큼 경비가 선다) */
   extra: string[];
+  /** 이 칸의 시간당 유지 자재(받지 못한 몫 포함) */
+  materialDemand?: number;
   /** 화학 창고의 시간당 합성 알코올 */
   alcohol?: number;
   output: Stock;
@@ -352,6 +354,7 @@ export function economy(s: GameState): EconomyFlow {
             maintenanceFactor(s, main)
           : 0;
     demand.materials += cost;
+    r.materialDemand = cost;
     r.materialUsed = Math.min(materialBudget, cost);
     materialBudget -= r.materialUsed;
     facilityConsumption.materials += r.materialUsed;

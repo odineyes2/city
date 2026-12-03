@@ -7,7 +7,7 @@ import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
 import MessageDialog from "../../MessageDialog";
 import ResidentRoster from "./ResidentRoster";
-import ResourceSummaryDialog, { type SummaryResource } from "./ResourceSummary";
+import ResourceSummaryDialog, { AlcoholDialog, PartsDialog, type SummaryTarget } from "./ResourceSummary";
 import NotificationBell from "./NotificationBell";
 import TavernButton from "./Tavern";
 import { hasNote } from "../../progression";
@@ -68,7 +68,21 @@ export default function GameHUD({
   const [askLoad, setAskLoad] = useState(false);
   const [menu, setMenu] = useState(false);
   /** 자원 수지 요약 창(식량·식수·전력 아이콘을 누르면) */
-  const [summary, setSummary] = useState<SummaryResource | null>(null);
+  const [summary, setSummary] = useState<SummaryTarget | null>(null);
+  // 누르면 그 자원의 세부 창이 뜨는 현황판 항목
+  const opens = (key: SummaryTarget) => ({
+    role: "button",
+    tabIndex: 0,
+    "data-summary": true,
+    "aria-haspopup": "dialog" as const,
+    onClick: () => setSummary(key),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setSummary(key);
+      }
+    },
+  });
   return (
     <div className="world-hud">
       {askLoad && onLoad && (
@@ -87,9 +101,13 @@ export default function GameHUD({
           }}
         />
       )}
-      {summary && (
+      {summary === "parts" ? (
+        <PartsDialog game={game} onClose={() => setSummary(null)} />
+      ) : summary === "alcohol" ? (
+        <AlcoholDialog game={game} onClose={() => setSummary(null)} />
+      ) : summary ? (
         <ResourceSummaryDialog game={game} resource={summary} onClose={() => setSummary(null)} />
-      )}
+      ) : null}
       <div className="world-brand">
         <button
           className="hud-menu-button"
@@ -148,21 +166,7 @@ export default function GameHUD({
           <span
             key={key}
             data-shortage={!!feedback && feedback[key].unmet > 1e-8}
-            {...(key !== "materials"
-              ? {
-                  role: "button",
-                  tabIndex: 0,
-                  "data-summary": true,
-                  "aria-haspopup": "dialog" as const,
-                  onClick: () => setSummary(key),
-                  onKeyDown: (e: React.KeyboardEvent) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSummary(key);
-                    }
-                  },
-                }
-              : {})}
+            {...opens(key)}
             title={
               feedback
                 ? `시간당 ${feedback[key].delta >= 0 ? "+" : ""}${feedback[key].delta.toFixed(2)} · 생산 ${feedback[key].production.toFixed(2)} · 필요 ${feedback[key].demand.toFixed(2)} · 미공급 ${feedback[key].unmet.toFixed(2)}`
@@ -199,6 +203,7 @@ export default function GameHUD({
         {/* 희귀 부품(탐사로 얻고 업그레이드에 쓴다). 설계도 수는 툴팁으로 */}
         <span
           className="world-parts"
+          {...opens("parts")}
           title={`희귀 부품 · 폐허 탐사로 얻고 시설 업그레이드에 씁니다. 설계도 ${game.blueprints.length}/6${game.expeditions.length ? ` · 탐사 중 ${game.expeditions.length}팀` : ""}`}
         >
           <Cog size={15} className="hud-icon" aria-hidden />
@@ -209,6 +214,7 @@ export default function GameHUD({
         {(hasNote(game) || (game.alcohol ?? 0) > 0) && (
           <span
             className="world-parts"
+            {...opens("alcohol")}
             title={`합성 알코올 · 화학 창고가 만들고(최대 ${ALCOHOL.max}) 술집이 게시판을 갈 때 ${ALCOHOL.perPosting}씩 써서 의뢰를 더 겁니다`}
           >
             <FlaskConical size={15} className="hud-icon" aria-hidden />
