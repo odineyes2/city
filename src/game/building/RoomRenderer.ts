@@ -1,4 +1,4 @@
-import { Container, Graphics, Text } from "pixi.js";
+import { Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
 import type { RoomLayout } from "./BuildingLayout";
 import type { RoomPresentation } from "../presentation/GamePresentation";
 import { formatDuration } from "../../jobs";
@@ -160,6 +160,8 @@ export class RoomRenderer {
   private trouble = new Graphics();
   /** 시설 단계 표시(2·3단계: 오른쪽 위 금빛 갈매기표, 보강 철판) */
   private upgrade = new Graphics();
+  private paintedArt?: Sprite;
+  private fallbackArt?: Graphics;
   private title: Text;
   /** 공사 진행 바와 "8% · 남은 3분" 글자(칸 이름 아래) */
   private jobBar = new Graphics();
@@ -172,6 +174,7 @@ export class RoomRenderer {
     readonly layout: RoomLayout,
     data: RoomPresentation,
     onSelect: (id: string) => void,
+    private texture?: Texture,
   ) {
     this.data = data;
     this.container.position.set(layout.x, layout.y);
@@ -429,9 +432,22 @@ export class RoomRenderer {
       rect(g, 235, 71, 18, 7, 0x3f5846);
       rect(g, 259, 80, 20, 40, 0x4d6352);
     }
+    if (texture) {
+      const scene = new Sprite(texture);
+      this.paintedArt = scene;
+      this.fallbackArt = g;
+      scene.width = 300;
+      scene.height = 136;
+      g.visible = false;
+      this.art.addChild(scene);
+      const plate = new Graphics();
+      plate.roundRect(7, 5, 104, 14, 2).fill({ color: 0x142329, alpha: 0.9 });
+      rect(plate, 7, 5, 2, 14, 0xbb8b54);
+      this.container.addChild(plate);
+    }
     this.art.addChild(this.repairCover, this.upgrade, this.lamp, this.activity, this.trouble);
     this.container.addChild(this.highlight);
-    this.title = label(layout.label, 12, 32, 11);
+    this.title = label(layout.label, 12, texture ? 7 : 32, texture ? 10 : 11);
     this.jobText = label("", 12, 56, 10, 0xe3d39a);
     this.container.addChild(this.title, this.jobBar, this.jobText);
     this.container.eventMode = "static";
@@ -441,18 +457,18 @@ export class RoomRenderer {
   }
   update(data: RoomPresentation, selected: boolean) {
     this.data = data;
-    this.art.alpha = data.active ? 0.65 + 0.34 * data.powerSupply : 0.5;
+    const reserve = this.layout.kind === "repair" && data.restored;
+    if (this.paintedArt && this.fallbackArt) {
+      this.paintedArt.visible = !reserve;
+      this.fallbackArt.visible = reserve;
+    }
+    this.art.alpha = data.active
+      ? 0.65 + 0.34 * data.powerSupply
+      : this.texture && !reserve ? 0.74 : 0.50;
     this.title.text = data.label;
     this.repairCover.clear();
     if (this.layout.kind === "repair" && data.restored) {
-      rect(this.repairCover, 48, 32, 248, 88, 0x465744);
-      rect(this.repairCover, 48, 114, 248, 6, 0x8c9475);
-      for (let x = 60; x < 280; x += 55)
-        this.repairCover
-          .moveTo(x, 34)
-          .lineTo(x, 113)
-          .stroke({ color: 0x62715a, width: 1 });
-      rect(this.repairCover, 244, 92, 35, 22, 0x8d805d);
+      this.drawReserve(this.repairCover);
     }
     this.upgrade.clear();
     if (data.level > 1) {
@@ -469,7 +485,14 @@ export class RoomRenderer {
     this.activity.alpha = data.activity;
     if (!data.active || (!data.workers.length && this.layout.kind !== "tavern")) this.activity.clear();
     this.lamp.clear();
-    if (data.active && data.powerSupply > 0) {
+    if (this.texture && !reserve) {
+      if (!data.active || data.powerSupply < 0.98)
+        rect(this.lamp, 0, 0, 300, 136, 0x10232b,
+          data.active ? (1 - data.powerSupply) * .31 : .15);
+      if (data.active && data.powerSupply > 0 && this.layout.kind === "hydro")
+        for (const x of [96, 200])
+          rect(this.lamp, x, 42, 44, .8, 0xf6d79b, .7 * data.powerSupply);
+    } else if (data.active && data.powerSupply > 0) {
       this.lamp
         .poly([109, 17, 191, 17, 260, 119, 40, 119])
         .fill({ color: 0xcdd7a0, alpha: 0.055 * data.powerSupply });
@@ -546,6 +569,21 @@ export class RoomRenderer {
     const color = job.stop ? 0xe0a080 : 0xe3d39a;
     if (this.jobColor !== color) this.jobText.style.fill = this.jobColor = color;
   }
+  private drawReserve(g: Graphics) {
+    rect(g, 0, 0, 300, 136, 0x273738);
+    for (let x = 8; x < 300; x += 37) {
+      rect(g, x, 18, 33, 101, 0x3f5250);
+      rect(g, x, 18, 33, 1, 0x6b7973);
+      rect(g, x + 2, 109, 29, 7, 0x4b5a53);
+    }
+    rect(g, 0, 114, 300, 22, 0x626657);
+    rect(g, 0, 115, 300, 2, 0x989180);
+    rect(g, 145, 32, 109, 5, 0x6c6952);
+    rect(g, 240, 88, 45, 24, 0x343f40);
+    rect(g, 241, 89, 42, 4, 0x87765c);
+    rect(g, 9, 46, 36, 66, 0x212b2e);
+    rect(g, 10, 48, 32, 15, 0x4c656a);
+  }
   tick(dt: number, paused: boolean) {
     this.drawTrouble(dt);
     this.drawJob();
@@ -556,7 +594,15 @@ export class RoomRenderer {
     // 술집은 일하는 사람 없이도 등불이 흔들린다
     if (!this.data.active || (!this.data.workers.length && this.layout.kind !== "tavern")) return;
     const a = 0.35 + Math.sin(this.phase * 3) * 0.25;
-    if (this.layout.kind === "generator") {
+    if (this.texture && this.layout.kind === "hydro") {
+      for (const x of [113, 189, 285]) {
+        const t = (this.phase * 1.8 + x * .07) % 1;
+        g.circle(x, 85 + t * 8, .75).fill({ color: 0xadcdbe, alpha: a * (1 - t) });
+      }
+    } else if (this.texture && this.layout.kind === "generator") {
+      for (const x of [86, 231])
+        g.circle(x, 95, 1.8).fill({ color: 0xf3bd75, alpha: a });
+    } else if (this.layout.kind === "generator") {
       for (let i = 0; i < 2; i++) {
         const x = 111 + i * 108;
         g.moveTo(
@@ -568,6 +614,11 @@ export class RoomRenderer {
             88 + 10 * Math.sin(this.phase * 4),
           )
           .stroke({ color: 0xc2bb85, width: 3 });
+      }
+    } else if (this.texture && this.layout.kind === "pump") {
+      for (const x of [96, 152, 201]) {
+        const fall = (this.phase * 13 + x * .43) % 13;
+        g.circle(x, 76 + fall, 1).fill({ color: 0x99cebb, alpha: a * 0.9 });
       }
     } else if (this.layout.kind === "pump") {
       for (let i = 0; i < 3; i++)

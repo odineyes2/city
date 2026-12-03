@@ -1,6 +1,7 @@
 import { Application, Container, Graphics, Rectangle, type Ticker } from "pixi.js";
 import type { BuildingPresentation } from "../presentation/GamePresentation";
 import { RoomRenderer } from "./RoomRenderer";
+import type { RoomTextures } from "./DistrictRoomArt";
 import { drawFloors } from "./FloorRenderer";
 import { ResidentRenderer } from "./ResidentRenderer";
 import type { InteriorSession } from "../ViewSession";
@@ -42,6 +43,7 @@ export class BuildingScene {
     private model: BuildingPresentation,
     private callbacks: SceneCallbacks,
     private viewState?: InteriorSession,
+    roomArt: RoomTextures = {},
   ) {
     this.unregister = registerScene("building");
     app.stage.addChild(this.background, this.world);
@@ -57,10 +59,13 @@ export class BuildingScene {
           )
             this.callbacks.room(id);
         },
+        roomArt[room.kind],
       );
       this.rooms.push(renderer);
       this.world.addChild(renderer.container);
     }
+    this.host.dataset.hydroArt = roomArt.hydro ? "refuge" : "default";
+    this.host.dataset.districtRooms = Object.keys(roomArt).sort().join(",");
     this.update(model);
     this.resize = new ResizeObserver(() => {
       if (this.disposed) return;
@@ -156,12 +161,12 @@ export class BuildingScene {
     const w = this.host.clientWidth,
       h = this.host.clientHeight;
     this.app.renderer.resize(w, h);
-    this.background.clear().rect(0, 0, w, h).fill(0x15241e);
+    this.background.clear().rect(0, 0, w, h).fill(0x16272c);
     for (let i = 0; i < 9; i++)
       this.background
         .moveTo(0, 160 + i * 90)
         .lineTo(w, 130 + i * 90)
-        .stroke({ color: 0x667554, width: 22, alpha: 0.045 });
+        .stroke({ color: 0x68817c, width: 22, alpha: 0.045 });
     // 배율 1이면 건물 너비 = 창 너비(좌우 여백 없음). 확대하면 가로로도 넘쳐 가로 스크롤이 생긴다.
     const scale = (w / this.model.layout.width) * this.zoom,
       contentW = this.model.layout.width * scale,

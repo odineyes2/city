@@ -4,7 +4,7 @@
   inset: 0;
 }
 .building-view {
-  background: #15241e;
+  background: #16272c;
 }
 /* 건물은 창 너비에 맞춰 세로로 스크롤한다. Ctrl+휠·확대 버튼으로 키우면 가로 스크롤도 생긴다.
    캔버스는 화면 크기로 붙어 있다. */
@@ -53,8 +53,8 @@
   display: flex;
   gap: 3px;
   padding: 5px;
-  background: #1e3429eb;
-  border: 1px solid #69785c77;
+  background: #20363aeb;
+  border: 1px solid #77818277;
   border-radius: 4px;
 }
 .interior-controls button {
@@ -77,8 +77,8 @@
   z-index: 20;
 }
 .interior-lists details {
-  background: #20362bea;
-  border: 1px solid #68795e88;
+  background: #22383cea;
+  border: 1px solid #73818188;
   border-radius: 4px;
   font-size: 11px;
   max-height: 55vh;
@@ -89,7 +89,7 @@
 .interior-lists summary {
   cursor: pointer;
   padding: 10px 13px;
-  color: #cad1b4;
+  color: #dae1d1;
 }
 .interior-lists section {
   border-top: 1px solid #53644877;
@@ -106,7 +106,7 @@
   font-size: 11px;
 }
 .interior-lists button[aria-pressed="true"] {
-  background: #506449;
+  background: #4e6260;
 }
 .interior-lists button small {
   font-size: 9px;
@@ -118,8 +118,8 @@
   bottom: 87px;
   width: 300px;
   padding: 19px 22px;
-  background: #1b3027ed;
-  border: 1px solid #83907388;
+  background: #1d3035ed;
+  border: 1px solid #97856e88;
   border-radius: 4px;
   box-shadow: 0 10px 30px #0003;
 }

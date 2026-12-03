@@ -113,6 +113,10 @@ test("v2 JSON 가져오기: 무전력 잔여 생산과 허기/갈증, 미공급 
   await expect(
     page.locator('[data-testid="building-view"][data-ready="true"]'),
   ).toBeVisible();
+  await expect(page.locator(".building-canvas")).toHaveAttribute(
+    "data-district-rooms",
+    "entry,generator,housing,hydro,infirmary,pump,repair,security,workshop",
+  );
   await page.getByText("층과 방", { exact: true }).click();
   await page.getByRole("button", { name: /수경 재배실/ }).click();
   await expect(page.getByLabel("내부 선택 정보")).toContainText(

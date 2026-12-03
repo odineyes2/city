@@ -1,6 +1,8 @@
 import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { AdditiveBlending, Color, Group, InstancedMesh, NormalBlending, Object3D } from "three";
+import FirstShelter from "./FirstShelter";
+import DistrictBuildingArt, { hasDistrictKit } from "./DistrictBuildingArt";
 import type { CityBuildingPresentation } from "../presentation/GamePresentation";
 import { BoxBatch, Block, Cylinder, noise, type BoxItem } from "./CityGeometry";
 import { FLOOR_H, shapes } from "./CityShapes";
@@ -37,6 +39,7 @@ function CityBuilding({
     baseH = FLOOR_H,
     extra = FLOOR_H * (storeys - 1),
     h = baseH + extra,
+    district = b.id !== 0 && hasDistrictKit(b.type),
     building =
       b.projectKind === "merge" ||
       (b.projectKind === "expand" &&
@@ -49,18 +52,18 @@ function CityBuilding({
     // 운영 중인 우리 건물만 "살아 있는" 색을 쓰고, 그 밖(멈춘 우리 건물·남의 건물·미확보)은 회색으로 바랜다.
     live = owned && b.status === "operating";
   const tint = !known
-    ? "#4a504b"
+    ? "#526466"
     : live
       ? b.condition >= 99
-        ? "#b2a988"
-        : "#9a9274"
+        ? "#a3ab98"
+        : "#8c958a"
       : owned
-        ? "#7c7e75"
+        ? "#737f77"
         : b.type === "clinic"
-          ? "#77756c"
+          ? "#979484"
           : b.type === "substation"
-            ? "#646a64"
-            : "#6b6e67";
+            ? "#617471"
+            : "#757d72";
   const windows = useMemo(() => {
     const result: BoxItem[] = [];
     const floors = storeys;
@@ -187,31 +190,8 @@ function CityBuilding({
         document.body.style.cursor = "";
       }}
     >
-      <Block
-        at={[0, 0.36, 0]}
-        size={[w + 0.8, 0.45, d + 0.8]}
-        color={live ? "#7a7f6b" : "#5f625c"}
-      />
       {/* 발밑 테두리: 운영 중이면 은은한 청록 빛, 멈춘 우리 건물이면 흐린 점선 */}
       {owned && <StatusOutline w={w + 1.7} d={d + 1.7} live={live} />}
-      {!open && b.condition >= 99 && (
-        <Block at={[0, baseH * 0.5, 0]} size={[w, baseH, d]} color={tint} />
-      )}
-      {!open && b.condition >= 99 && extra > 0 && (
-        <>
-          {/* 새로 올린 층: 밝은 재건 콘크리트와 이음 띠 */}
-          <Block
-            at={[0, baseH + extra * 0.5, 0]}
-            size={[w, extra, d]}
-            color={live ? "#bbb699" : "#8a8a80"}
-          />
-          <Block
-            at={[0, baseH, 0]}
-            size={[w + 0.35, 0.4, d + 0.35]}
-            color="#8b8668"
-          />
-        </>
-      )}
       {details && b.working.length > 0 && b.status === "operating" && (
         <CityFacilityLife
           working={b.working}
@@ -308,38 +288,112 @@ function CityBuilding({
           </group>
         );
       })}
-      {!open && b.condition < 99 && (
+      {b.id === 0 ? (
+        <FirstShelter condition={b.condition} power={b.powerSupply} />
+      ) : (
         <>
+      <Block
+        at={[0, 0.36, 0]}
+        size={[w + 0.8, 0.45, d + 0.8]}
+        color={live ? "#7a7f6b" : "#5f625c"}
+      />
+      {!open && b.condition >= 99 && (
+        <Block at={[0, baseH * 0.5, 0]} size={[w, baseH, d]} color={tint} />
+      )}
+      {!open && b.condition >= 99 && extra > 0 && (
+        <>
+          {/* 새로 올린 층: 밝은 재건 콘크리트와 이음 띠 */}
           <Block
-            at={[-w * 0.1, h * 0.42, 0]}
-            size={[w * 0.8, h * 0.84, d]}
-            color={tint}
+            at={[0, baseH + extra * 0.5, 0]}
+            size={[w, extra, d]}
+            color={live ? "#bbb699" : "#8a8a80"}
           />
           <Block
-            at={[w * 0.35, h * 0.3, 0]}
-            size={[w * 0.3, h * 0.6, d]}
-            color={tint}
-          />
-          <Block
-            at={[-w * 0.14, h * 0.89, -d * 0.1]}
-            size={[w * 0.7, h * 0.1, d * 0.8]}
-            color={tint}
+            at={[0, baseH, 0]}
+            size={[w + 0.35, 0.4, d + 0.35]}
+            color="#8b8668"
           />
         </>
       )}
-      {open && (
+      {!open && b.condition < 99 && (
         <>
-          <BoxBatch items={floors} castShadow />
-          {[-w / 2 + 0.5, w / 2 - 0.5].flatMap((x) =>
-            [-d / 2 + 0.5, d / 2 - 0.5].map((z) => (
+          <Block
+            at={[0, 0.36, 0]}
+            size={[w + 0.8, 0.45, d + 0.8]}
+            color="#747967"
+          />
+          {!open && b.condition >= 99 && (
+            <Block at={[0, h * 0.5, 0]} size={[w, h, d]} color={tint} />
+          )}
+          {!open && b.condition < 99 && (
+            <>
               <Block
-                key={`${x}-${z}`}
-                at={[x, h / 2, z]}
-                size={[0.6, h, 0.6]}
+                at={[-w * 0.1, h * 0.42, 0]}
+                size={[w * 0.8, h * 0.84, d]}
                 color={tint}
               />
-            )),
+              <Block
+                at={[w * 0.35, h * 0.3, 0]}
+                size={[w * 0.3, h * 0.6, d]}
+                color={tint}
+              />
+              <Block
+                at={[-w * 0.14, h * 0.89, -d * 0.1]}
+                size={[w * 0.7, h * 0.1, d * 0.8]}
+                color={tint}
+              />
+            </>
           )}
+          {open && (
+            <>
+              <BoxBatch items={floors} castShadow />
+              {[-w / 2 + 0.5, w / 2 - 0.5].flatMap((x) =>
+                [-d / 2 + 0.5, d / 2 - 0.5].map((z) => (
+                  <Block
+                    key={`${x}-${z}`}
+                    at={[x, h / 2, z]}
+                    size={[0.6, h, 0.6]}
+                    color={tint}
+                  />
+                )),
+              )}
+            </>
+          )}
+          {!open && <BoxBatch items={floors} />}
+          {!open && (
+            <>
+              <BoxBatch items={darkWindows} />
+              <BoxBatch items={litWindows} emissive="#9c7540" />
+            </>
+          )}
+          <Block
+            at={[0, 0.9, d / 2 + 0.08]}
+            size={[industry ? 3 : 1.7, 1.9, 0.16]}
+            color="#263a30"
+          />
+          <Block
+            at={[0, 2.05, d / 2 + 0.25]}
+            size={[industry ? 3.4 : 2.2, 0.2, 0.65]}
+            color="#8a8670"
+          />
+          {known && (
+            <Block
+              at={[0, 2.5, d / 2 + 0.1]}
+              size={[w * 0.62, 0.34, 0.16]}
+              color={industry ? "#9d9464" : "#666d58"}
+            />
+          )}
+          <Block
+            at={[-w * 0.22, h * 0.95, 0]}
+            size={[1.8, 0.75, 1.6]}
+            color="#575f52"
+          />
+          <Cylinder
+            at={[-w * 0.25, h + 1, -d * 0.24]}
+            radius={0.32}
+            height={2}
+            color="#4b574b"
+          />
         </>
       )}
       {!open && <BoxBatch items={floors} />}
@@ -400,6 +454,11 @@ function CityBuilding({
         height={2}
         color="#4b574b"
       />
+        </>
+      )}
+      {district && <DistrictBuildingArt
+        type={b.type} id={b.id} w={w} h={h} d={d} condition={b.condition}
+      />}
       {b.type === "residential" && (
         <>
           <Block
@@ -554,36 +613,7 @@ function CityBuilding({
           </group>
         </>
       )}
-      {b.type === "shelter" && (
-        <>
-          <Block at={[0, 0.25, d * 0.7]} size={[6, 0.3, 3.6]} color="#3b493e" />
-          {[0, 1, 2, 3].map((i) => (
-            <Block
-              key={i}
-              at={[0, 0.4 + i * 0.18, d * 0.5 + i * 0.5]}
-              size={[5, 0.16, 1]}
-              color="#8b8e75"
-            />
-          ))}
-          <Block at={[0, 3.4, d * 0.5]} size={[9, 0.22, 3]} color="#6d7b69" />
-          {[-4, 4].map((x) => (
-            <Cylinder
-              key={x}
-              at={[x, 1.8, d * 0.8]}
-              radius={0.1}
-              height={3}
-              color="#a3aa88"
-            />
-          ))}
-          <Block
-            at={[0, 2.5, d * 0.51]}
-            size={[4, 0.6, 0.12]}
-            color="#c5b16e"
-            emissive={b.powered ? "#967337" : "#000000"}
-          />
-        </>
-      )}
-      {(b.type === "store" || b.type === "market") && (
+      {!district && (b.type === "store" || b.type === "market") && (
         <Block
           at={[0, 2.6, d * 0.6]}
           size={[w * 0.9, 0.15, 2.4]}

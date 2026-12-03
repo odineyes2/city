@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { nameWithTitles } from "../../titles";
 import PersonName from "../../PersonName";
 import { Application } from "pixi.js";
+import { loadDistrictRooms } from "./DistrictRoomArt";
 import {
   ChevronsUp,
   ChevronLeft,
@@ -388,12 +389,15 @@ export default function BuildingView({
         width: host.current?.clientWidth ?? 1000,
         height: host.current?.clientHeight ?? 700,
         preference: "webgl",
-        background: 0x15241e,
+        background: 0x16272c,
         antialias: true,
         resolution: Math.min(window.devicePixelRatio || 1, 1.5),
         autoDensity: true,
       })
-      .then(() => {
+      .then(async () => {
+        const roomArt = await loadDistrictRooms(
+          b.layout.floors.flatMap((floor) => floor.rooms.map((room) => room.kind)),
+        );
         if (cancelled || !host.current) {
           app.destroy(true, { children: true });
           return;
@@ -416,6 +420,7 @@ export default function BuildingView({
           session
             ? (session.interiors[b.id] ??= { room: "", person: "" })
             : undefined,
+          roomArt,
         );
         created.update(
           latest.current,
