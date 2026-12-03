@@ -7,12 +7,7 @@ import type {
 import { residentPose } from "./ResidentAnimator";
 import { moveResident, redirectMotion, type Motion } from "./ResidentMovement";
 import { rect, label } from "./RoomRenderer";
-const uniform = {
-  farmer: 0x8f9d6f,
-  engineer: 0xc3ad75,
-  scavenger: 0x879d9b,
-  guard: 0x798978,
-};
+import { dressRefugeResident } from "./RefugeResidentArt";
 // 화면 전환 동안만 표시 위치를 보존한다. 게임 저장에는 쓰지 않으며 캠페인 변경 시 폐기한다.
 const memory = new Map<
   string,
@@ -56,51 +51,13 @@ export class ResidentRenderer {
       walking: false,
     };
     this.container.addChild(this.selection, this.body);
-    const skin = [0xc39f7d, 0xb48b6d, 0xd1b395, 0x95785d][seed % 4],
-      shirt = uniform[person.role];
-    for (const [limb, x] of [
-      [this.leftLeg, -4],
-      [this.rightLeg, 4],
-    ] as const) {
-      limb.position.set(x, -15);
-      const g = new Graphics();
-      rect(g, -3, 0, 6, 13, 0x404b43);
-      rect(g, -3, 11, 9, 4, 0x222e28);
-      limb.addChild(g);
-      this.body.addChild(limb);
-    }
-    const torso = new Graphics();
-    torso.roundRect(-8, -36, 16, 22, 3).fill(shirt);
-    rect(torso, -7, -25, 14, 5, 0x58664e);
-    rect(torso, -6, -19, 12, 3, 0x302e27);
-    rect(torso, -5, -34, 3, 13, 0xa5ae8b);
-    rect(torso, 3, -32, 3, 6, 0x586750);
-    this.body.addChild(torso);
-    for (const [limb, x] of [
-      [this.leftArm, -9],
-      [this.rightArm, 8],
-    ] as const) {
-      limb.position.set(x, -33);
-      const g = new Graphics();
-      g.roundRect(-3, 0, 6, 12, 2).fill(shirt);
-      rect(g, -2, 11, 4, 6, skin);
-      limb.addChild(g);
-      this.body.addChild(limb);
-    }
-    const head = new Graphics();
-    head.roundRect(-6, -49, 12, 14, 4).fill(skin);
-    head
-      .poly([
-        -6, -43, -6, -50, -3, -53, 4, -52, 7, -48, 6, -45, 0, -49, -3, -47,
-      ])
-      .fill(seed % 3 === 0 ? 0x807f67 : 0x393b30);
-    rect(head, 3, -44, 2, 2, 0x29342c);
-    rect(head, 5, -40, 3, 3, skin);
-    if (person.role === "engineer") {
-      head.roundRect(-7, -52, 15, 6, 3).fill(0xc2b47f);
-      rect(head, -8, -48, 18, 2, 0xd0bd80);
-    }
-    this.body.addChild(head, this.gear);
+    this.selection.addChild(new Graphics().ellipse(0, 0, 11, 3)
+      .fill({ color: 0x121c1c, alpha: 0.67 }));
+    dressRefugeResident({
+      body: this.body, leftLeg: this.leftLeg, rightLeg: this.rightLeg,
+      leftArm: this.leftArm, rightArm: this.rightArm,
+    }, person.role, seed);
+    this.body.addChild(this.gear);
     this.name = label(person.name, -20, -67, 9, 0xe6dfbb);
     this.name.visible = false;
     this.container.addChild(this.name);
@@ -223,11 +180,18 @@ export class ResidentRenderer {
       rect(this.gear, 12, y - 10, 13, 5, 0xb9b9a1);
     }
     if (state === "working" && this.current.area === "food") {
-      rect(this.gear, 12, -22, 12, 9, 0x9cae91);
-      this.gear
-        .moveTo(24, -19)
-        .lineTo(31, -24)
-        .stroke({ color: 0x9cae91, width: 3 });
+      const can = this.gear;
+      const y = -23 + Math.sin(this.phase * 3) * 2.5;
+      can.roundRect(11, y, 12, 9, 2).fill(0x5f908c)
+        .stroke({ color: 0x253b3e, width: 1.3 });
+      can.ellipse(13, y + 3, 4, 3.2)
+        .stroke({ color: 0x85aaa3, width: 1.2 });
+      can.moveTo(22, y + 5).lineTo(28, y).lineTo(31, y + 1)
+        .stroke({ color: 0xa3beb4, width: 1.8 });
+      for (let i = 0; i < 3; i++) {
+        const fall = (this.phase * 20 + i * 3) % 8;
+        can.circle(31 + i * 1.5, y + 2 + fall, .65).fill(0xabd9d0);
+      }
     }
     if (state === "working" && this.current.area === "power") {
       this.gear

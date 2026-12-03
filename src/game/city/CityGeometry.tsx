@@ -13,6 +13,7 @@ export function BoxBatch({
   emissive = "#000000",
   opacity = 1,
   castShadow = false,
+  shape = "box",
 }: {
   items: BoxItem[];
   size?: [number, number, number];
@@ -20,6 +21,7 @@ export function BoxBatch({
   emissive?: string;
   opacity?: number;
   castShadow?: boolean;
+  shape?: "box" | "stone";
 }) {
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -46,7 +48,7 @@ export function BoxBatch({
       castShadow={castShadow}
       receiveShadow
     >
-      <boxGeometry args={size} />
+      {shape === "stone" ? <dodecahedronGeometry args={[0.63, 0]} /> : <boxGeometry args={size} />}
       <meshStandardMaterial
         color="white"
         emissive={emissive}

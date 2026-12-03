@@ -50,15 +50,15 @@ export default function CityScene({
   const selectedBuilding = presentation.city[selected] ?? presentation.city[0];
   return (
     <>
-      <color attach="background" args={["#8c9384"]} />
-      <fog attach="fog" args={["#8c9384", 85, 230]} />
-      <hemisphereLight args={["#d7ddc4", "#404b3e", 1.3]} />
+      <color attach="background" args={["#819193"]} />
+      <fog attach="fog" args={["#819193", 85, 230]} />
+      <hemisphereLight args={["#d2e2de", "#414b55", 1.3]} />
       <ambientLight intensity={0.3} />
       <directionalLight
         castShadow
         position={[-50, 85, 30]}
         intensity={2.4}
-        color="#ecd5ab"
+        color="#f0dfc2"
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-90}
         shadow-camera-right={90}

@@ -32,7 +32,7 @@
   left: 28px;
   top: 172px;
   pointer-events: none;
-  text-shadow: 0 2px 14px #26382b70;
+  text-shadow: 0 2px 14px #223236a0;
 }
 .district-caption > span {
   font-family: "Barlow Condensed", sans-serif;
@@ -59,8 +59,8 @@
   display: flex;
   gap: 2px;
   padding: 6px;
-  background: #182a21df;
-  border: 1px solid #6c785780;
+  background: #1a2e33df;
+  border: 1px solid #8c887280;
   border-radius: 5px;
   backdrop-filter: blur(8px);
 }
@@ -78,8 +78,8 @@
   right: 24px;
   top: 95px;
   min-width: 180px;
-  border: 1px solid #63715180;
-  background: #1a2b21e8;
+  border: 1px solid #7b858780;
+  background: #1b3034e8;
   border-radius: 5px;
   backdrop-filter: blur(10px);
   font-size: 12px;
@@ -119,7 +119,7 @@
   font-size: 10px;
 }
 .city-index button[aria-pressed="true"] {
-  background: #516244;
+  background: #4b615f;
   color: #f0e9cb;
 }
 .city-selection {
