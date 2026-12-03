@@ -52,6 +52,8 @@ export default function GameShell({
   onOpenGuide,
   onDismissDialog,
   onExit,
+  onSave,
+  onLoad,
   notice,
   saveError,
   children,
@@ -67,6 +69,8 @@ export default function GameShell({
   onOpenGuide?: () => void;
   onDismissDialog?: () => boolean;
   onExit?: () => void;
+  onSave?: () => void;
+  onLoad?: () => void;
   notice: string;
   saveError: boolean;
   children: ReactNode;
@@ -195,6 +199,8 @@ export default function GameShell({
           feedback={presentation.feedback}
           onOpenResident={setProfile}
           onExit={onExit}
+          onSave={onSave}
+          onLoad={onLoad}
         />
       </div>
       <OverlayHost

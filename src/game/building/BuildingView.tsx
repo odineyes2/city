@@ -29,7 +29,7 @@ import { JobProgress } from "../../JobControls";
 import { actionInfo, roomWorkBlocker } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
 import { LEVELS, levelOutput, roomLevel, upgradeBlocker, upgradeQuote } from "../../progression";
-import { nextExpandLevel } from "../../buildings";
+import { complexMain, growthStage, nextExpandLevel } from "../../buildings";
 import { FACILITIES } from "../../data";
 import { MASTERY_NAMES, masteryLevel, type MasteryArea } from "../../residents";
 import {
@@ -284,33 +284,39 @@ function AdjacencyList({ building, index }: { building: Building; index: number 
   );
 }
 
-/** 쉘터 암반 칸: 굴착 버튼(누르면 바로 인원 고르기) 또는 진행 중인 굴착 */
-function DigControl({
+/**
+ * 막힌 칸: 쉘터는 암반 굴착(한 번에 한 칸), 다른 건물은 증축(한 번에 한 층 · 단지 동마다 칸 +2).
+ * 누르면 바로 인원 고르기, 공사 중이면 진행 막대.
+ */
+function GrowControl({
   game,
   act,
-  shelter,
+  building,
 }: {
   game: GameState;
   act: (c: Command) => void;
-  shelter: Building;
+  building: Building;
 }) {
   const [open, setOpen] = useState(false);
-  const depth = nextExpandLevel(shelter) - 1,
-    sub = `지하 ${depth}층 · 빈 칸 +1`;
-  if (shelter.project?.kind === "expand")
+  const main = complexMain(game, building),
+    shelter = main.id === 0,
+    next = nextExpandLevel(main),
+    verb = shelter ? "굴착" : "증축",
+    sub = shelter ? `지하 ${next - 1}층 · 빈 칸 +1` : `${next}단계 · ${next}층 · 동마다 빈 칸 +2`;
+  if (main.project?.kind === "expand")
     return (
-      <ActionBlock label="굴착 중" sub={sub}>
-        <JobProgress game={game} act={act} building={shelter.id} />
+      <ActionBlock label={`${verb} 중`} sub={sub}>
+        <JobProgress game={game} act={act} building={main.id} />
       </ActionBlock>
     );
-  const command: Command = { type: "expand", building: shelter.id },
+  const command: Command = { type: "expand", building: main.id },
     info = actionInfo(game, command),
     // 인원 문제는 인원 고르기에서 정한다
     blocked = !info.allowed && !info.reason.includes("인원"),
-    title = `지하 ${depth}층 암반 굴착`;
+    title = shelter ? `지하 ${next - 1}층 암반 굴착` : `${next}단계 증축 · ${growthStage(next)}`;
   return (
     <ActionBlock
-      label="굴착"
+      label={verb}
       sub={sub}
       negative={blocked}
       chips={blocked ? [info.reason] : toChips(info.cost.replace(" 선납", ""))}
@@ -320,16 +326,20 @@ function DigControl({
         disabled={blocked || game.ended || game.pendingSuccession}
         onClick={() => setOpen(true)}
       >
-        굴착
+        {verb}
       </button>
       {open && (
         <CrewDialog
           game={game}
           act={act}
           command={command}
-          kicker={`${shelter.name} · 굴착`}
+          kicker={`${main.name} · ${verb}`}
           title={title}
-          detail="굴착이 끝나면 이 층에 빈 칸 2개가 열립니다. 공사 중에는 쉘터 칸 시설이 멈춥니다(기초 작업은 계속)."
+          detail={
+            shelter
+              ? "굴착이 끝나면 이 칸이 빈 칸으로 열립니다. 굴착 중에도 쉘터 칸은 그대로 운영합니다."
+              : "증축이 끝나면 새 층이 올라가 단지의 동마다 빈 칸 2개가 열립니다. 공사 중에는 단지 생산이 멈춥니다."
+          }
           onClose={() => setOpen(false)}
         />
       )}
@@ -714,8 +724,8 @@ export default function BuildingView({
                 {selectedRoom.progress !== null && !(selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot]?.build) && (
                   <progress max={100} value={selectedRoom.progress} />
                 )}
-                {selectedRoom.kind === "locked" && b.id === 0 && raw && controls && (
-                  <DigControl game={game} act={act} shelter={raw} />
+                {selectedRoom.kind === "locked" && raw && controls && (
+                  <GrowControl game={game} act={act} building={raw} />
                 )}
                 {selectedRoom.slot !== null && raw?.rooms[selectedRoom.slot] && controls && (
                   <RoomPeople game={game} act={act} building={raw} index={selectedRoom.slot} />

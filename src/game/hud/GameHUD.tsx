@@ -5,6 +5,7 @@ import { RESOURCE_NAMES } from "../../data";
 import { RESOURCES } from "../../config";
 import { capacity, living, stability } from "../../engine";
 import { useState } from "react";
+import MessageDialog from "../../MessageDialog";
 import ResidentRoster from "./ResidentRoster";
 import ResourceSummaryDialog, { type SummaryResource } from "./ResourceSummary";
 import NotificationBell from "./NotificationBell";
@@ -15,12 +16,14 @@ import {
   Cog,
   FlaskConical,
   Droplet,
+  FolderOpen,
   Heart,
   LogOut,
   Menu,
   Package,
   Pause,
   Play,
+  Save,
   SkipForward,
   Users,
   Wheat,
@@ -45,6 +48,8 @@ export default function GameHUD({
   feedback,
   onOpenResident,
   onExit,
+  onSave,
+  onLoad,
 }: {
   game: GameState;
   act: (c: Command) => void;
@@ -54,13 +59,34 @@ export default function GameHUD({
   onOpenResident?: (id: string) => void;
   /** 게임을 멈추고 저장한 뒤 시작 화면으로 */
   onExit?: () => void;
+  /** 계정(서버)에 지금 진행을 저장 */
+  onSave?: () => void;
+  /** 계정에 저장한 진행을 불러오기(확인 창을 거친다) */
+  onLoad?: () => void;
 }) {
   const [roster, setRoster] = useState(false);
+  const [askLoad, setAskLoad] = useState(false);
   const [menu, setMenu] = useState(false);
   /** 자원 수지 요약 창(식량·식수·전력 아이콘을 누르면) */
   const [summary, setSummary] = useState<SummaryResource | null>(null);
   return (
     <div className="world-hud">
+      {askLoad && onLoad && (
+        <MessageDialog
+          icon="restart"
+          title="저장한 진행을 불러올까요?"
+          message="계정에 마지막으로 저장한 진행으로 돌아갑니다. 그 뒤에 한 일은 사라집니다."
+          onDismiss={() => setAskLoad(false)}
+          cancel={{ label: "취소", onClick: () => setAskLoad(false) }}
+          confirm={{
+            label: "불러오기",
+            onClick: () => {
+              setAskLoad(false);
+              onLoad();
+            },
+          }}
+        />
+      )}
       {summary && (
         <ResourceSummaryDialog game={game} resource={summary} onClose={() => setSummary(null)} />
       )}
@@ -76,6 +102,20 @@ export default function GameHUD({
         <span className="hud-logo">
           ASHEN <b>CITY</b>
         </span>
+        {(onSave || onLoad) && (
+          <span className="hud-save">
+            {onSave && (
+              <button onClick={onSave} title="지금 진행을 계정에 저장">
+                <Save size={14} aria-hidden /> 저장
+              </button>
+            )}
+            {onLoad && (
+              <button onClick={() => setAskLoad(true)} title="계정에 저장한 진행 불러오기">
+                <FolderOpen size={14} aria-hidden /> 불러오기
+              </button>
+            )}
+          </span>
+        )}
         {menu && (
           <div className="hud-menu" role="menu" aria-label="게임 메뉴">
             <small>DAWN DISTRICT / SECTOR 07</small>

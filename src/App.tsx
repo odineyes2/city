@@ -507,6 +507,8 @@ export default function App({
       onOpenTab={setTab}
       onOpenGuide={() => setHelp(true)}
       onExit={() => void exitToTitle()}
+      onSave={save}
+      onLoad={load}
       onDismissDialog={() => {if(help){setHelp(false);return true;}if(reset){setReset(false);return true;}return false;}}
       notice={notice}
       saveError={saveError}
