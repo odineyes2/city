@@ -12,4 +12,5 @@
 
 - v3 공간 화면은 `src/game/`에 둔다. `GameShell`은 기존 App의 상태/시간/저장을 공유하고 `presentation/GamePresentation.ts`만 읽기 전용 투영을 계산한다. v3.2의 도시는 상시 마운트하며 오버레이에서는 입력 차단·frameloop=never로 유지하고 앱 종료 시 정리한다. Pixi 내부는 오버레이 종료 시 GPU/리스너/루프를 정리한다. 주민의 임시 위치 캐시는 표시 계층에만 두고 저장 버전 2에는 추가하지 않는다. 최신 검증 범위와 성능은 `docs/V3_2_DEVELOPMENT.md`에 기록한다.
 - 묻거나 알리는 창(확인·경고·결정)은 모두 `src/MessageDialog.tsx`를 쓴다: 가운데 위 아이콘, 아래 취소·확인 반반, 위험한 일은 붉은색. 브라우저 alert·confirm·prompt와 새 창 디자인 금지. 규칙과 기준 시안은 `docs/design/MESSAGE_DIALOG.md`.
+- 시각 작업(도시·건물·실내·주민·UI·조명·생성 이미지)은 시작 전에 `docs/ART_BIBLE.md`를 읽고 따른다. [확정] 항목은 사용자 승인 없이 바꾸지 않고, [실험] 값은 결과를 보고 고쳐도 된다. 구현과 다른 점은 문서의 "현재 구현과의 차이"에 적는다.
 - 주민 이름 옆 직책 뱃지(지도자, 앞으로 책사·행동대장 등)는 `src/titles.ts`의 `TITLES`에만 정의한다. 이름을 그리는 화면은 `PersonName`(뱃지)·`nameWithTitles`(글자만 되는 곳)를 쓰고, 직책별 조건문을 화면에 직접 쓰지 않는다.
