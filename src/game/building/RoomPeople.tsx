@@ -3,7 +3,7 @@
 import PersonName from "../../PersonName";
 import { useState, type ReactNode } from "react";
 import type { Building, Command, GameState, Person } from "../../model";
-import { FACILITIES, ROLE_NAMES } from "../../data";
+import { FACILITIES, ROLE_NAMES, roomName } from "../../data";
 import { ROLE_MISMATCH } from "../../config";
 import { homeCapacity } from "../../buildings";
 import { economy, facilityArea } from "../../economy";
@@ -192,6 +192,18 @@ export default function RoomPeople({
         : p.health < 1 || p.injury >= 100
           ? "회복 중"
           : "";
+  /** 지금 일하는 곳(다른 칸이면 옮기는 셈이라 알려 준다) */
+  const placeOf = (p: Person) => {
+    const a = flow.assignments[p.id];
+    if (!a) return "쉬는 중";
+    if (a.area !== "repair" && a.building !== null && a.room !== undefined) {
+      const ob = game.buildings[a.building],
+        r = ob?.rooms[a.room];
+      return `${ob && ob.id !== b.id ? `${ob.name} ` : ""}${a.room + 1}번 칸 ${r ? roomName(r) : ""}에서 근무${here(p.workplace) ? "" : p.workplace ? "(지정)" : ""}`;
+    }
+    if (a.building === null) return `쉘터 기초 작업 · ${MASTERY_NAMES[a.area as MasteryArea] ?? a.area}`;
+    return flow.jobs[p.id] ?? "다른 일";
+  };
   const candidates = alive
     .filter((p) => !workers.includes(p.id))
     .sort(
@@ -263,6 +275,7 @@ export default function RoomPeople({
                     <>
                       {ROLE_NAMES[p.role]} · {MASTERY_NAMES[area]} 숙련 {masteryLevel(p, area)}
                       {reason ? ` · ${reason}` : p.role !== f.role ? <span className="bad"> · 역할 다름 ×{ROLE_MISMATCH}</span> : ""}
+                      {!reason && <span className="people-now">지금: {placeOf(p)}</span>}
                     </>
                   }
                   action={

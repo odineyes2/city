@@ -483,6 +483,11 @@
 .people-who .bad {
   color: #f0b39a;
 }
+/* 인원 고르기: 지금 일하는 곳 */
+.people-who .people-now {
+  display: block;
+  color: #d6c48f;
+}
 .people-mini {
   flex: none;
   padding: 4px 8px;
