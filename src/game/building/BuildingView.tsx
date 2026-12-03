@@ -29,6 +29,7 @@ import { JobProgress } from "../../JobControls";
 import { actionInfo, roomWorkBlocker } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
 import { LEVELS, levelOutput, roomLevel, upgradeBlocker, upgradeQuote } from "../../progression";
+import { nextExpandLevel } from "../../buildings";
 import { FACILITIES } from "../../data";
 import { MASTERY_NAMES, masteryLevel, type MasteryArea } from "../../residents";
 import {
@@ -294,8 +295,9 @@ function DigControl({
   shelter: Building;
 }) {
   const [open, setOpen] = useState(false);
-  const sub = `지하 ${shelter.level}층 · 빈 칸 +2`;
-  if (shelter.status === "restoring" && shelter.project?.kind === "expand")
+  const depth = nextExpandLevel(shelter) - 1,
+    sub = `지하 ${depth}층 · 빈 칸 +1`;
+  if (shelter.project?.kind === "expand")
     return (
       <ActionBlock label="굴착 중" sub={sub}>
         <JobProgress game={game} act={act} building={shelter.id} />
@@ -305,13 +307,13 @@ function DigControl({
     info = actionInfo(game, command),
     // 인원 문제는 인원 고르기에서 정한다
     blocked = !info.allowed && !info.reason.includes("인원"),
-    title = `지하 ${shelter.level}층 암반 굴착`;
+    title = `지하 ${depth}층 암반 굴착`;
   return (
     <ActionBlock
       label="굴착"
       sub={sub}
       negative={blocked}
-      chips={blocked ? [info.reason] : [...toChips(info.cost.replace(" 선납", "")), "공사 중 생산 중단"]}
+      chips={blocked ? [info.reason] : toChips(info.cost.replace(" 선납", ""))}
     >
       <button
         className="primary-button room-develop"
@@ -413,6 +415,10 @@ export default function BuildingView({
             },
             resident: (id) => {
               selectInterior("", id);
+            },
+            empty: () => {
+              const cur = selection.current;
+              if (cur.room || cur.person) selectInterior("", "");
             },
             metrics: setMetrics,
             motion: setMotion,

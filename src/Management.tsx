@@ -17,6 +17,8 @@ import { FACILITIES, RESOURCE_NAMES } from "./data";
 import {
   BUILDING_TYPES,
   complexMain,
+  atMaxLevel,
+  nextExpandLevel,
   complexMaxLevel,
   complexMembers,
   growthOutput,
@@ -426,7 +428,7 @@ export function GrowthControls({
   if (!["operating", "restoring"].includes(main.status)) return null;
   if (main.status === "restoring" && main.project?.kind === "restore")
     return <JobProgress game={game} act={act} building={main.id} />;
-  const running = main.status === "restoring" && main.project && (
+  const running = (main.status === "restoring" || main.id === 0) && main.project && (
     <JobProgress game={game} act={act} building={main.id} />
   );
   const neighbors = mergeNeighbors(game, main);
@@ -448,13 +450,13 @@ export function GrowthControls({
           유지됩니다.
         </p>
         {running}
-        {running ? null : main.level < max ? (
+        {running ? null : !atMaxLevel(game, main) ? (
           <JobButton
             game={game}
             act={act}
             command={{ type: "expand", building: 0 }}
           >
-            지하 {main.level}층 암반 굴착 · 빈 칸 +{ROOMS.base}
+            지하 {nextExpandLevel(main) - 1}층 암반 굴착 · 빈 칸 +1
           </JobButton>
         ) : (
           <p className="action-help">가장 깊은 지하 {max - 1}층까지 팠습니다.</p>

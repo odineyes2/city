@@ -16,6 +16,8 @@ export interface SceneCallbacks {
   resident: (id: string) => void;
   metrics: (m: RenderMetrics) => void;
   motion: (ticks: number) => void;
+  /** 칸·주민이 아닌 빈 곳을 눌렀을 때(선택 정보 창 닫기) */
+  empty?: () => void;
 }
 export class BuildingScene {
   private world = new Container();
@@ -56,8 +58,10 @@ export class BuildingScene {
           if (
             Math.hypot(this.last.x - this.start.x, this.last.y - this.start.y) <
             6
-          )
+          ) {
+            this.picked = true;
             this.callbacks.room(id);
+          }
         },
         roomArt[room.kind],
       );
@@ -81,6 +85,7 @@ export class BuildingScene {
     host.addEventListener("scroll", this.scroll, { passive: true });
     host.addEventListener("wheel", this.wheel, { passive: false });
     host.addEventListener("pointerdown", this.down);
+    host.addEventListener("click", this.click);
     // 끄는 동안 커서가 단면 밖으로 나가도 계속 따라가도록 창 전체에서 받는다.
     window.addEventListener("pointermove", this.move);
     window.addEventListener("pointerup", this.up);
@@ -115,8 +120,10 @@ export class BuildingScene {
           if (
             Math.hypot(this.last.x - this.start.x, this.last.y - this.start.y) <
             6
-          )
+          ) {
+            this.picked = true;
             this.callbacks.resident(id);
+          }
         });
         this.actors.set(person.id, actor);
         this.world.addChild(actor.container);
@@ -279,8 +286,18 @@ export class BuildingScene {
     this.host.dataset.camera = JSON.stringify(camera);
   }
   private dragTouch = false;
+  /** 이번 누름에서 칸이나 주민을 골랐는가 */
+  private picked = false;
+  // click은 pointerup(칸·주민 선택) 뒤에 온다: 아무것도 안 골랐고 끌지 않았으면 빈 곳을 누른 것
+  private click = (e: MouseEvent) => {
+    if (e.button !== 0) return;
+    if (!this.picked && Math.hypot(e.clientX - this.start.x, e.clientY - this.start.y) < 6)
+      this.callbacks.empty?.();
+    this.picked = false;
+  };
   private down = (e: PointerEvent) => {
     if (e.button !== 0) return;
+    this.picked = false;
     this.dragging = true;
     this.dragTouch = e.pointerType === "touch";
     this.last = { x: e.clientX, y: e.clientY };
@@ -315,6 +332,7 @@ export class BuildingScene {
     this.host.removeEventListener("wheel", this.wheel);
     this.spacer.remove();
     this.host.removeEventListener("pointerdown", this.down);
+    this.host.removeEventListener("click", this.click);
     window.removeEventListener("pointermove", this.move);
     window.removeEventListener("pointerup", this.up);
     window.removeEventListener("pointercancel", this.up);

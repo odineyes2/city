@@ -25,7 +25,8 @@ export function listJobs(s: GameState): JobRef[] {
   const out: JobRef[] = [];
   for (const b of s.buildings) {
     if (b.owner !== "player") continue;
-    if (b.status === "restoring" && b.project)
+    // 쉘터 굴착은 운영 중에 진행한다
+    if (b.project && (b.status === "restoring" || (b.id === 0 && b.project.kind === "expand")))
       out.push({
         building: b,
         kind: b.project.kind,

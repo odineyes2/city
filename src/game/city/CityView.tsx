@@ -86,7 +86,14 @@ export default function CityView({
       serial: 0,
     });
   const gesture = useRef(new PointerGesture());
-  const [selectionVisible, setSelectionVisible] = useState(true);
+  // 처음 화면에는 건물 카드를 띄우지 않는다(게임 시작 때 첫 블록이 눌린 것처럼 보이지 않게).
+  // 관리 화면 등 밖에서 다른 건물을 고르면 그때 연다.
+  const [selectionVisible, setSelectionVisible] = useState(false);
+  const firstSelected = useRef(selected);
+  useEffect(() => {
+    if (selected !== firstSelected.current) setSelectionVisible(true);
+    firstSelected.current = selected;
+  }, [selected]);
   // 외곽 구조물(댐 등)을 고르면 건물 대신 구조물 카드를 띄운다. 건물을 고르면 풀린다.
   const [landmark, setLandmark] = useState<LandmarkId | null>(null);
   const selectLandmark = useCallback((id: LandmarkId) => {
@@ -598,7 +605,7 @@ export default function CityView({
             복구 시작
           </JobButton>
         )}
-        {b.owned && complexMain(game, raw).status === "restoring" && (
+        {b.owned && (complexMain(game, raw).status === "restoring" || complexMain(game, raw).project?.kind === "expand") && (
           <JobProgress game={game} act={act} building={complexMain(game, raw).id} compact />
         )}
         {/* 시장 건물을 확보·복구하면 그 안의 선술집에 들어갈 수 있다 */}

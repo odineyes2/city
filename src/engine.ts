@@ -73,6 +73,8 @@ import {
   complexMembers,
   emptyRoom,
   expandQuote,
+  atMaxLevel,
+  nextExpandLevel,
   fillRooms,
   growthStage,
   mergeQuote,
@@ -555,7 +557,12 @@ function finishJob(s: GameState, ref: JobRef) {
             });
             syncFacility(m);
           }
-        if (kind === "expand") {
+        if (kind === "expand" && project.id === 0) {
+          // 쉘터 굴착: 한 번에 한 칸. 층의 첫 칸을 열면 층(단계)이 하나 는다.
+          project.openRooms = roomSlots(project) + 1;
+          project.level = Math.ceil(project.openRooms / ROOMS.base);
+          fillRooms(project);
+        } else if (kind === "expand") {
           const next = project.level + 1;
           for (const [threshold, bonus, title] of [
             [GROWTH.skyscraperLevel, GROWTH.skyscraperRelation, "마천루"],
@@ -589,7 +596,9 @@ function finishJob(s: GameState, ref: JobRef) {
           fillRooms(annex);
         }
         const text =
-          kind === "expand"
+          kind === "expand" && project.id === 0
+            ? `${project.name} 지하 ${project.level - 1}층 굴착 완료 · 빈 칸 +1.`
+            : kind === "expand"
             ? `${project.name} 증축 완료. ${project.level}단계 ${growthStage(project.level)} · ${project.level}층 · 동마다 빈 칸 +${ROOMS.base}.`
             : kind === "merge"
               ? `${project.name} 단지 병합 완료. ${s.buildings[done!.annex!].name}이(가) 연결동으로 이어져 ${complexMembers(s, project).length}동 단지가 되었습니다.`
@@ -1233,17 +1242,21 @@ function execute(source: GameState, command: Command): Result {
         return fail("확보한 건물만 증축할 수 있습니다.");
       if (main.status !== "operating")
         return fail("운영 중인 건물만 증축할 수 있습니다.");
-      if (complexMembers(s, main).some((m) => m.rooms.some((r) => r.build)))
+      const shelter = main.id === 0;
+      if (main.project) return fail("이미 굴착 중입니다.");
+      // 쉘터 굴착은 아래층 암반만 파므로 위층 칸 공사·운영과 상관없다
+      if (!shelter && complexMembers(s, main).some((m) => m.rooms.some((r) => r.build)))
         return fail("칸 공사를 먼저 마치세요.");
       if (pendingAnnex(s, main))
         return fail("병합 공사가 예약된 건물입니다.");
-      if (main.level >= complexMaxLevel(s, main))
+      if (atMaxLevel(s, main))
         return fail(
           `최대 ${complexMaxLevel(s, main)}단계입니다.${complexMembers(s, main).length < GROWTH.maxComplex ? " 이웃 블록을 병합하면 더 높이 올릴 수 있습니다." : ""}`,
         );
       const quote = expandQuote(s, main),
-        need = expandRequirement(main.level + 1),
-        floor = main.id === 0 ? `지하 ${main.level}층 굴착` : `${main.level + 1}단계 증축`;
+        next = nextExpandLevel(main),
+        need = expandRequirement(next),
+        floor = shelter ? `지하 ${next - 1}층 굴착` : `${next}단계 증축`;
       if (need > 0 && !living(s).some((p) => constructionLevel(p) >= need))
         return fail(
           `${floor}에는 시공 숙련 ${need} 이상인 현장 책임자가 필요합니다. 칸 개발·복구·증축에 참여하면 숙련이 오릅니다.`,
@@ -1258,7 +1271,8 @@ function execute(source: GameState, command: Command): Result {
       if (!hasForeman(crewPeople(s, { crew }), need))
         return fail(`${floor}에는 시공 숙련 ${need} 이상인 주민이 인원에 있어야 합니다.`);
       s.resources.materials -= quote.materials;
-      main.status = "restoring";
+      // 쉘터는 굴착 중에도 운영한다(위층 칸 배치·생산·칸 공사 모두 그대로)
+      if (!shelter) main.status = "restoring";
       main.progress = 0;
       main.project = {
         kind: "expand",
@@ -1270,8 +1284,8 @@ function execute(source: GameState, command: Command): Result {
       startJob(s, main.project, crew, quote.ms, now);
       log(
         s,
-        main.id === 0
-          ? `${main.name} 지하 ${main.level}층 굴착 착수. 자재 -${quote.materials}.${crewNote(crew, quote.ms)} 공사 중 쉘터 칸 시설이 멈춥니다(기초 작업은 계속).`
+        shelter
+          ? `${main.name} 지하 ${next - 1}층 암반 굴착 착수(칸 1개). 자재 -${quote.materials}.${crewNote(crew, quote.ms)} 굴착 중에도 쉘터 칸은 그대로 운영합니다.`
           : `${main.name} ${main.level + 1}단계 증축 착수. 자재 -${quote.materials}.${crewNote(crew, quote.ms)} 공사 중 단지 생산이 멈춥니다.`,
         "work",
         true,
@@ -1392,7 +1406,7 @@ export function jobCrewLimit(s: GameState, ref: JobRef) {
 export function jobForemanNeed(s: GameState, command: Command) {
   if (command.type !== "expand") return 0;
   const b = s.buildings[command.building];
-  return b ? expandRequirement(complexMain(s, b).level + 1) : 0;
+  return b ? expandRequirement(nextExpandLevel(complexMain(s, b))) : 0;
 }
 /** 공사를 시작하는 명령의 1명 기준 시간과 배정 한도(공사 명령이 아니면 null) */
 /**
@@ -1514,7 +1528,7 @@ export function actionInfo(s: GameState, command: Command) {
                 ),
               );
       const need = jobForemanNeed(s, command);
-      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)}${need ? ` · 시공 ${need} 책임자 필요` : ""} · 공사 중 생산 중단`;
+      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)}${need ? ` · 시공 ${need} 책임자 필요` : ""}${main.id === 0 && command.type === "expand" ? " · 완료 후 빈 칸 +1 · 굴착 중에도 운영" : " · 공사 중 생산 중단"}`;
     }
   }
   return { allowed: !result.error, reason: result.error ?? "", cost };

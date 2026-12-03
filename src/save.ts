@@ -5,13 +5,14 @@ import {
   buildingTraits,
   BUILDING_TYPES,
   complexMaxLevel,
+  atMaxLevel,
   expandQuote,
   mergeQuote,
   restoreQuote,
   roomQuote,
   roomSlots,
 } from "./buildings";
-import { CONSTRUCTION, GROWTH } from "./config";
+import { CONSTRUCTION, GROWTH, ROOMS } from "./config";
 import { genderFor } from "./data";
 import { BACKGROUNDS, MAPS, TRAITS } from "./origins";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
@@ -597,12 +598,13 @@ export function decodeSave(raw: string): GameState {
     a === null ||
     (a &&
       Object.hasOwn(DEFAULT_PRIORITIES, a.area) &&
-      (a.building === null || integer(a.building, 1, 19)) &&
+      (a.building === null || integer(a.building, 0, 19)) &&
       (a.building === null
         ? a.area !== "repair"
         : a.area === "repair"
           ? s.buildings[a.building].owner === "player" &&
             (s.buildings[a.building].status === "restoring" ||
+              !!s.buildings[a.building].project ||
               (Array.isArray(s.buildings[a.building].rooms) &&
                 s.buildings[a.building].rooms.some((r) => r?.build)))
           : s.buildings[a.building].owner === "player" &&
@@ -632,7 +634,16 @@ export function decodeSave(raw: string): GameState {
     if (b.suitability && typeof b.suitability === "object" && b.suitability.tavern === undefined)
       b.suitability.tavern = 1;
   }
+  // 이전 저장: 쉘터 굴착 중이면 운영 중지 상태였다 → 굴착 중에도 운영한다
+  if (s.buildings[0]?.status === "restoring" && s.buildings[0].project?.kind === "expand")
+    s.buildings[0].status = "operating";
   for (const b of s.buildings) {
+    valid(
+      b.openRooms === undefined ||
+        (b.id === 0 &&
+          integer(b.openRooms, 1, 1000) &&
+          Math.ceil(b.openRooms / ROOMS.base) === b.level),
+    );
     valid(
       Object.hasOwn(BUILDING_TYPES, b.type) &&
         num(b.structure, 0, 100) &&
@@ -733,7 +744,7 @@ export function decodeSave(raw: string): GameState {
           [b, ...annexes].some((m) => adjacent(m, t)),
       );
     }
-    if (b.status === "restoring")
+    if (b.status === "restoring" || (b.id === 0 && b.project?.kind === "expand"))
       valid(
         b.project &&
           ["restore", "convert", "expand", "merge"].includes(b.project.kind) &&
@@ -746,7 +757,7 @@ export function decodeSave(raw: string): GameState {
           (b.project.foreman === undefined ||
             (b.project.kind === "expand" &&
               integer(b.project.foreman, 0, CONSTRUCTION.maxLevel))) &&
-          (b.project.kind !== "expand" || b.level < complexMaxLevel(s, b)) &&
+          (b.project.kind !== "expand" || !atMaxLevel(s, b)) &&
           num(b.project.workRequired, 1, 1e5) &&
           num(b.project.paidMaterials, 0, 1e6) &&
           jobFields(b.project) &&

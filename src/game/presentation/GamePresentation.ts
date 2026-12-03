@@ -17,6 +17,7 @@ import {
   adjacent,
   complexMain,
   complexMaxLevel,
+  atMaxLevel,
   complexMembers,
   currentProject,
   growthStage,
@@ -449,9 +450,16 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
             ...b.rooms
               .slice(f * ROOMS.base, (f + 1) * ROOMS.base)
               .map((r, k) => slotCell(r, f * ROOMS.base + k)),
+            // 쉘터는 한 칸씩 판다: 반만 연 층의 나머지는 암반
+            ...(home && f === Math.floor((b.rooms.length - 1) / ROOMS.base)
+              ? Array.from({ length: (ROOMS.base - (b.rooms.length % ROOMS.base)) % ROOMS.base }, () => ({
+                  kind: "locked" as RoomKind,
+                  label: "암반 · 굴착하면 열리는 칸",
+                }))
+              : []),
           ],
         })),
-        ...(main.level < complexMaxLevel(s, main)
+        ...(!atMaxLevel(s, main) && !(home && b.rooms.length % ROOMS.base)
           ? [
               {
                 label: home
@@ -485,11 +493,13 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     plotId = layoutRooms.find((r) => r.kind === "repair" && r.slot === undefined)?.id;
   // 굴착(쉘터)·증축 중이면 새로 여는 층의 막힌 칸이 공사 현장이다: 인원이 그리로 가고 칸에 작업 모습이 보인다
   const growMain = complexMain(s, b),
-    growing = growMain.status === "restoring" && growMain.project?.kind === "expand",
+    growing = growMain.project?.kind === "expand",
     firstLocked = layoutRooms.find((r) => r.kind === "locked"),
     digRooms =
       growing && firstLocked
-        ? layoutRooms.filter((r) => r.kind === "locked" && r.floor === firstLocked.floor).map((r) => r.id)
+        ? home
+          ? [firstLocked.id] // 쉘터 굴착은 한 칸씩
+          : layoutRooms.filter((r) => r.kind === "locked" && r.floor === firstLocked.floor).map((r) => r.id)
         : [];
   const allOutput = Object.values(flow.facilities).reduce(
     (sum, f) => {
@@ -647,7 +657,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       activity = active ? 1 : 0;
     } else if (room.kind === "locked") {
       output = home
-        ? `단단한 암반 · 굴착하면 이 층에 칸 ${ROOMS.base}개가 열립니다`
+        ? "단단한 암반 · 굴착하면 이 칸이 열립니다"
         : `증축하면 이 층에 칸 ${ROOMS.base}개가 열립니다`;
     } else if (room.kind === "repair") {
       active = b.status === "restoring";

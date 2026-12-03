@@ -275,7 +275,15 @@ export const maintenanceFactor = (s: GameState, b: Building) =>
 
 // ── 칸 ──────────────────────────────────────────────────
 /** 이 건물(동)이 가질 칸 수 = 층마다 2칸 × 층수(증축 단계). 쉘터도 같다(지상 1층 + 지하층). */
-export const roomSlots = (b: Building) => ROOMS.base * b.level;
+export const roomSlots = (b: Building) => b.openRooms ?? ROOMS.base * b.level;
+/** 쉘터 다음 굴착 칸이 속한 층(1 = 지상 출입층). 다른 건물은 다음 증축 단계 */
+export const nextExpandLevel = (b: Building) =>
+  b.id === 0 ? Math.floor(roomSlots(b) / ROOMS.base) + 1 : b.level + 1;
+/** 더 증축·굴착할 수 없는가 */
+export const atMaxLevel = (s: GameState, b: Building) =>
+  b.id === 0
+    ? roomSlots(b) >= ROOMS.base * complexMaxLevel(s, b)
+    : b.level >= complexMaxLevel(s, b);
 /** 칸 수를 단계에 맞춰 늘린다(줄이지는 않는다). */
 export function fillRooms(b: Building) {
   while (b.rooms.length < roomSlots(b)) b.rooms.push(emptyRoom());
@@ -373,21 +381,26 @@ export const pendingAnnex = (s: GameState, b: Building) =>
 export const expandCrew = (level: number) =>
   Math.min(JOBS.expandCrewMax, JOBS.expandCrewBase + Math.floor((level - 1) / 2));
 export function expandQuote(s: GameState, b: Building) {
-  const members = complexMembers(s, b);
+  const members = complexMembers(s, b),
+    // 쉘터 굴착은 한 번에 한 칸(층의 절반)이라 자재·작업·시간이 반이다
+    dig = b.id === 0 ? 0.5 : 1,
+    lv = nextExpandLevel(b) - 1;
   const materials = Math.ceil(
     members.reduce(
       (n, m) => n + m.cost * m.repairDifficulty * GROWTH.expandCostFraction,
       0,
     ) *
-      (1 + 0.5 * (b.level - 1)),
+      (1 + 0.5 * (lv - 1)) *
+      dig,
   );
   const work =
     GROWTH.expandWork *
-    (1 + GROWTH.expandWorkPerLevel * (b.level - 1)) *
+    (1 + GROWTH.expandWorkPerLevel * (lv - 1)) *
+    dig *
     Math.sqrt(members.length);
-  const crew = expandCrew(b.level),
+  const crew = expandCrew(lv),
     ms = jobDuration(
-      JOBS.expandMs * JOBS.expandGrowth ** (b.level - 1) * Math.sqrt(members.length),
+      JOBS.expandMs * JOBS.expandGrowth ** (lv - 1) * Math.sqrt(members.length) * dig,
       crew,
     );
   return {

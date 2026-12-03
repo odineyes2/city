@@ -225,6 +225,8 @@ export interface Building {
   annexOf: number | null;
   /** 복구 후 생기는 칸. 증축 1단계마다 1칸씩 늘고, 병합하면 단지에 합쳐진다. */
   rooms: Room[];
+  /** 쉘터만: 굴착으로 연 칸 수(굴착은 한 번에 한 칸). 없으면 층마다 2칸 × 층수 */
+  openRooms?: number;
 }
 export interface Faction {
   id: string;
