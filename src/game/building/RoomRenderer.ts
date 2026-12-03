@@ -16,7 +16,7 @@ export function label(
   x: number,
   y: number,
   size = 12,
-  color = 0xc5c9b0,
+  color = 0xe0d3c2,
 ) {
   const t = new Text({
     text,
@@ -55,7 +55,7 @@ function rock(
       k = r * (0.7 + rnd() * 0.35);
     pts.push(cx + Math.cos(a) * k * 1.25, cy + Math.sin(a) * k * 0.8);
   }
-  g.poly(pts).fill(color).stroke({ color: 0x1b221d, width: 1.5, alpha: 0.7 });
+  g.poly(pts).fill(color).stroke({ color: 0x1f2232, width: 1.5, alpha: 0.7 });
   g.poly([
     cx - r * 0.75, cy - r * 0.25,
     cx - r * 0.2, cy - r * 0.72,
@@ -66,18 +66,18 @@ function rock(
 /** 잔해 더미: 칸 바닥부터 천장 가까이 쌓인 돌무더기, 부러진 들보와 철근 */
 function rubble(g: Graphics, id: string) {
   const rnd = seeded(id),
-    stones = [0x6e7162, 0x5d6556, 0x7b7c69, 0x545b4c, 0x676a58];
-  rect(g, 48, 32, 240, 88, 0x232b26);
+    stones = [0x707d8c, 0x647180, 0x7b7c69, 0x5a6775, 0x667485];
+  rect(g, 48, 32, 240, 88, 0x26293c);
   // 무너진 천장 틈과 먼지
-  g.poly([120, 32, 150, 32, 141, 45, 128, 40]).fill(0x141b17);
-  g.poly([210, 32, 232, 32, 224, 41]).fill(0x141b17);
+  g.poly([120, 32, 150, 32, 141, 45, 128, 40]).fill(0x191b2b);
+  g.poly([210, 32, 232, 32, 224, 41]).fill(0x191b2b);
   // 뒤쪽 큰 더미
   const peak = 48 + rnd() * 10,
     px = 140 + rnd() * 50;
   g.poly([
     48, 120, 52, 92, 80, 78, 104, 66, px - 20, peak + 6, px, peak,
     px + 26, peak + 8, 232, 66, 262, 80, 288, 96, 288, 120,
-  ]).fill(0x4d5246);
+  ]).fill(0x454a67);
   // 부러진 들보·철근
   g.moveTo(66, 62).lineTo(162, 112).stroke({ color: 0x8a7a5a, width: 9 });
   g.moveTo(66, 62).lineTo(162, 112).stroke({ color: 0x5f533c, width: 2 });
@@ -109,18 +109,18 @@ function rubble(g: Graphics, id: string) {
 /** 암반: 아직 파지 않은 단단한 바위층(쉘터 지하) */
 function bedrock(g: Graphics, id: string) {
   const rnd = seeded(id);
-  rect(g, 0, 0, 300, 136, 0x2c2f29);
+  rect(g, 0, 0, 300, 136, 0x2c2f40);
   // 지층 띠
   for (let i = 0; i < 5; i++) {
     const y = 10 + i * 26 + rnd() * 6;
     const pts = [0, y];
     for (let x = 0; x <= 300; x += 30) pts.push(x, y + Math.sin(x / 40 + i) * 4 + rnd() * 3);
     pts.push(300, y + 16, 0, y + 16);
-    g.poly(pts).fill({ color: i % 2 ? 0x363a31 : 0x30342c, alpha: 0.9 });
+    g.poly(pts).fill({ color: i % 2 ? 0x33364d : 0x2e3246, alpha: 0.9 });
   }
   // 박힌 바위와 갈라진 금
   for (let i = 0; i < 16; i++)
-    rock(g, 10 + rnd() * 280, 12 + rnd() * 112, 6 + rnd() * 12, i % 2 ? 0x434838 : 0x3b4034, rnd);
+    rock(g, 10 + rnd() * 280, 12 + rnd() * 112, 6 + rnd() * 12, i % 2 ? 0x383d5c : 0x353953, rnd);
   for (let i = 0; i < 5; i++) {
     let x = 20 + rnd() * 260,
       y = 6 + rnd() * 30;
@@ -130,24 +130,24 @@ function bedrock(g: Graphics, id: string) {
       y += 10 + rnd() * 16;
       g.lineTo(x, y);
     }
-    g.stroke({ color: 0x161a15, width: 1.5, alpha: 0.8 });
+    g.stroke({ color: 0x1a1c29, width: 1.5, alpha: 0.8 });
   }
 }
 const colors = {
-  entry: 0x39463b,
+  entry: 0x393e5a,
   security: 0x344347,
-  stores: 0x484a39,
+  stores: 0x393e5f,
   housing: 0x4c4840,
-  infirmary: 0x444f49,
-  hydro: 0x324a3f,
+  infirmary: 0x434864,
+  hydro: 0x32385f,
   workshop: 0x49483b,
   pump: 0x334a4d,
   generator: 0x4c493c,
-  repair: 0x343a33,
+  repair: 0x35384d,
   tavern: 0x4a3a2c,
-  chemlab: 0x3a4640,
-  empty: 0x2a3630,
-  locked: 0x1e2622,
+  chemlab: 0x3a3f5a,
+  empty: 0x2c3048,
+  locked: 0x222437,
 };
 export class RoomRenderer {
   readonly container = new Container();
@@ -190,29 +190,29 @@ export class RoomRenderer {
     for (let y = 15; y < 120; y += 18) {
       g.moveTo(0, y)
         .lineTo(300, y)
-        .stroke({ color: 0x111b18, width: 1, alpha: 0.26 });
+        .stroke({ color: 0x15182b, width: 1, alpha: 0.26 });
       for (let x = y % 36 ? 0 : 25; x < 300; x += 50)
         g.moveTo(x, y)
           .lineTo(x, y + 18)
-          .stroke({ color: 0x101912, width: 1, alpha: 0.2 });
+          .stroke({ color: 0x141729, width: 1, alpha: 0.2 });
     }
-    rect(g, 0, 120, 300, 16, 0x606451);
+    rect(g, 0, 120, 300, 16, 0x5f6e7f);
     for (let x = 0; x < 300; x += 25)
       g.moveTo(x, 120)
         .lineTo(x - 15, 136)
-        .stroke({ color: 0x2b392e, width: 1 });
+        .stroke({ color: 0x2d314c, width: 1 });
     // Back-wall utility runs, door lintels and fluorescent housings.
     g.moveTo(0, 25)
       .lineTo(280, 25)
       .lineTo(280, 100)
-      .stroke({ color: 0x75816b, width: 3 });
-    g.moveTo(0, 29).lineTo(278, 29).stroke({ color: 0x202c24, width: 2 });
-    rect(g, 12, 54, 32, 66, 0x1e2b26);
-    rect(g, 14, 57, 27, 60, 0x596457);
-    rect(g, 17, 60, 20, 17, 0x233b35);
+      .stroke({ color: 0x7b899a, width: 3 });
+    g.moveTo(0, 29).lineTo(278, 29).stroke({ color: 0x23263e, width: 2 });
+    rect(g, 12, 54, 32, 66, 0x21243d);
+    rect(g, 14, 57, 27, 60, 0x65717e);
+    rect(g, 17, 60, 20, 17, 0x252b4d);
     rect(g, 35, 89, 3, 6, 0xa4a58b);
-    rect(g, 105, 9, 90, 7, 0x14251e);
-    rect(g, 109, 11, 82, 3, 0xb6c7a0);
+    rect(g, 105, 9, 90, 7, 0x191d34);
+    rect(g, 109, 11, 82, 3, 0xddcbb3);
     }
     const k = layout.kind;
     if (solid) {
@@ -222,31 +222,31 @@ export class RoomRenderer {
       rubble(g, layout.id);
     } else if (k === "locked") {
       // 아직 없는 층: 콘크리트 판으로 막힌 공간
-      rect(g, 48, 34, 240, 84, 0x2b332e);
+      rect(g, 48, 34, 240, 84, 0x2d3145);
       for (let x = 56; x < 286; x += 30)
         g.moveTo(x, 36)
           .lineTo(x + 20, 116)
-          .stroke({ color: 0x3d4740, width: 6 });
-      rect(g, 150, 62, 36, 30, 0x4b544b);
-      g.circle(168, 62, 11).stroke({ color: 0x4b544b, width: 5 });
+          .stroke({ color: 0x3d415b, width: 6 });
+      rect(g, 150, 62, 36, 30, 0x5a636e);
+      g.circle(168, 62, 11).stroke({ color: 0x5a636e, width: 5 });
     } else if (k === "chemlab") {
       // 화학 창고: 드럼통, 증류기(솥과 꼬인 관), 플라스크 선반
       for (let i = 0; i < 3; i++) {
         const x = 58 + i * 26;
-        g.roundRect(x, 84, 22, 36, 3).fill(i === 1 ? 0x6a7a4a : 0x5a6a6e);
-        rect(g, x, 92, 22, 2, 0x2a3230);
-        rect(g, x, 110, 22, 2, 0x2a3230);
+        g.roundRect(x, 84, 22, 36, 3).fill(i === 1 ? 0x5f758e : 0x5a6a6e);
+        rect(g, x, 92, 22, 2, 0x2d3044);
+        rect(g, x, 110, 22, 2, 0x2d3044);
       }
       g.roundRect(150, 70, 44, 50, 10).fill(0x8a7a5a);
       rect(g, 166, 50, 12, 22, 0x9a8a68);
       g.moveTo(178, 56).lineTo(214, 56).lineTo(214, 96).stroke({ color: 0xb59a6a, width: 3 });
       for (let i = 0; i < 4; i++)
         g.ellipse(214, 66 + i * 8, 8, 3).stroke({ color: 0xb59a6a, width: 2 });
-      rect(g, 206, 100, 16, 20, 0x4a5a58);
+      rect(g, 206, 100, 16, 20, 0x586574);
       rect(g, 232, 46, 50, 4, 0x6e5638);
       rect(g, 232, 72, 50, 4, 0x6e5638);
       for (let i = 0; i < 4; i++) {
-        g.poly([238 + i * 11, 46, 244 + i * 11, 46, 246 + i * 11, 34, 236 + i * 11, 34]).fill(0x9ac0b0);
+        g.poly([238 + i * 11, 46, 244 + i * 11, 46, 246 + i * 11, 34, 236 + i * 11, 34]).fill(0xd8c4ab);
         g.poly([238 + i * 11, 72, 244 + i * 11, 72, 246 + i * 11, 60, 236 + i * 11, 60]).fill(0xc0b07a);
       }
     } else if (k === "tavern") {
@@ -255,7 +255,7 @@ export class RoomRenderer {
       rect(g, 60, 62, 120, 6, 0x6e5638);
       for (let i = 0; i < 9; i++) {
         const x = 66 + i * 12;
-        rect(g, x, 26 + (i % 3), 6, 14 - (i % 3), [0x6b8a5a, 0x8a5a3a, 0xb59a5a][i % 3]);
+        rect(g, x, 26 + (i % 3), 6, 14 - (i % 3), [0x6e859f, 0x8a5a3a, 0xb59a5a][i % 3]);
         rect(g, x + 3, 48 + (i % 2), 6, 14 - (i % 2), [0x5a7a8a, 0x8a6a3a][i % 2]);
       }
       rect(g, 54, 90, 150, 12, 0x7a5a38);
@@ -278,26 +278,26 @@ export class RoomRenderer {
     } else if (k === "hydro") {
       for (let row = 0; row < 2; row++) {
         const y = 74 + row * 34;
-        rect(g, 61, y, 225, 8, 0x9dada1);
-        rect(g, 65, y + 8, 4, 17, 0x536c5a);
-        rect(g, 275, y + 8, 4, 17, 0x536c5a);
+        rect(g, 61, y, 225, 8, 0xc9bca9);
+        rect(g, 65, y + 8, 4, 17, 0x607388);
+        rect(g, 275, y + 8, 4, 17, 0x607388);
         for (let j = 0; j < 9; j++) {
           const x = 74 + j * 24;
-          rect(g, x, y - 6, 16, 6, 0x354335);
+          rect(g, x, y - 6, 16, 6, 0x363a57);
           g.moveTo(x + 8, y - 7)
             .lineTo(x + 8, y - 21)
-            .stroke({ color: 0x71966b, width: 2 });
-          g.ellipse(x + 4, y - 16, 6, 3).fill(0x89a66b);
-          g.ellipse(x + 12, y - 21, 6, 3).fill(0x627e4d);
+            .stroke({ color: 0xb69974, width: 2 });
+          g.ellipse(x + 4, y - 16, 6, 3).fill(0xc2a278);
+          g.ellipse(x + 12, y - 21, 6, 3).fill(0x627892);
         }
       }
       rect(g, 54, 37, 232, 4, 0xd1d1a2);
       g.moveTo(53, 41)
         .lineTo(53, 112)
         .lineTo(288, 112)
-        .stroke({ color: 0x7eaaa4, width: 3 });
+        .stroke({ color: 0xc6ac8a, width: 3 });
     } else if (k === "workshop") {
-      rect(g, 75, 44, 160, 38, 0x2d352f);
+      rect(g, 75, 44, 160, 38, 0x2f3247);
       for (let i = 0; i < 8; i++) {
         const x = 85 + i * 18;
         g.moveTo(x, 51)
@@ -306,86 +306,86 @@ export class RoomRenderer {
         g.circle(x, 50, 3).stroke({ color: 0xb6b7a4, width: 2 });
       }
       rect(g, 58, 91, 212, 9, 0x948168);
-      rect(g, 65, 100, 6, 20, 0x303d33);
-      rect(g, 256, 100, 6, 20, 0x303d33);
-      rect(g, 185, 78, 31, 13, 0x5f6f66);
-      rect(g, 192, 73, 7, 17, 0xa3a598);
+      rect(g, 65, 100, 6, 20, 0x313550);
+      rect(g, 256, 100, 6, 20, 0x313550);
+      rect(g, 185, 78, 31, 13, 0x6d7a8a);
+      rect(g, 192, 73, 7, 17, 0xc3b5a3);
       rect(g, 85, 82, 20, 8, 0xb09b66);
       rect(g, 230, 103, 31, 17, 0x8c7959);
       rect(g, 235, 106, 20, 3, 0x5c5740);
     } else if (k === "generator") {
       for (let i = 0; i < 2; i++) {
         const x = 65 + i * 108;
-        rect(g, x, 78, 94, 42, 0x333d35);
-        g.roundRect(x + 7, 65, 73, 47, 10).fill(0x7a816b);
-        g.circle(x + 46, 88, 19).fill(0x29382e);
-        g.circle(x + 46, 88, 12).stroke({ color: 0xa6aa8a, width: 4 });
+        rect(g, x, 78, 94, 42, 0x343850);
+        g.roundRect(x + 7, 65, 73, 47, 10).fill(0x7b899a);
+        g.circle(x + 46, 88, 19).fill(0x2b2f4b);
+        g.circle(x + 46, 88, 12).stroke({ color: 0xc6b296, width: 4 });
         for (let j = 0; j < 5; j++)
-          rect(g, x + 13 + j * 12, 68, 3, 15, 0x4c5c4e);
+          rect(g, x + 13 + j * 12, 68, 3, 15, 0x5a6777);
         rect(g, x + 6, 108, 81, 8, 0x96977b);
       }
       g.moveTo(275, 30)
         .lineTo(275, 111)
         .lineTo(164, 111)
         .stroke({ color: 0xc0a66c, width: 4 });
-      rect(g, 245, 43, 30, 29, 0x242f29);
+      rect(g, 245, 43, 30, 29, 0x272a41);
       for (let i = 0; i < 3; i++)
-        rect(g, 251 + i * 7, 50, 4, 6, i ? 0x748571 : 0xc8c68d);
+        rect(g, 251 + i * 7, 50, 4, 6, i ? 0x828e9d : 0xc8c68d);
     } else if (k === "pump") {
       for (let i = 0; i < 3; i++) {
         const x = 68 + i * 61;
-        g.roundRect(x, 44, 39, 73, 13).fill(0x7e9590);
-        g.ellipse(x + 19, 52, 14, 6).fill(0xadc1b2);
-        rect(g, x + 8, 73, 23, 27, 0x416760);
-        rect(g, x + 10, 88, 19, 10, 0x659488);
+        g.roundRect(x, 44, 39, 73, 13).fill(0xb5a187);
+        g.ellipse(x + 19, 52, 14, 6).fill(0xdacdbd);
+        rect(g, x + 8, 73, 23, 27, 0x54677d);
+        rect(g, x + 10, 88, 19, 10, 0x7b8fa7);
         g.moveTo(x + 18, 113)
           .lineTo(x + 18, 123)
-          .stroke({ color: 0xb2bca4, width: 4 });
+          .stroke({ color: 0xd6c7b3, width: 4 });
       }
       g.moveTo(55, 38)
         .lineTo(278, 38)
         .lineTo(278, 112)
         .lineTo(58, 112)
-        .stroke({ color: 0x92a7a1, width: 5 });
-      g.circle(273, 83, 9).fill(0x273d35).stroke({ color: 0xc4c6a4, width: 2 });
-      g.moveTo(273, 83).lineTo(278, 78).stroke({ color: 0xb9c49e, width: 2 });
+        .stroke({ color: 0xc4b39e, width: 5 });
+      g.circle(273, 83, 9).fill(0x282d51).stroke({ color: 0xc4c6a4, width: 2 });
+      g.moveTo(273, 83).lineTo(278, 78).stroke({ color: 0xdbc8b0, width: 2 });
     } else if (k === "housing" || k === "infirmary") {
       for (let i = 0; i < (k === "housing" ? 3 : 2); i++) {
         const x = 57 + i * 78;
         rect(g, x, 85, 65, 6, 0x9b9780);
         rect(g, x, 116, 65, 4, 0x938e79);
-        rect(g, x + 2, 74, 4, 47, 0x505d4e);
-        rect(g, x + 60, 74, 4, 47, 0x505d4e);
+        rect(g, x + 2, 74, 4, 47, 0x5c6977);
+        rect(g, x + 60, 74, 4, 47, 0x5c6977);
         rect(g, x + 6, 77, 53, 8, 0xb5b09b);
-        rect(g, x + 6, 105, 53, 11, k === "housing" ? 0x798a6c : 0xb0bdac);
-        rect(g, x + 7, 106, 12, 6, 0xc9ccb7);
+        rect(g, x + 6, 105, 53, 11, k === "housing" ? 0x7d8ea1 : 0xd7cbbb);
+        rect(g, x + 7, 106, 12, 6, 0xe3d8c9);
         rect(g, x + 7, 77, 13, 6, 0xc4c5aa);
         if (k === "housing") rect(g, x + 22, 78, 34, 6, 0x878875);
       }
-      rect(g, 254, 60, 32, 60, 0x6b7767);
-      rect(g, 269, 63, 1, 54, 0x394b3d);
-      for (let i = 0; i < 3; i++) rect(g, 259, 68 + i * 15, 4, 2, 0xb2b697);
+      rect(g, 254, 60, 32, 60, 0x768291);
+      rect(g, 269, 63, 1, 54, 0x393e60);
+      for (let i = 0; i < 3; i++) rect(g, 259, 68 + i * 15, 4, 2, 0xd0bea5);
       if (k === "infirmary") {
         rect(g, 139, 40, 23, 7, 0xb29b85);
         rect(g, 147, 32, 7, 23, 0xb29b85);
       }
     } else if (k === "security") {
       rect(g, 68, 90, 130, 8, 0x8a8a70);
-      rect(g, 75, 98, 5, 22, 0x425145);
-      rect(g, 185, 98, 5, 22, 0x425145);
+      rect(g, 75, 98, 5, 22, 0x414666);
+      rect(g, 185, 98, 5, 22, 0x414666);
       for (let i = 0; i < 2; i++) {
-        rect(g, 85 + i * 52, 59, 44, 29, 0x172b25);
-        rect(g, 89 + i * 52, 63, 36, 20, 0x5f7f6c);
+        rect(g, 85 + i * 52, 59, 44, 29, 0x1c203a);
+        rect(g, 89 + i * 52, 63, 36, 20, 0x6d829a);
         g.moveTo(92 + i * 52, 77)
           .lineTo(103 + i * 52, 68)
           .lineTo(119 + i * 52, 75)
-          .stroke({ color: 0xa2b88f, width: 1 });
+          .stroke({ color: 0xd2bb9e, width: 1 });
       }
-      rect(g, 220, 50, 53, 70, 0x38473b);
+      rect(g, 220, 50, 53, 70, 0x383d5b);
       for (let i = 0; i < 3; i++) {
         g.moveTo(230 + i * 15, 59)
           .lineTo(233 + i * 15, 104)
-          .stroke({ color: 0xa0a48b, width: 4 });
+          .stroke({ color: 0xc2af96, width: 4 });
       }
       rect(g, 57, 30, 8, 15, 0xbdaf7a);
     } else if (k === "stores") {
@@ -399,20 +399,20 @@ export class RoomRenderer {
             .lineTo(x + 45, y + 28)
             .stroke({ color: 0x5d5e43, width: 2 });
         }
-      for (let x = 60; x < 290; x += 110) rect(g, x, 47, 4, 73, 0x8c9b86);
-      rect(g, 56, 88, 230, 3, 0x9caa91);
+      for (let x = 60; x < 290; x += 110) rect(g, x, 47, 4, 73, 0xbaa890);
+      rect(g, 56, 88, 230, 3, 0xc7b59d);
     } else if (k === "repair") {
       g.moveTo(100, 5)
         .lineTo(130, 30)
         .lineTo(120, 49)
         .lineTo(155, 70)
         .lineTo(134, 91)
-        .stroke({ color: 0x131f19, width: 5 });
+        .stroke({ color: 0x171a30, width: 5 });
       for (let i = 0; i < 17; i++) {
         const x = 58 + ((i * 43) % 220),
           y = 101 + ((i * 7) % 19);
         g.poly([x, y, x + 17, y - 8, x + 31, y + 7, x + 8, y + 10]).fill(
-          i % 2 ? 0x727462 : 0x5d6758,
+          i % 2 ? 0x707e8f : 0x667382,
         );
       }
       rect(g, 72, 39, 4, 72, 0x988d6b);
@@ -421,16 +421,16 @@ export class RoomRenderer {
       g.moveTo(73, 112).lineTo(249, 59).stroke({ color: 0x9a8b65, width: 2 });
       rect(g, 164, 58, 15, 10, 0xc4ad6c);
     } else {
-      rect(g, 90, 35, 92, 85, 0x202c25);
-      rect(g, 97, 43, 78, 77, 0x5f6b58);
-      rect(g, 105, 55, 63, 10, 0x9cae8e);
-      rect(g, 109, 58, 49, 3, 0x425442);
+      rect(g, 90, 35, 92, 85, 0x23263e);
+      rect(g, 97, 43, 78, 77, 0x667586);
+      rect(g, 105, 55, 63, 10, 0xcab69b);
+      rect(g, 109, 58, 49, 3, 0x41466a);
       for (let i = 0; i < 5; i++) {
-        rect(g, 93 - i * 8, 119 + i * 2, 96 + i * 16, 3, 0x8a8f77);
+        rect(g, 93 - i * 8, 119 + i * 2, 96 + i * 16, 3, 0xb09b7f);
       }
-      rect(g, 230, 67, 28, 53, 0x8c926b);
-      rect(g, 235, 71, 18, 7, 0x3f5846);
-      rect(g, 259, 80, 20, 40, 0x4d6352);
+      rect(g, 230, 67, 28, 53, 0x7e92a8);
+      rect(g, 235, 71, 18, 7, 0x3d446e);
+      rect(g, 259, 80, 20, 40, 0x5b6b7e);
     }
     if (texture) {
       const scene = new Sprite(texture);
@@ -490,8 +490,8 @@ export class RoomRenderer {
         rect(this.lamp, 0, 0, 300, 136, 0x10232b,
           data.active ? (1 - data.powerSupply) * .31 : .15);
       if (data.active && data.powerSupply > 0 && this.layout.kind === "hydro")
-        for (const x of [96, 200])
-          rect(this.lamp, x, 42, 44, .8, 0xf6d79b, .7 * data.powerSupply);
+        for (const x of [128])
+          rect(this.lamp, x, 21, 44, .8, 0xf6d79b, .7 * data.powerSupply);
     } else if (data.active && data.powerSupply > 0) {
       this.lamp
         .poly([109, 17, 191, 17, 260, 119, 40, 119])
@@ -562,7 +562,7 @@ export class RoomRenderer {
       w = Math.min(150, this.layout.width - 24),
       x = 12,
       y = 50;
-    g.roundRect(x - 1, y - 1, w + 2, 7, 3.5).fill({ color: 0x0c110e, alpha: 0.75 });
+    g.roundRect(x - 1, y - 1, w + 2, 7, 3.5).fill({ color: 0x111320, alpha: 0.75 });
     g.roundRect(x, y, Math.max(2, (w * p) / 100), 5, 2.5).fill(job.stop ? 0x9a8f6a : 0xd9b46a);
     const text = `${Math.floor(p)}% · ${job.stop || `남은 ${formatDuration((100 - p) / job.rate)}`}`;
     if (this.jobText.text !== text) this.jobText.text = text;
@@ -572,11 +572,11 @@ export class RoomRenderer {
   private drawReserve(g: Graphics) {
     rect(g, 0, 0, 300, 136, 0x273738);
     for (let x = 8; x < 300; x += 37) {
-      rect(g, x, 18, 33, 101, 0x3f5250);
-      rect(g, x, 18, 33, 1, 0x6b7973);
-      rect(g, x + 2, 109, 29, 7, 0x4b5a53);
+      rect(g, x, 18, 33, 101, 0x3e4367);
+      rect(g, x, 18, 33, 1, 0x7a8693);
+      rect(g, x + 2, 109, 29, 7, 0x596674);
     }
-    rect(g, 0, 114, 300, 22, 0x626657);
+    rect(g, 0, 114, 300, 22, 0x657281);
     rect(g, 0, 115, 300, 2, 0x989180);
     rect(g, 145, 32, 109, 5, 0x6c6952);
     rect(g, 240, 88, 45, 24, 0x343f40);
@@ -597,11 +597,11 @@ export class RoomRenderer {
     if (this.texture && this.layout.kind === "hydro") {
       for (const x of [113, 189, 285]) {
         const t = (this.phase * 1.8 + x * .07) % 1;
-        g.circle(x, 85 + t * 8, .75).fill({ color: 0xadcdbe, alpha: a * (1 - t) });
+        g.circle(x, 85 + t * 8, .75).fill({ color: 0xe3d4c0, alpha: a * (1 - t) });
       }
     } else if (this.texture && this.layout.kind === "generator") {
-      for (const x of [86, 231])
-        g.circle(x, 95, 1.8).fill({ color: 0xf3bd75, alpha: a });
+      for (const x of [152])
+        g.circle(x, 62, 1.8).fill({ color: 0xf3bd75, alpha: a });
     } else if (this.layout.kind === "generator") {
       for (let i = 0; i < 2; i++) {
         const x = 111 + i * 108;
@@ -616,14 +616,14 @@ export class RoomRenderer {
           .stroke({ color: 0xc2bb85, width: 3 });
       }
     } else if (this.texture && this.layout.kind === "pump") {
-      for (const x of [96, 152, 201]) {
+      for (const x of [74, 150, 227]) {
         const fall = (this.phase * 13 + x * .43) % 13;
         g.circle(x, 76 + fall, 1).fill({ color: 0x99cebb, alpha: a * 0.9 });
       }
     } else if (this.layout.kind === "pump") {
       for (let i = 0; i < 3; i++)
         g.circle(80 + i * 61, 104 - ((this.phase * 13 + i * 12) % 45), 2).fill({
-          color: 0xc2d2b6,
+          color: 0xe7daca,
           alpha: 0.6,
         });
     } else if (this.layout.kind === "repair") {
@@ -634,7 +634,7 @@ export class RoomRenderer {
         rx = 30 + p * 95,
         ry = 18 + p * 30;
       g.ellipse(150, 96, rx + 6, ry + 5).fill({ color: 0xd9b46a, alpha: 0.08 + a * 0.08 });
-      g.ellipse(150, 96, rx, ry).fill({ color: 0x141812, alpha: 0.85 });
+      g.ellipse(150, 96, rx, ry).fill({ color: 0x171927, alpha: 0.85 });
       g.ellipse(150, 96, rx, ry).stroke({ color: 0x8a7a55, width: 2, alpha: 0.7 });
       // 작업등(굴 위쪽)
       g.circle(150, 96 - ry - 6, 4).fill({ color: 0xf3dc9a, alpha: 0.6 + a * 0.4 });

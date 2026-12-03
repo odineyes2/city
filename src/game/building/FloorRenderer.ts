@@ -12,7 +12,7 @@ export function drawFloors(layout: BuildingLayout) {
     const x = (i * 107) % 1120,
       y = 65 + ((i * 47) % (layout.height - 90));
     g.poly([x, y, x + 20, y - 9, x + 34, y + 9, x + 6, y + 11]).fill({
-      color: 0x81918a,
+      color: 0xb2a089,
       alpha: 0.1,
     });
   }
@@ -24,15 +24,15 @@ export function drawFloors(layout: BuildingLayout) {
       184,
       20,
       17,
-      0xc2c8b2,
+      0xdfd3c3,
     ),
   );
-  c.addChild(label("구조 단면 · 칸마다 시설 개발", 780, 25, 12, 0x9caea5));
+  c.addChild(label("구조 단면 · 칸마다 시설 개발", 780, 25, 12, 0xcabca9));
   for (const floor of layout.floors) {
-    rect(g, 170, floor.y - 6, 925, 6, 0x768582);
+    rect(g, 170, floor.y - 6, 925, 6, 0x87919d);
     rect(g, 170, floor.y + 136, 925, 14, 0x515e5d);
     rect(g, 1094, floor.y, 12, 150, 0x525e60);
-    rect(g, 170, floor.y + 136, 925, 2, 0x929488);
+    rect(g, 170, floor.y + 136, 925, 2, 0xb4a591);
     rect(g, 170, floor.y + 147, 925, 3, 0x273a3d);
     for (const x of [177, 1082]) {
       rect(g, x, floor.y + 134, 12, 4, 0xab794d);
@@ -42,7 +42,7 @@ export function drawFloors(layout: BuildingLayout) {
     const n = layout.nodes.find(
       (n) => n.id === `b${layout.buildingId}:stair:${floor.index}`,
     )!;
-    g.moveTo(n.x, n.y).lineTo(180, n.y).stroke({ color: 0x75817b, width: 5 });
+    g.moveTo(n.x, n.y).lineTo(180, n.y).stroke({ color: 0x858f99, width: 5 });
     g.moveTo(n.x - 16, n.y - 12).lineTo(174, n.y - 12)
       .stroke({ color: 0x773f32, width: 1.4, alpha: .9 });
     rect(g, 43, n.y - 15, 3, 31, 0x5d7475);
@@ -57,7 +57,7 @@ export function drawFloors(layout: BuildingLayout) {
           y = prev.y + (n.y - prev.y) * a;
         g.moveTo(x - 15, y)
           .lineTo(x + 15, y)
-          .stroke({ color: 0x8b9993, width: 4 });
+          .stroke({ color: 0xb8a994, width: 4 });
       }
       g.moveTo(prev.x - 20, prev.y - 24)
         .lineTo(n.x - 20, n.y - 24)

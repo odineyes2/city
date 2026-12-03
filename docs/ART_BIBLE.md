@@ -132,12 +132,13 @@ Ashen City의 모든 시각 작업(3D 도시, 2D 실내, 주민, UI, 조명, 생
 
 **2026-12-04 1차 색 전환 완료**: 낮 하늘·안개를 푸른 대기로, 땅을 따뜻한 돌색으로, 밤·노을 안개를 보라 쪽으로(`CitySky.tsx`). 외곽 폐허를 바랜 파스텔로(`CityOutskirts.tsx`, `CityTerrain.tsx`). 건물 몸체·장식 색 묶음을 Warm Stone·파스텔 + 테라코타·청록·노랑 강조로 바꾸고, 운영 중이 아닌 건물은 바랜 색으로 표시(`CityBuilding.tsx`, `DistrictBuildingArt.tsx`의 `fade`). 첫 쉘터·랜드마크 등 나머지 3D의 올리브 회색은 밝은 면은 따뜻하게, 어두운 면은 남색으로 일괄 이동. UI의 녹흑·녹회색을 남색 계열로, 강조색을 `#f0c862`로.
 
+**2026-12-04 2차**: 밤 간판(`CityNeonSign.tsx`: 운영 중이고 전력이 들어온 우리 건물에 가로 네온 띠와 세로 돌출 간판, 용도별 시안·마젠타·노랑, 낮엔 칠한 간판), 첫 점등 연출(전력이 처음 들어오면 형광등처럼 깜빡이다 켜지고 앞에 빛이 번짐), 실내 배경 10장을 새 방향으로 다시 생성(Wai, 7절), 실내 2D 도형 색의 올리브 회색을 남색·따뜻한 쪽으로 이동(`RoomRenderer.ts`, `FloorRenderer.ts`).
+
 | 영역 | 남은 차이 | 위치 |
 |---|---|---|
-| 밤 간판 | 복구된 건물의 시안·마젠타 간판이 아직 없음 | `CityBuilding.tsx`, `CityGlow.tsx` |
-| 첫 점등 연출 | 창문은 전력에 따라 켜지지만 "처음 켜지는 순간" 연출은 없음 | `CityGoldenWindows.tsx` |
-| 실내 배경 | 이전 "산업적·어두운" 방향으로 생성한 WebP 10장 그대로 | `src/game/building/art/` |
-| 실내 도형·주민 색 | Pixi 2D 쪽 색은 이번에 손대지 않음 | `src/game/building/*Renderer.ts` |
+| 실내 배경 색 쏠림 | 방마다 청록 한 톤이나 노란 한 톤으로 쏠린 그림이 있음(발전실·출입구는 노랑, 경비실·수경은 청록). 다음 생성에서 고르게 | `src/game/building/art/` |
+| 발전실 그림 | 발전기가 뚜렷하지 않음(배관 기계 + 연료통). 다시 뽑을 후보 1순위 | `district-generator.webp` |
+| 주민 색 | 주민 옷·소품 색은 손대지 않음 | `RefugeResidentArt.ts`, `residentLook.ts` |
 | 색 한곳 모으기 | 색이 아직 파일마다 흩어져 있음(값만 바꿈) | 3.2 규칙 |
 | 기법 | 툰 셰이딩·외곽선 미시험 | 5.1 |
 
@@ -173,6 +174,13 @@ side-view cross-section of a single room in a reconstructed shelter, wide 3:1 pa
 clear floor line with empty walkable space along the bottom, warm amber interior light,
 repurposed old-world architecture, cozy and functional, no people, stylized 2D game background
 ```
+**실내 생성에서 배운 것 (2026-12-04, Wai Illustrious SDXL, 1536×512, cfg 6, 28스텝, dpmpp_2m karras → 960×320 WebP q80)**
+- 실제로 잘 된 구성: `no humans, scenery, indoors, cutaway view of a single room, side view, diorama, flat back wall facing the viewer, floor visible along the bottom, underground shelter, cluttered, lived-in, cozy, warm lamp light, 1990s retro sci-fi anime background, cel animation background art, painterly, warm amber light with soft indigo shadows` + 방 설명을 앞에.
+- `subway station`은 깨끗한 현대식 역 복도를 부른다. 쓰지 않는다. 네거티브에 `hallway, corridor, one-point perspective, vanishing point, train station, modern, sterile, white tiles, glossy floor`.
+- **`cross-section` 태그는 이 모델에서 노출 해부도 삽화를 끼워 넣는다. 절대 쓰지 않는다.** 네거티브에 `nsfw, nude, explicit, anatomy, x-ray, cross-section, inset`, 퀄리티에 `safe`.
+- `teal ... accents`를 넣으면 방 전체가 청록 한 톤이 되고, `cream`은 노랑이 된다. 벽색은 한 단어로 강하게 쓰지 말고 방마다 다르게.
+- `generator`만 쓰면 스피커나 바퀴 달린 차가 나온다. 기계 모양을 구체적으로 쓰고 네거티브에 `speakers, vehicle, wheels`.
+
 방마다 덧붙일 것: 수경재배 `green grow lights, hydroponic racks, flowing water` / 발전실 `turbine, pipes, cyan gauge lights` / 정비소 `workbench, tools, analog gauges` / 생활실 `beds, personal belongings, lamps` / 진료소 `clean white-teal light, cots, cabinets`.
 
 **네거티브**

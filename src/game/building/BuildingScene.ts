@@ -173,7 +173,7 @@ export class BuildingScene {
       this.background
         .moveTo(0, 160 + i * 90)
         .lineTo(w, 130 + i * 90)
-        .stroke({ color: 0x68817c, width: 22, alpha: 0.045 });
+        .stroke({ color: 0x78889a, width: 22, alpha: 0.045 });
     // 배율 1이면 건물 너비 = 창 너비(좌우 여백 없음). 확대하면 가로로도 넘쳐 가로 스크롤이 생긴다.
     const scale = (w / this.model.layout.width) * this.zoom,
       contentW = this.model.layout.width * scale,

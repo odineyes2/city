@@ -1,4 +1,5 @@
-import { memo, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { IgniteFlash, NeonSign } from "./CityNeonSign";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { AdditiveBlending, Color, Group, InstancedMesh, NormalBlending, Object3D } from "three";
 import FirstShelter from "./FirstShelter";
@@ -144,10 +145,27 @@ function CityBuilding({
       onContext(b.id, n.clientX, n.clientY, "press");
   };
 
+  // 첫 점등: 운영 중인 우리 건물에 전력이 들어오는 순간(불러온 직후는 제외) 형광등처럼 붙으며 켜진다.
+  const lit = live && b.powered && b.powerSupply > 0 && b.id !== 0,
+    wasLit = useRef(lit),
+    igniteT = useRef(99),
+    [ignite, setIgnite] = useState(0);
+  useEffect(() => {
+    if (lit && !wasLit.current) {
+      igniteT.current = 0;
+      setIgnite((n) => n + 1);
+    }
+    wasLit.current = lit;
+  }, [lit]);
   // 전력 부족: 공급률이 낮을수록 자주 꺼진다. 공급 0이면 창이 이미 모두 꺼져 있다.
   useFrame((_, delta) => {
     const g = lights.current;
     if (!g) return;
+    if (igniteT.current < 0.9) {
+      igniteT.current += Math.min(delta, 0.1);
+      g.visible = Math.sin(igniteT.current * 40) > 0.2;
+      return;
+    }
     const short = owned && b.powerSupply > 0 && b.powerSupply < 0.98;
     if (!short || paused) {
       g.visible = true;
@@ -417,6 +435,9 @@ function CityBuilding({
             />
           </>
         )}
+        {lit && b.condition >= 99 && (
+          <NeonSign type={b.type} w={w} h={h} d={d} power={b.powerSupply} open={open} />
+        )}
         {owned && b.powered && (
           <Glow
             at={[0, 0.65, d / 2 + 3]}
@@ -426,6 +447,7 @@ function CityBuilding({
           />
         )}
       </group>
+      {ignite > 0 && <IgniteFlash key={ignite} w={w} h={h} d={d} />}
       <Block
         at={[0, 0.9, d / 2 + 0.08]}
         size={[industry ? 3 : 1.7, 1.9, 0.16]}
