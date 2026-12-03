@@ -13,6 +13,7 @@ import {
   roomSlots,
 } from "./buildings";
 import { CONSTRUCTION, GROWTH, ROOMS } from "./config";
+import { SITES } from "./sites";
 import { genderFor } from "./data";
 import { BACKGROUNDS, MAPS, TRAITS } from "./origins";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
@@ -185,7 +186,8 @@ export function decodeSave(raw: string): GameState {
           typeof e === "object" &&
           integer(e.id, 1) &&
           e.id < s.nextExpedition &&
-          integer(e.building, 0, 19) &&
+          ((typeof e.site === "string" && SITES.some((x) => x.id === e.site)) ||
+            (e.site === undefined && integer(e.building, 0, 19))) &&
           Array.isArray(e.people) &&
           e.people.length >= 1 &&
           e.people.length <= 6 &&
@@ -220,6 +222,15 @@ export function decodeSave(raw: string): GameState {
   // 증류 노트·합성 알코올 이전의 저장: 물건 없음, 알코올 0. 술집 설계도를 얻어 두었으면 증류 노트로 바꿔 준다
   if (s.items === undefined) s.items = [];
   if (s.reports === undefined) s.reports = [];
+  if (s.siteVisits === undefined) s.siteVisits = {};
+  valid(
+    !!s.siteVisits &&
+      typeof s.siteVisits === "object" &&
+      !Array.isArray(s.siteVisits) &&
+      Object.entries(s.siteVisits).every(
+        ([id, v]) => SITES.some((x) => x.id === id) && !!v && integer(v.n, 0, 1e6) && num(v.at, 0, 1e9),
+      ),
+  );
   const short = (t: unknown) => typeof t === "string" && t.length <= 300;
   valid(
     Array.isArray(s.reports) &&
@@ -232,7 +243,7 @@ export function decodeSave(raw: string): GameState {
           (r.kind === "expedition" || r.kind === "dispatch") &&
           num(r.hour, 0, 1e9) &&
           short(r.place) &&
-          (r.building === undefined || integer(r.building, 0, 19)) &&
+          (r.site === undefined || short(r.site)) &&
           Array.isArray(r.people) &&
           r.people.length <= 10 &&
           r.people.every(short) &&

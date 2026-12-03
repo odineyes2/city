@@ -354,3 +354,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.outing-sites li {
+  align-items: center;
+}
+.outing-send {
+  padding: 4px 12px;
+  font-size: 12px;
+  min-height: 0;
+}

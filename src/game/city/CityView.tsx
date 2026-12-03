@@ -37,9 +37,7 @@ import { JobButton, JobProgress } from "../../JobControls";
 import { complexMain } from "../../buildings";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import RendererStats from "../hud/RendererStats";
-import ExpeditionControl from "./ExpeditionControl";
 import { openTavern } from "../hud/Tavern";
-import { scavengeable } from "../../progression";
 import "./city.css";
 import { PointerGesture } from "./CityInteraction";
 const cameraOptions = {
@@ -490,7 +488,7 @@ export default function CityView({
         </div>
       </details>
       </div>
-      {selectionVisible && landmarkById(landmark) && <LandmarkCard landmark={landmarkById(landmark)!} />}
+      {selectionVisible && landmarkById(landmark) && <LandmarkCard landmark={landmarkById(landmark)!} game={game} act={act} />}
       {selectionVisible && !landmark && <section className="city-selection" aria-label="선택한 건물">
         <div className="selection-hero">
           {/* WebGL이 없으면 초상 없이 하늘색 배경만 둔다. */}
@@ -571,9 +569,6 @@ export default function CityView({
           >
             구역 탐색
           </ActionButton>
-        )}
-        {b.status === "discovered" && raw && scavengeable(raw) && (
-          <ExpeditionControl game={game} act={act} building={raw} />
         )}
         {b.status === "discovered" && (
           <div className="city-quick-actions">

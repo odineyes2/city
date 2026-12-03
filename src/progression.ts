@@ -5,6 +5,8 @@
 // - 업그레이드: 칸 공사(실제 시간)로 진행하고, 공사 중에는 그 칸이 멈춘다. 재개발하면 1단계로 돌아간다.
 import { tally } from "./reign";
 import { FACILITIES, facilityName } from "./data";
+import { SITE_RECOVERY_HOURS, siteById, siteStock, siteVisits, type ExpeditionSite } from "./sites";
+import { storageCapacity } from "./buildings";
 import { JOBS, ROOMS } from "./config";
 import { jobDuration } from "./jobs";
 import type { Building, Facility, GameState, OutingReport, Person } from "./model";
@@ -51,8 +53,6 @@ export const BLUEPRINT_FACILITIES: Facility[] = ["farm", "pump", "generator", "w
 export const DISTILL_NOTE = "distill-note";
 export const ITEM_NAMES: Record<string, string> = { [DISTILL_NOTE]: "증류 노트" };
 export const hasNote = (s: GameState) => (s.items ?? []).includes(DISTILL_NOTE);
-/** 증류 노트가 나오는 폐허 종류(도서관·연구소·의원). 그런 곳의 첫 탐사에서 반드시 나온다 */
-export const NOTE_SITES = ["library", "lab", "clinic"];
 export const noteFacility = (f: Facility) => f === "tavern" || f === "chemlab";
 
 export const roomLevel = (r: { level?: number } | undefined) => r?.level ?? 1;
@@ -88,16 +88,14 @@ export function upgradeBlocker(s: GameState, b: Building, index: number): string
   if (room.build) return "이미 공사 중인 칸입니다.";
   if (roomLevel(room) >= LEVELS.max) return `이미 최고 단계(${LEVELS.max}단계)입니다.`;
   if (noteFacility(room.facility))
-    return hasNote(s) ? null : "증류 노트가 필요합니다. 도서관·연구소·의원 폐허를 탐사하면 찾을 수 있습니다.";
+    return hasNote(s) ? null : "증류 노트가 필요합니다. 대학 도서관·종합병원을 탐사하면 찾을 수 있습니다(상단 탐사).";
   if (!s.blueprints.includes(room.facility))
-    return `${FACILITIES[room.facility].name} 설계도가 필요합니다. 폐허 탐사에서 찾을 수 있습니다.`;
+    return `${FACILITIES[room.facility].name} 설계도가 필요합니다. 도시 밖 탐사에서 찾을 수 있습니다(상단 탐사).`;
   return null;
 }
 
-/** 탐사 갈 수 있는 곳: 발견했지만 아무도 차지하지 않은 폐허 */
+/** (이전 방식) 도시 안 폐허 탐사 대상. 지금은 도시 밖 탐사지(sites.ts)로 간다 */
 export const scavengeable = (b: Building) => b.status === "discovered" && b.owner === null;
-
-export const expeditionHours = (b: Building) => EXPEDITION.baseHours + Math.floor(b.danger / 10);
 
 /** 밖에 나가 있는 주민 id(탐사대 + 술집 파견 의뢰) */
 export const awayIds = (s: GameState) =>
@@ -106,21 +104,56 @@ export const awayIds = (s: GameState) =>
     ...(s.requests ?? []).flatMap((r) => (r.kind === "dispatch" && r.people ? r.people : [])),
   ]);
 
-/** 예상 보상(같은 곳을 다시 뒤질수록 줄어든다) */
-export function expeditionPreview(s: GameState, b: Building, people: number) {
+/** 첫 탐사인가(첫 탐사는 설계도를 반드시 하나 찾는다) */
+const firstTrip = (s: GameState) =>
+  s.blueprints.length === 0 &&
+  !s.expeditions.length &&
+  !s.scavenged.some((n) => n > 0) &&
+  !Object.keys(s.siteVisits ?? {}).length;
+
+/** 탐사지 예상 보상(같은 곳을 다시 뒤질수록 줄고, 며칠 지나면 다시 차오른다) */
+export function expeditionPreview(s: GameState, site: ExpeditionSite, people: number) {
+  const visits = siteVisits(s, site.id),
+    decay = 1 / (1 + visits),
+    extra = Math.max(0, people - 1),
+    missing = BLUEPRINT_FACILITIES.filter((f) => !s.blueprints.includes(f)),
+    // 이곳에서 잘 나오는 설계도 중 아직 없는 것(다 있으면 다른 설계도가 낮은 확률로)
+    favored = site.blueprints.filter((f) => missing.includes(f)),
+    base = (EXPEDITION.blueprint + extra * EXPEDITION.blueprintPerExtra) * (site.blueprintBonus ?? 1);
+  return {
+    hours: site.hours,
+    parts: Math.max(1, Math.round((site.parts + extra * EXPEDITION.partsPerExtra) * decay)),
+    materials: site.materials ? Math.round(site.materials * (1 + 0.3 * extra) * decay) : 0,
+    food: site.food ? Math.round(site.food * (1 + 0.3 * extra) * decay) : 0,
+    blueprint: !missing.length
+      ? 0
+      : firstTrip(s)
+        ? 1
+        : Math.min(0.9, base * decay * (favored.length ? 1 : 0.4)),
+    /** 나올 수 있는 설계도 */
+    blueprintPool: favored.length ? favored : missing,
+    // 증류 노트: 도서관·병원 첫 탐사에서 반드시, 다시 뒤지면 절반씩
+    note: hasNote(s) || !site.note ? 0 : decay >= 1 ? 1 : 0.5 * decay,
+    relation: site.relation ? Math.max(1, Math.round(site.relation * decay)) : 0,
+    injury: Math.min(0.9, site.danger / EXPEDITION.injuryDivisor),
+    visits,
+  };
+}
+/** (이전 저장) 도시 안 폐허로 나간 탐사대의 보상 */
+function ruinPreview(s: GameState, b: Building, people: number) {
   const visits = s.scavenged[b.id] ?? 0,
     decay = 1 / (1 + visits),
-    extra = Math.max(0, people - 1);
+    extra = Math.max(0, people - 1),
+    missing = BLUEPRINT_FACILITIES.filter((f) => !s.blueprints.includes(f));
   return {
-    hours: expeditionHours(b),
+    hours: EXPEDITION.baseHours,
     parts: Math.max(1, Math.round((EXPEDITION.parts + extra * EXPEDITION.partsPerExtra + Math.floor(b.danger / 20)) * decay)),
-    blueprint: BLUEPRINT_FACILITIES.every((f) => s.blueprints.includes(f))
-      ? 0
-      : s.blueprints.length === 0 && !s.expeditions.length && !(s.scavenged.some((n) => n > 0))
-        ? 1
-        : Math.min(0.9, (EXPEDITION.blueprint + extra * EXPEDITION.blueprintPerExtra) * decay),
-    // 증류 노트: 도서관·연구소·의원의 첫 탐사에서 반드시, 다시 뒤지면 절반씩
-    note: hasNote(s) || !NOTE_SITES.includes(b.type) ? 0 : decay >= 1 ? 1 : 0.5 * decay,
+    materials: 0,
+    food: 0,
+    blueprint: missing.length ? Math.min(0.9, (EXPEDITION.blueprint + extra * EXPEDITION.blueprintPerExtra) * decay) : 0,
+    blueprintPool: missing,
+    note: hasNote(s) || !["library", "lab", "clinic"].includes(b.type) ? 0 : decay >= 1 ? 1 : 0.5 * decay,
+    relation: 0,
     injury: Math.min(0.9, b.danger / EXPEDITION.injuryDivisor),
     visits,
   };
@@ -141,22 +174,45 @@ export function returnExpeditions(s: GameState, random: () => number): string[] 
   const out: string[] = [];
   for (const e of s.expeditions.filter((x) => s.hour >= x.returns)) {
     s.expeditions = s.expeditions.filter((x) => x !== e);
-    const b = s.buildings[e.building],
+    const site = siteById(e.site),
+      ruin = !site && e.building !== undefined ? s.buildings[e.building] : null,
       people = e.people
         .map((id) => s.people.find((p) => p.id === id))
         .filter((p): p is Person => !!p && p.alive);
-    if (!people.length) continue;
+    if (!people.length || (!site && !ruin)) continue;
     tally(s, "expeditions");
-    const p = expeditionPreview(s, b, people.length);
-    s.scavenged[b.id] = (s.scavenged[b.id] ?? 0) + 1;
+    const p = site ? expeditionPreview(s, site, people.length) : ruinPreview(s, ruin!, people.length),
+      place = site?.name ?? ruin!.name;
+    let times = 0;
+    if (site) {
+      times = siteVisits(s, site.id) + 1;
+      s.siteVisits = { ...(s.siteVisits ?? {}), [site.id]: { n: times, at: s.hour } };
+    } else {
+      s.scavenged[ruin!.id] = (s.scavenged[ruin!.id] ?? 0) + 1;
+      times = s.scavenged[ruin!.id];
+    }
     s.parts += p.parts;
     const found: string[] = [`부품 +${p.parts}`],
       // 보고서용(조금 더 자세히)
       report: string[] = [`희귀 부품 +${p.parts}`];
+    if (p.materials) {
+      const before = s.resources.materials;
+      s.resources.materials = Math.min(storageCapacity(s), before + p.materials);
+      const got = Math.round(s.resources.materials - before);
+      found.push(`자재 +${got}`);
+      report.push(`자재 +${got}${got < p.materials ? `(창고가 차서 ${p.materials - got} 버림)` : ""}`);
+    }
+    if (p.food) {
+      const before = s.resources.food;
+      s.resources.food = Math.min(storageCapacity(s), before + p.food);
+      const got = Math.round(s.resources.food - before);
+      found.push(`식량 +${got}`);
+      report.push(`식량 +${got}`);
+    }
     if (random() < p.blueprint) {
-      const unknown = BLUEPRINT_FACILITIES.filter((f) => !s.blueprints.includes(f));
-      if (unknown.length) {
-        const f = unknown[Math.floor(random() * unknown.length)];
+      const pool = p.blueprintPool.filter((f) => !s.blueprints.includes(f));
+      if (pool.length) {
+        const f = pool[Math.floor(random() * pool.length)];
         s.blueprints.push(f);
         found.push(`${FACILITIES[f].name} 설계도`);
         report.push(`${FACILITIES[f].name} 설계도 · ${[1, 2, 3].map((l) => facilityName(f, l)).join(" → ")} 업그레이드를 열어 줍니다`);
@@ -167,6 +223,13 @@ export function returnExpeditions(s: GameState, random: () => number): string[] 
       found.push(`${ITEM_NAMES[DISTILL_NOTE]}(합성 알코올 제조법 · 화학 창고·술집을 지을 수 있다)`);
       report.push(`${ITEM_NAMES[DISTILL_NOTE]} · 화학 창고·술집을 지을 수 있습니다`);
     }
+    if (p.relation && s.factions.length) {
+      // 가장 사이가 나쁜 세력의 길목 소식을 듣고 오해를 푼다
+      const f = [...s.factions].sort((a, b) => a.relation - b.relation)[0];
+      f.relation = Math.min(100, f.relation + p.relation);
+      found.push(`${f.name} 관계 +${p.relation}`);
+      report.push(`${f.name}의 길목 소식 · 관계 +${p.relation}`);
+    }
     const hurt: string[] = [];
     for (const q of people)
       if (random() < p.injury) {
@@ -175,16 +238,18 @@ export function returnExpeditions(s: GameState, random: () => number): string[] 
         hurt.push(q.name);
       }
     out.push(
-      `${b.name} 탐사대 귀환(${people.map((q) => q.name).join(", ")}): ${found.join(", ")}.${hurt.length ? ` ${hurt.join(", ")} 부상.` : ""}`,
+      `${place} 탐사대 귀환(${people.map((q) => q.name).join(", ")}): ${found.join(", ")}.${hurt.length ? ` ${hurt.join(", ")} 부상.` : ""}`,
     );
     addReport(s, {
       kind: "expedition",
-      place: b.name,
-      building: b.id,
+      place,
+      ...(site ? { site: site.id } : {}),
       people: people.map((q) => q.id),
       found: report,
       hurt,
-      note: `${b.name}은(는) ${s.scavenged[b.id]}번 뒤졌습니다. 다시 가면 덜 나옵니다.`,
+      note: site
+        ? `${place} · ${siteStock(times)}. 다시 가면 덜 나오고, ${SITE_RECOVERY_HOURS / 24}일마다 조금씩 다시 차오릅니다.`
+        : `${place}은(는) ${times}번 뒤졌습니다.`,
     });
   }
   return out;

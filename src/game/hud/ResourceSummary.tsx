@@ -8,6 +8,7 @@ import { economy, type EconomyFlow } from "../../economy";
 import { living, storage } from "../../engine";
 import { atMaxLevel, expandQuote, nextExpandLevel } from "../../buildings";
 import { BLUEPRINT_FACILITIES, hasNote, upgradeBlocker, upgradeQuote } from "../../progression";
+import { SITES } from "../../sites";
 import { ALCOHOL, alcoholPostings } from "../../requests";
 import { foodFactor } from "../../origins";
 import type { Facility, GameState } from "../../model";
@@ -304,11 +305,11 @@ export function rareInventory(s: GameState) {
   for (const f of BLUEPRINT_FACILITIES) {
     const row = { label: `${FACILITIES[f].name} 설계도`, note: `업그레이드: ${chain(f)}` };
     if (s.blueprints.includes(f)) owned.push({ ...row, value: "보유" });
-    else missing.push({ ...row, note: "폐허 탐사·픽서 의뢰에서 얻음", value: "없음" });
+    else missing.push({ ...row, note: `${SITES.filter((x) => x.blueprints.includes(f)).map((x) => x.name).join("·")} 탐사 · 픽서 의뢰에서 얻음`, value: "없음" });
   }
   const note = { label: "증류 노트", note: `화학 창고·술집을 짓고 올릴 수 있음` };
   if (hasNote(s)) owned.push({ ...note, value: "보유" });
-  else missing.push({ ...note, note: "도서관·연구소·의원 폐허를 처음 탐사하면 얻음", value: "없음" });
+  else missing.push({ ...note, note: "대학 도서관·종합병원을 처음 탐사하면 얻음", value: "없음" });
   return { owned, missing, parts: s.parts };
 }
 

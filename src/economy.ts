@@ -1,6 +1,7 @@
 // 1시간의 작업·전력 배분과 경제 원장. 예측 화면과 실제 틱이 이 결과를 공유한다.
 import { rationOut, type Fed } from "./needs";
 import { FACILITIES, facilityName } from "./data";
+import { expeditionPlace } from "./sites";
 import { adjacencyFactor } from "./adjacency";
 import { guardSeats, levelOutput, roomLevel } from "./progression";
 import { INCIDENT_NAMES, incidentAt, incidentFactor, roomDown } from "./incidents";
@@ -242,7 +243,7 @@ export function economy(s: GameState): EconomyFlow {
     for (const id of e.people)
       if (alive.some((p) => p.id === id) && !(id in assignments)) {
         assignments[id] = null;
-        jobs[id] = `탐사 중 · ${s.buildings[e.building].name}`;
+        jobs[id] = `탐사 중 · ${expeditionPlace(s, e)}`;
       }
   // 술집 파견 의뢰로 나간 주민도 돌아올 때까지 일하지 않는다.
   for (const r of s.requests ?? [])

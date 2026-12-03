@@ -8,6 +8,7 @@ import type { CityBuildingPresentation } from "../presentation/GamePresentation"
 import { GRID_COLORS, nextStep, problemKind, PROBLEM_STYLE } from "./gridInfo";
 import { FLOOR_H } from "./CityShapes";
 import { GROWTH } from "../../config";
+import { landmarkById } from "./landmarks";
 
 const TILE = 17.4,
   Y = 0.66;
@@ -169,6 +170,30 @@ function Expedition({ b }: { b: CityBuildingPresentation }) {
   });
   return (
     <sprite ref={sprite} position={[b.position[0], base, b.position[2]]} scale={[7.5, 2.8, 1]} material={material} renderOrder={25} />
+  );
+}
+
+/** 외곽 탐사지(댐·잔해 산 등)로 나간 탐사대: 구조물 위 "탐사 중 · 3h" */
+function SiteExpedition({ site, hours }: { site: string; hours: number }) {
+  const material = usePill(`탐사 중 · ${hours}h`, "#8fd3e0", false),
+    sprite = useRef<Sprite>(null),
+    pos = landmarkById(site)?.focus ?? [0, 0, 0],
+    base = 14,
+    phase = site.length * 0.7;
+  useFrame(({ clock }) => {
+    if (sprite.current) sprite.current.position.y = base + (reduced ? 0 : Math.sin(clock.elapsedTime * 2 + phase) * 0.5);
+  });
+  return <sprite ref={sprite} position={[pos[0], base, pos[2]]} scale={[9, 3.4, 1]} material={material} renderOrder={25} />;
+}
+export function SiteExpeditions({ items }: { items: { site: string; hours: number }[] }) {
+  return (
+    <group>
+      {items
+        .filter((x) => landmarkById(x.site))
+        .map((x) => (
+          <SiteExpedition key={`${x.site}:${x.hours}`} site={x.site} hours={x.hours} />
+        ))}
+    </group>
   );
 }
 

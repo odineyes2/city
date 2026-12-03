@@ -1,32 +1,25 @@
-// 증류 노트·화학 창고·합성 알코올: 도서관·연구소·의원 탐사 → 노트 → 화학 창고가 알코올 → 술집 게시판이 는다.
+// 증류 노트·화학 창고·합성 알코올: 대학 도서관·종합병원 탐사 → 노트 → 화학 창고가 알코올 → 술집 게시판이 는다.
 import { describe, expect, it } from "vitest";
 import { advance, deserialize, economy, newGame, serialize } from "../src/engine";
 import { DISTILL_NOTE, expeditionPreview, returnExpeditions, upgradeBlocker } from "../src/progression";
 import { ALCOHOL, REQUESTS, refreshBoard } from "../src/requests";
-import type { GameState } from "../src/model";
+import { siteById } from "../src/sites";
 import { operate } from "./rooms-helpers";
 
-const site = (s: GameState, type: string) => {
-  const b = s.buildings.find((x) => x.type === type)!;
-  b.status = "discovered";
-  b.owner = null;
-  return b;
-};
+const site = (id: string) => siteById(id)!;
 
 describe("증류 노트", () => {
-  it("도서관·연구소·의원의 첫 탐사에서 반드시 나오고, 다른 곳에서는 나오지 않는다", () => {
+  it("대학 도서관·종합병원의 첫 탐사에서 반드시 나오고, 다른 곳에서는 나오지 않는다", () => {
     const s = newGame();
-    const library = site(s, "library"),
-      store = site(s, "store");
-    expect(expeditionPreview(s, library, 1).note).toBe(1);
-    expect(expeditionPreview(s, store, 1).note).toBe(0);
+    expect(expeditionPreview(s, site("library"), 1).note).toBe(1);
+    expect(expeditionPreview(s, site("dam"), 1).note).toBe(0);
     const who = s.people.find((p) => p.alive && p.id !== s.leader)!.id;
-    s.expeditions.push({ id: s.nextExpedition++, building: library.id, people: [who], departed: 0, returns: 0 });
+    s.expeditions.push({ id: s.nextExpedition++, site: "library", people: [who], departed: 0, returns: 0 });
     const out = returnExpeditions(s, () => 0.5);
     expect(s.items).toContain(DISTILL_NOTE);
     expect(out[0]).toContain("증류 노트");
     // 이미 있으면 더 나오지 않는다
-    expect(expeditionPreview(s, site(s, "lab"), 1).note).toBe(0);
+    expect(expeditionPreview(s, site("hospital"), 1).note).toBe(0);
   });
 
   it("화학 창고·술집 업그레이드는 설계도 대신 증류 노트가 있어야 한다", () => {

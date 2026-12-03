@@ -2,73 +2,93 @@
 import { describe, expect, it } from "vitest";
 import { advance, capacity, deserialize, dispatch, economy, newGame, serialize } from "../src/engine";
 import { EXPEDITION, LEVELS, expeditionPreview, returnExpeditions, upgradeQuote } from "../src/progression";
+import { SITE_RECOVERY_HOURS, siteById, siteVisits } from "../src/sites";
 import type { GameState } from "../src/model";
 import { finishWork, operate, run } from "./rooms-helpers";
 
-/** 탐사 갈 수 있는 폐허 하나(발견·무주지) */
-function ruin(s: GameState) {
-  const b = s.buildings.find((x) => x.id !== 0 && x.owner === null && x.status !== "unknown") ?? s.buildings[1];
-  b.status = "discovered";
-  b.owner = null;
-  return b;
-}
 const healthy = (s: GameState, n: number) =>
   s.people.filter((p) => p.alive && p.id !== s.leader && p.health >= 40 && p.injury < 50).slice(0, n).map((p) => p.id);
 
-describe("폐허 탐사", () => {
+describe("도시 밖 탐사", () => {
   it("탐사대는 보급을 내고 떠나며, 다녀오는 동안 일하지 않고, 돌아오면 부품·첫 설계도를 얻는다", () => {
     let s = newGame();
-    const b = ruin(s),
-      ids = healthy(s, 2);
+    const ids = healthy(s, 2);
     s.resources.food = 50;
     s.resources.water = 50;
-    s = run(s, { type: "expedition", building: b.id, people: ids });
+    s = run(s, { type: "expedition", site: "reservoir", people: ids });
     expect(s.resources.food).toBe(50 - EXPEDITION.food * 2);
     expect(s.expeditions).toHaveLength(1);
     const flow = economy(s);
     for (const id of ids) {
       expect(flow.assignments[id]).toBeNull();
-      expect(flow.jobs[id]).toMatch(/탐사 중/);
+      expect(flow.jobs[id]).toMatch(/탐사 중 · 댐 뒤 저수지/);
     }
-    // 같은 곳에 또 보내거나, 탐사 중인 주민을 공사에 넣을 수 없다
-    expect(dispatch(s, { type: "expedition", building: b.id, people: healthy(s, 4).slice(2) }).error).toMatch(/이미 탐사대/);
+    // 같은 곳에 또 보낼 수 없다
+    expect(dispatch(s, { type: "expedition", site: "reservoir", people: healthy(s, 4).slice(2) }).error).toMatch(/이미 탐사대/);
     const hours = s.expeditions[0].returns - s.hour;
+    expect(hours).toBe(siteById("reservoir")!.hours);
     s = advance(s, hours);
     expect(s.expeditions).toEqual([]);
     expect(s.parts).toBeGreaterThan(0);
-    // 첫 탐사는 설계도를 반드시 하나 찾는다
-    expect(s.blueprints).toHaveLength(1);
-    expect(s.scavenged[b.id]).toBe(1);
-    expect(s.logs.some((l) => l.text.includes("탐사대 귀환"))).toBe(true);
+    // 첫 탐사는 설계도를 반드시 하나 찾고, 저수지에서는 정수 설계도가 나온다
+    expect(s.blueprints).toEqual(["pump"]);
+    expect(siteVisits(s, "reservoir")).toBe(1);
+    expect(s.reports?.[0]).toMatchObject({ kind: "expedition", site: "reservoir" });
   });
 
-  it("같은 곳을 다시 뒤지면 덜 나오고, 위험한 곳은 다칠 수 있다", () => {
+  it("같은 곳을 다시 뒤지면 덜 나오지만 며칠 지나면 다시 차오르고, 위험한 곳은 다칠 수 있다", () => {
     const s = newGame();
-    const b = ruin(s);
     s.blueprints = ["farm"];
-    const first = expeditionPreview(s, b, 3);
-    s.scavenged[b.id] = 2;
-    const again = expeditionPreview(s, b, 3);
+    const site = siteById("landfill")!,
+      first = expeditionPreview(s, site, 3);
+    s.siteVisits = { landfill: { n: 2, at: s.hour } };
+    const again = expeditionPreview(s, site, 3);
     expect(again.parts).toBeLessThan(first.parts);
+    expect(again.materials).toBeLessThan(first.materials);
     expect(again.blueprint).toBeLessThan(first.blueprint);
+    s.hour += SITE_RECOVERY_HOURS * 2;
+    expect(siteVisits(s, "landfill")).toBe(0);
+    expect(expeditionPreview(s, site, 3).parts).toBe(first.parts);
     // 다침: 난수가 언제나 통과하면 모두 다친다
-    b.danger = 60;
     const ids = healthy(s, 2);
-    s.expeditions.push({ id: s.nextExpedition++, building: b.id, people: ids, departed: 0, returns: 0 });
+    s.expeditions.push({ id: s.nextExpedition++, site: "military", people: ids, departed: 0, returns: 0 });
     const before = ids.map((id) => s.people.find((p) => p.id === id)!.injury);
     returnExpeditions(s, () => 0);
     ids.forEach((id, i) => expect(s.people.find((p) => p.id === id)!.injury).toBe(before[i] + EXPEDITION.injury));
   });
 
-  it("다친 주민·지도자·공사 인원은 보낼 수 없고, 확보한 건물이나 미발견 구역도 안 된다", () => {
+  it("탐사지마다 잘 나오는 설계도가 있고, 다 모았으면 다른 설계도가 낮은 확률로 나온다", () => {
+    const s = newGame();
+    s.blueprints = ["farm"];
+    const dam = siteById("dam")!;
+    expect(expeditionPreview(s, dam, 1).blueprintPool).toEqual(["generator"]);
+    const favored = expeditionPreview(s, dam, 1).blueprint;
+    s.blueprints = ["farm", "generator"];
+    const p = expeditionPreview(s, dam, 1);
+    expect(p.blueprintPool).not.toContain("generator");
+    expect(p.blueprint).toBeLessThan(favored);
+  });
+
+  it("다친 주민·지도자는 보낼 수 없고, 없는 탐사지도 안 된다", () => {
     const s = operate(newGame(), 1, ["farm", "farm"]);
-    const b = ruin(s);
     const hurt = s.people.find((p) => p.id !== s.leader)!;
     hurt.health = 20;
-    expect(dispatch(s, { type: "expedition", building: b.id, people: [hurt.id] }).error).toMatch(/성치 않아/);
-    expect(dispatch(s, { type: "expedition", building: b.id, people: [s.leader] }).error).toMatch(/지도자/);
-    expect(dispatch(s, { type: "expedition", building: 1, people: healthy(s, 1) }).error).toMatch(/폐허만/);
-    expect(dispatch(s, { type: "expedition", building: b.id, people: [] }).error).toMatch(/1명 이상/);
+    expect(dispatch(s, { type: "expedition", site: "dam", people: [hurt.id] }).error).toMatch(/성치 않아/);
+    expect(dispatch(s, { type: "expedition", site: "dam", people: [s.leader] }).error).toMatch(/지도자/);
+    expect(dispatch(s, { type: "expedition", site: "moon", people: healthy(s, 1) }).error).toMatch(/탐사지/);
+    expect(dispatch(s, { type: "expedition", site: "dam", people: [] }).error).toMatch(/1명 이상/);
+  });
+
+  it("이전 저장의 도시 폐허 탐사대도 돌아오면 보상을 받는다", () => {
+    let s = newGame();
+    const b = s.buildings.find((x) => x.id !== 0 && x.owner === null)!;
+    b.status = "discovered";
+    const ids = healthy(s, 1);
+    s.expeditions.push({ id: s.nextExpedition++, building: b.id, people: ids, departed: s.hour, returns: s.hour + 1 });
+    s = deserialize(serialize(s));
+    s = advance(s, 1);
+    expect(s.expeditions).toEqual([]);
+    expect(s.parts).toBeGreaterThan(0);
   });
 });
 

@@ -1,14 +1,15 @@
-// 폐허 탐사: 도시 지도에서 발견한 폐허를 고르면 탐사대를 보낼 수 있다.
+// 탐사: 도시 밖 탐사지(외곽 구조물·먼 원정지)에 탐사대를 보낸다. 외곽 카드와 탐사 창에서 연다.
 // 누르면 큰 창에서 주민 1~3명을 고르고(예상 보상·위험을 보며) 출발시킨다. 다녀오는 동안 그 주민은 일하지 않는다.
 import PersonName from "../../PersonName";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import type { Building, Command, GameState } from "../../model";
+import type { Command, GameState } from "../../model";
 import { actionInfo, living } from "../../engine";
 import { workerEfficiency } from "../../economy";
 import { listJobs } from "../../jobs";
-import { ROLE_NAMES } from "../../data";
+import { FACILITIES, ROLE_NAMES } from "../../data";
+import { SITE_RECOVERY_HOURS, siteStock, type ExpeditionSite } from "../../sites";
 import { awayIds, EXPEDITION, expeditionPreview } from "../../progression";
 import "../building/facility-picker.css";
 
@@ -17,14 +18,14 @@ type Act = (c: Command) => void;
 export default function ExpeditionControl({
   game,
   act,
-  building: b,
+  site,
 }: {
   game: GameState;
   act: Act;
-  building: Building;
+  site: ExpeditionSite;
 }) {
   const [open, setOpen] = useState(false),
-    out = game.expeditions.find((e) => e.building === b.id);
+    out = game.expeditions.find((e) => e.site === site.id);
   if (out)
     return (
       <p className="expedition-status">
@@ -32,8 +33,7 @@ export default function ExpeditionControl({
         {out.people.map((id) => game.people.find((p) => p.id === id)?.name).join(", ")})
       </p>
     );
-  const visits = game.scavenged[b.id] ?? 0,
-    note = expeditionPreview(game, b, 1).note;
+  const p = expeditionPreview(game, site, 1);
   return (
     <div className="expedition-control">
       <button
@@ -41,14 +41,13 @@ export default function ExpeditionControl({
         disabled={game.ended || game.pendingSuccession}
         onClick={() => setOpen(true)}
       >
-        탐사대 보내기 · 부품·설계도{note ? "·증류 노트" : ""}
+        탐사대 보내기 · {site.specialty}
       </button>
       <small className="action-help">
-        {note >= 1 && <b className="expedition-note">증류 노트가 있을 만한 곳 · </b>}
-        {visits ? `${visits}번 뒤진 곳 · 덜 나옵니다` : "아직 뒤지지 않은 폐허"} · 부품 {game.parts} · 설계도{" "}
-        {game.blueprints.length}/6
+        {p.note >= 1 && <b className="expedition-note">증류 노트가 있을 만한 곳 · </b>}
+        {siteStock(p.visits)} · {site.hours}시간 · 부품 {game.parts} · 설계도 {game.blueprints.length}/6
       </small>
-      {open && <ExpeditionDialog game={game} act={act} building={b} onClose={() => setOpen(false)} />}
+      {open && <ExpeditionDialog game={game} act={act} site={site} onClose={() => setOpen(false)} />}
     </div>
   );
 }
@@ -56,13 +55,13 @@ export default function ExpeditionControl({
 export function ExpeditionDialog({
   game,
   act,
-  building: b,
+  site,
   onClose,
   initial,
 }: {
   game: GameState;
   act: Act;
-  building: Building;
+  site: ExpeditionSite;
   onClose: () => void;
   /** 처음 골라 둘 대원(귀환 보고서의 '다시 보내기') */
   initial?: string[];
@@ -102,16 +101,18 @@ export function ExpeditionDialog({
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
   }, []);
-  const command: Command = { type: "expedition", building: b.id, people: picked },
+  const command: Command = { type: "expedition", site: site.id, people: picked },
     info = actionInfo(game, command),
-    preview = expeditionPreview(game, b, Math.max(1, picked.length)),
+    preview = expeditionPreview(game, site, Math.max(1, picked.length)),
     pct = (n: number) => `${Math.round(n * 100)}%`;
   const body = (
     <div className="modal-overlay fp-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <section className="fp fp-narrow" role="dialog" aria-modal="true" aria-labelledby="expedition-title">
         <header className="fp-head">
           <div>
-            <span className="fp-kicker">{b.name} · 폐허 탐사</span>
+            <span className="fp-kicker">
+              {site.name} · {site.range === "near" ? "가까운 외곽" : "먼 원정지"} · {siteStock(preview.visits)}
+            </span>
             <h2 id="expedition-title">탐사대 보내기</h2>
           </div>
           <button className="fp-close" aria-label="닫기" onClick={onClose}>
@@ -128,10 +129,33 @@ export function ExpeditionDialog({
               <dt>희귀 부품</dt>
               <dd>약 {preview.parts}개</dd>
             </div>
+            {preview.materials > 0 && (
+              <div>
+                <dt>자재</dt>
+                <dd>약 {preview.materials}</dd>
+              </div>
+            )}
+            {preview.food > 0 && (
+              <div>
+                <dt>식량</dt>
+                <dd>약 {preview.food}</dd>
+              </div>
+            )}
             <div>
               <dt>설계도</dt>
-              <dd>{preview.blueprint >= 1 ? "반드시 하나" : preview.blueprint ? `${pct(preview.blueprint)} 확률` : "모두 찾음"}</dd>
+              <dd>
+                {preview.blueprint >= 1 ? "반드시 하나" : preview.blueprint ? `${pct(preview.blueprint)} 확률` : "모두 찾음"}
+                {preview.blueprint > 0 && (
+                  <small> · {preview.blueprintPool.map((f) => FACILITIES[f].name).join("·")}</small>
+                )}
+              </dd>
             </div>
+            {preview.relation > 0 && (
+              <div className="good">
+                <dt>세력 관계</dt>
+                <dd>가장 사이가 나쁜 세력 +{preview.relation}</dd>
+              </div>
+            )}
             {preview.note > 0 && (
               <div className="good">
                 <dt>증류 노트</dt>
@@ -145,7 +169,8 @@ export function ExpeditionDialog({
           </dl>
           <p className="fp-detail">
             인원이 많을수록 부품과 설계도가 늘어납니다(최대 {EXPEDITION.maxPeople}명). 다녀오는 동안 그 주민은 일하지
-            않습니다. {preview.visits ? `이미 ${preview.visits}번 뒤진 곳이라 덜 나옵니다.` : ""}
+            않습니다. {site.summary}.{" "}
+            {preview.visits ? `최근에 뒤진 곳이라 덜 나옵니다(${SITE_RECOVERY_HOURS / 24}일마다 다시 차오름).` : ""}
           </p>
           <div className="crew-picker">
             <div className="crew-picker-head">

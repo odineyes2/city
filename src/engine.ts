@@ -40,6 +40,7 @@ import {
   VISIT,
   CONSTRUCTION,
 } from "./config";
+import { siteById } from "./sites";
 import { homeComfort } from "./adjacency";
 import { blankReign, DEATH_NAMES, needHarm, tally } from "./reign";
 import { needChange, needDamage } from "./needs";
@@ -51,11 +52,9 @@ import {
   awayIds,
   hasNote,
   EXPEDITION,
-  expeditionHours,
   LEVELS,
   returnExpeditions,
   roomLevel,
-  scavengeable,
   upgradeBlocker,
   upgradeQuote,
 } from "./progression";
@@ -783,6 +782,47 @@ function execute(source: GameState, command: Command): Result {
     }
     return { state: s };
   }
+  if (command.type === "expedition") {
+    if (s.ended || s.pendingSuccession) return fail("지금은 탐사대를 보낼 수 없습니다.");
+    const site = siteById(command.site);
+    if (!site) return fail("갈 수 없는 탐사지입니다.");
+    if (s.expeditions.some((e) => e.site === site.id)) return fail("이미 탐사대가 가 있는 곳입니다.");
+    const ids = [...new Set(command.people ?? [])];
+    if (!ids.length) return fail("탐사대 인원을 1명 이상 고르세요.");
+    if (ids.length > EXPEDITION.maxPeople)
+      return fail(`탐사대는 최대 ${EXPEDITION.maxPeople}명입니다.`);
+    const away = awayIds(s),
+      busy = new Set(listJobs(s).flatMap((j) => j.job.crew ?? []));
+    for (const id of ids) {
+      const p = s.people.find((x) => x.id === id && x.alive);
+      if (!p) return fail("보낼 수 없는 주민이 있습니다.");
+      if (away.has(id)) return fail(`${p.name}은(는) 이미 탐사 중입니다.`);
+      if (busy.has(id)) return fail(`${p.name}은(는) 공사 중입니다. 공사 인원에서 빼고 보내세요.`);
+      if (id === s.leader && !s.expeditionLeader)
+        return fail("지도자는 탐사에 나가지 않도록 설정되어 있습니다(원정 지도자 설정).");
+      if (p.health < 40 || p.injury >= 50) return fail(`${p.name}은(는) 몸이 성치 않아 보낼 수 없습니다.`);
+    }
+    const food = EXPEDITION.food * ids.length,
+      water = EXPEDITION.water * ids.length;
+    if (s.resources.food < food || s.resources.water < water)
+      return fail(`탐사 보급 식량 ${food}·식수 ${water} 필요`);
+    s.resources.food -= food;
+    s.resources.water -= water;
+    s.expeditions.push({
+      id: s.nextExpedition++,
+      site: site.id,
+      people: ids,
+      departed: s.hour,
+      returns: s.hour + site.hours,
+    });
+    log(
+      s,
+      `${site.name}에 탐사대 출발(${ids.map((id) => s.people.find((p) => p.id === id)!.name).join(", ")}). 식량 -${food}, 식수 -${water}. ${site.hours}시간 뒤 귀환.`,
+      "work",
+      true,
+    );
+    return { state: s };
+  }
   if (command.type === "report") {
     const before = s.reports?.length ?? 0;
     s.reports = (s.reports ?? []).filter((r) => r.id !== command.report);
@@ -1207,45 +1247,6 @@ function execute(source: GameState, command: Command): Result {
         "work",
       );
     }
-    if (command.type === "expedition") {
-      if (!scavengeable(b)) return fail("발견했지만 아직 아무도 차지하지 않은 폐허만 탐사할 수 있습니다.");
-      if (s.expeditions.some((e) => e.building === b.id)) return fail("이미 탐사대가 가 있는 곳입니다.");
-      const ids = [...new Set(command.people ?? [])];
-      if (!ids.length) return fail("탐사대 인원을 1명 이상 고르세요.");
-      if (ids.length > EXPEDITION.maxPeople)
-        return fail(`탐사대는 최대 ${EXPEDITION.maxPeople}명입니다.`);
-      const away = awayIds(s),
-        busy = new Set(listJobs(s).flatMap((j) => j.job.crew ?? []));
-      for (const id of ids) {
-        const p = s.people.find((x) => x.id === id && x.alive);
-        if (!p) return fail("보낼 수 없는 주민이 있습니다.");
-        if (away.has(id)) return fail(`${p.name}은(는) 이미 탐사 중입니다.`);
-        if (busy.has(id)) return fail(`${p.name}은(는) 공사 중입니다. 공사 인원에서 빼고 보내세요.`);
-        if (id === s.leader && !s.expeditionLeader)
-          return fail("지도자는 탐사에 나가지 않도록 설정되어 있습니다(원정 지도자 설정).");
-        if (p.health < 40 || p.injury >= 50) return fail(`${p.name}은(는) 몸이 성치 않아 보낼 수 없습니다.`);
-      }
-      const food = EXPEDITION.food * ids.length,
-        water = EXPEDITION.water * ids.length;
-      if (s.resources.food < food || s.resources.water < water)
-        return fail(`탐사 보급 식량 ${food}·식수 ${water} 필요`);
-      s.resources.food -= food;
-      s.resources.water -= water;
-      const hours = expeditionHours(b);
-      s.expeditions.push({
-        id: s.nextExpedition++,
-        building: b.id,
-        people: ids,
-        departed: s.hour,
-        returns: s.hour + hours,
-      });
-      log(
-        s,
-        `${b.name}에 탐사대 출발(${ids.map((id) => s.people.find((p) => p.id === id)!.name).join(", ")}). 식량 -${food}, 식수 -${water}. ${hours}시간 뒤 귀환.`,
-        "work",
-        true,
-      );
-    }
     if (command.type === "expand") {
       const main = complexMain(s, b);
       if (main.owner !== "player")
@@ -1447,9 +1448,9 @@ export function facilityPrerequisite(
   room: number,
   facility: Facility,
 ): string | null {
-  // 화학 창고·술집은 증류 노트(도서관·연구소·의원 탐사)가 있어야 짓고, 술집은 완공된 화학 창고도 있어야 한다
+  // 화학 창고·술집은 증류 노트(대학 도서관·종합병원 탐사)가 있어야 짓고, 술집은 완공된 화학 창고도 있어야 한다
   if (facility === "chemlab" || facility === "tavern") {
-    if (!hasNote(s)) return "증류 노트가 필요합니다. 도서관·연구소·의원 폐허를 탐사하면 찾을 수 있습니다.";
+    if (!hasNote(s)) return "증류 노트가 필요합니다. 대학 도서관·종합병원을 탐사하면 찾을 수 있습니다(상단 탐사).";
     if (facility === "chemlab") return null;
     const hasLab = s.buildings.some(
       (b) =>

@@ -379,6 +379,7 @@ export function newGame(
     expeditions: [],
     nextExpedition: 1,
     scavenged: Array(20).fill(0),
+    siteVisits: {},
     requests: [],
     nextRequest: 1,
     items: [],

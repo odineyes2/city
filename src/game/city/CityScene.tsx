@@ -6,7 +6,7 @@ import CitySky from "./CitySky";
 import CityWeather from "./CityWeather";
 import CityAtmosphere, { cloudCover } from "./CityAtmosphere";
 import CityGridOverlay from "./CityGridOverlay";
-import CityMarkers from "./CityMarkers";
+import CityMarkers, { SiteExpeditions } from "./CityMarkers";
 import CityVisitors from "./CityVisitors";
 import type { Visitor } from "../../model";
 import CityEventEffects, { type PlayingEvent } from "./CityEventEffects";
@@ -136,6 +136,7 @@ export default function CityScene({
       ))}
       <CityEventEffects events={events} buildings={presentation.city} />
       <CityMarkers buildings={presentation.city} grid={grid} selected={selected} />
+      <SiteExpeditions items={presentation.siteExpeditions} />
       {visitors.length > 0 && (
         <CityVisitors
           visitors={visitors}

@@ -213,6 +213,8 @@ export interface GamePresentation {
   /** 게임 배속(일시정지 0, 1·2·4) */
   timeScale: number;
   city: CityBuildingPresentation[];
+  /** 외곽 탐사지로 나간 탐사대: 탐사지 id와 귀환까지 남은 게임 시간(지도 표지) */
+  siteExpeditions: { site: string; hours: number }[];
   towers: TowerPresentation[];
   /** 시계 시각(0–24, 소수). 하늘·조명이 이 값을 따라간다. */
   dayTime: number;
@@ -751,6 +753,9 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       };
     });
   return {
+    siteExpeditions: s.expeditions
+      .filter((e) => e.site)
+      .map((e) => ({ site: e.site!, hours: Math.max(0, e.returns - s.hour) })),
     paused,
     timeScale: paused ? 0 : s.clock.speed,
     city,

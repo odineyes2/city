@@ -199,8 +199,8 @@ export interface OutingReport {
   hour: number;
   /** 탐사한 건물 이름 또는 의뢰한 세력 이름 */
   place: string;
-  /** 탐사한 건물 id(다시 보내기용) */
-  building?: number;
+  /** 탐사지 id(다시 보내기용) */
+  site?: string;
   people: string[];
   /** 얻은 것(한 줄씩) */
   found: string[];
@@ -209,10 +209,13 @@ export interface OutingReport {
   /** 덧붙이는 안내(다시 뒤지면 줄어든다 등) */
   note?: string;
 }
-/** 폐허 탐사대: 게임 시간 returns에 돌아온다 */
+/** 탐사대: 게임 시간 returns에 돌아온다 */
 export interface Expedition {
   id: number;
-  building: number;
+  /** 탐사지(sites.ts) */
+  site?: string;
+  /** 이전 저장: 도시 안 폐허 */
+  building?: number;
   people: string[];
   departed: number;
   returns: number;
@@ -334,6 +337,8 @@ export interface GameState {
   nextExpedition: number;
   /** 건물별 탐사 횟수(같은 곳을 다시 뒤지면 덜 나온다) */
   scavenged: number[];
+  /** 탐사지마다 뒤진 횟수와 마지막으로 뒤진 시각(회복 계산) */
+  siteVisits?: Record<string, { n: number; at: number }>;
   /** 탐사로 얻은 특별한 물건(증류 노트 등) */
   items: string[];
   /** 합성 알코올(화학 창고가 만들고 술집이 게시판을 갈 때 쓴다) */
@@ -398,8 +403,8 @@ export type Command = (
   | { type: "incident"; incident: number; choice: IncidentChoice }
   // 칸 시설 업그레이드(설계도·부품 필요, 칸 공사)
   | { type: "upgrade"; building: number; room: number; crew?: string[] }
-  // 폐허 탐사대 보내기
-  | { type: "expedition"; building: number; people: string[] }
+  // 도시 밖 탐사지로 탐사대 보내기
+  | { type: "expedition"; site: string; people: string[] }
   // 귀환 보고서 확인(닫기)
   | { type: "report"; report: number }
   // 세력 의뢰에 답하기(받기·거절/포기·납품)

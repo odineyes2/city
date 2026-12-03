@@ -1,11 +1,12 @@
-// 밖에 나간 주민(폐허 탐사대·술집 파견 의뢰): 현황 창과 귀환 보고서.
+// 탐사 창(나가 있는 탐사대·술집 파견, 탐사지 목록): 현황 창과 귀환 보고서.
 // 현황은 상단 현황판의 나침반 칩으로 열고, 보고서는 돌아오면 확인할 때까지 한 장씩 뜬다.
 import { useState } from "react";
 import MessageDialog from "../../MessageDialog";
 import ResidentPortrait from "../building/ResidentPortrait";
 import { ExpeditionDialog } from "../city/ExpeditionControl";
 import { formatClock } from "../../daytime";
-import { expeditionPreview, scavengeable } from "../../progression";
+import { expeditionPreview } from "../../progression";
+import { SITES, expeditionPlace, siteById, siteStock, type ExpeditionSite } from "../../sites";
 import { requestText } from "../../requests";
 import type { Command, GameState, OutingReport } from "../../model";
 
@@ -45,41 +46,48 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 const left = (h: number) => (h <= 0 ? "곧 귀환" : `귀환까지 약 ${h}시간`);
 
 /** 탐사 현황 창 */
-export function OutingsDialog({ game, onClose }: { game: GameState; onClose: () => void }) {
+export function OutingsDialog({ game, act, onClose }: { game: GameState; act: Act; onClose: () => void }) {
+  const [sending, setSending] = useState<ExpeditionSite | null>(null);
+  if (sending)
+    return <ExpeditionDialog game={game} act={act} site={sending} onClose={() => setSending(null)} />;
   const dispatches = (game.requests ?? []).filter((r) => r.kind === "dispatch" && r.accepted && r.people?.length);
   return (
     <MessageDialog
       icon="flag"
       wide
-      title="밖에 나간 주민"
-      message={`탐사 ${game.expeditions.length}팀 · 파견 ${dispatches.length}팀`}
+      title="탐사"
+      message={`나가 있는 팀: 탐사 ${game.expeditions.length} · 파견 ${dispatches.length}`}
       onDismiss={onClose}
       confirm={{ label: "닫기", onClick: onClose }}
     >
       {game.expeditions.length > 0 && (
         <section className="ac-dialog-section">
-          <h3>폐허 탐사</h3>
+          <h3>나가 있는 탐사대</h3>
           <ul className="outing-list">
             {game.expeditions.map((e) => {
-              const b = game.buildings[e.building],
+              const site = siteById(e.site),
                 total = Math.max(1, e.returns - e.departed),
                 done = Math.min(1, Math.max(0, (game.hour - e.departed) / total)),
-                p = expeditionPreview(game, b, e.people.length);
+                p = site ? expeditionPreview(game, site, e.people.length) : null;
               return (
                 <li key={e.id}>
                   <div className="outing-head">
-                    <b>{b.name}</b>
+                    <b>{expeditionPlace(game, e)}</b>
                     <span>
                       {left(e.returns - game.hour)} · {formatClock(e.returns)}
                     </span>
                   </div>
                   <progress max={1} value={done} />
                   <Faces game={game} ids={e.people} />
-                  <small className="ac-sum-note">
-                    예상: 부품 약 {p.parts}개
-                    {p.blueprint > 0 ? ` · 설계도 ${pct(p.blueprint)}` : ""}
-                    {p.note > 0 ? ` · 증류 노트 ${pct(p.note)}` : ""} · 부상 위험 {pct(p.injury)}
-                  </small>
+                  {p && (
+                    <small className="ac-sum-note">
+                      예상: 부품 약 {p.parts}개
+                      {p.materials ? ` · 자재 약 ${p.materials}` : ""}
+                      {p.food ? ` · 식량 약 ${p.food}` : ""}
+                      {p.blueprint > 0 ? ` · 설계도 ${pct(p.blueprint)}` : ""}
+                      {p.note > 0 ? ` · 증류 노트 ${pct(p.note)}` : ""} · 부상 위험 {pct(p.injury)}
+                    </small>
+                  )}
                 </li>
               );
             })}
@@ -113,9 +121,36 @@ export function OutingsDialog({ game, onClose }: { game: GameState; onClose: () 
           </ul>
         </section>
       )}
-      {!game.expeditions.length && !dispatches.length && (
-        <p className="ac-dialog-note">지금 밖에 나간 주민이 없습니다.</p>
-      )}
+      {(["near", "far"] as const).map((range) => (
+        <section key={range} className="ac-dialog-section">
+          <h3>{range === "near" ? "가까운 외곽" : "먼 원정지"}</h3>
+          <ul className="ac-dialog-dead outing-sites">
+            {SITES.filter((x) => x.range === range).map((site) => {
+              const p = expeditionPreview(game, site, 1),
+                out = game.expeditions.some((e) => e.site === site.id);
+              return (
+                <li key={site.id}>
+                  <span>
+                    {site.name}
+                    <small className="ac-sum-note">
+                      {site.specialty} · {site.hours}시간 · 위험 {pct(p.injury)} · {siteStock(p.visits)}
+                    </small>
+                  </span>
+                  <span>
+                    <button
+                      className="secondary-button outing-send"
+                      disabled={out || game.ended || !!game.pendingSuccession}
+                      onClick={() => setSending(site)}
+                    >
+                      {out ? "탐사 중" : "보내기"}
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </MessageDialog>
   );
 }
@@ -123,11 +158,10 @@ export function OutingsDialog({ game, onClose }: { game: GameState; onClose: () 
 /** 귀환 보고서: 확인할 때까지 한 장씩. 탐사는 같은 곳·같은 대원으로 다시 보낼 수 있다. */
 export function ReportDialog({ game, act, report: r }: { game: GameState; act: Act; report: OutingReport }) {
   const [again, setAgain] = useState(false),
-    b = r.building !== undefined ? game.buildings[r.building] : undefined,
-    canAgain =
-      r.kind === "expedition" && !!b && scavengeable(b) && !game.expeditions.some((e) => e.building === b.id),
+    site = siteById(r.site),
+    canAgain = r.kind === "expedition" && !!site && !game.expeditions.some((e) => e.site === site.id),
     close = () => act({ type: "report", report: r.id });
-  if (again && b)
+  if (again && site)
     return (
       <ExpeditionDialog
         game={game}
@@ -135,7 +169,7 @@ export function ReportDialog({ game, act, report: r }: { game: GameState; act: A
           act(c);
           close();
         }}
-        building={b}
+        site={site}
         initial={r.people}
         onClose={() => setAgain(false)}
       />

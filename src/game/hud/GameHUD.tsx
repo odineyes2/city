@@ -93,7 +93,7 @@ export default function GameHUD({
       {report ? (
         <ReportDialog key={report.id} game={game} act={act} report={report} />
       ) : (
-        outings && <OutingsDialog game={game} onClose={() => setOutings(false)} />
+        outings && <OutingsDialog game={game} act={act} onClose={() => setOutings(false)} />
       )}
       {askLoad && onLoad && (
         <MessageDialog
@@ -232,15 +232,15 @@ export default function GameHUD({
             <b>{Math.floor(game.alcohol ?? 0)}</b>
           </span>
         )}
-        {/* 밖에 나간 주민(탐사·파견)이 있을 때만: 누르면 현황 창 */}
-        {out > 0 && (
+        {/* 탐사: 나가 있는 팀 수. 누르면 현황과 탐사지 목록 */}
+        {(
           <span
             className="world-parts world-outings"
             role="button"
             tabIndex={0}
             data-summary
             aria-haspopup="dialog"
-            title="밖에 나간 주민 · 눌러서 탐사·파견 현황 보기"
+            title="탐사 · 나가 있는 팀 현황과 탐사지 목록(눌러서 보내기)"
             onClick={() => setOutings(true)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
