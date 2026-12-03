@@ -1,16 +1,16 @@
 // 현황판 자원 아이콘을 누르면 뜨는 창.
 // 식량·식수·전력·자재: 수지 요약(어디서 얼마나 나오고 누가 얼마나 쓰는지). 자재는 '앞으로 쓸 곳'을 덧붙인다.
-// 부품: 시간당 흐름이 없어 '얻는 곳(탐사·의뢰) / 쓸 곳(업그레이드)'. 합성 알코올: 화학 창고 생산 / 게시판에 쓰는 양.
+// 부품(희귀 자원): 가진 것(부품·설계도·증류 노트)과 아직 없는 것. 합성 알코올: 화학 창고 생산 / 게시판에 쓰는 양.
 import MessageDialog from "../../MessageDialog";
 import { ECONOMY, ROOMS } from "../../config";
 import { FACILITIES, RESOURCE_NAMES, facilityName } from "../../data";
 import { economy, type EconomyFlow } from "../../economy";
 import { living, storage } from "../../engine";
 import { atMaxLevel, expandQuote, nextExpandLevel } from "../../buildings";
-import { expeditionPreview, scavengeable, upgradeBlocker, upgradeQuote } from "../../progression";
+import { BLUEPRINT_FACILITIES, hasNote, upgradeBlocker, upgradeQuote } from "../../progression";
 import { ALCOHOL, alcoholPostings } from "../../requests";
 import { foodFactor } from "../../origins";
-import type { GameState } from "../../model";
+import type { Facility, GameState } from "../../model";
 
 export type SummaryResource = "food" | "water" | "power" | "materials";
 /** 현황판에서 누를 수 있는 모든 항목 */
@@ -283,62 +283,48 @@ function List({ title, total, rows, empty }: { title: string; total?: string; ro
   );
 }
 
-/** 부품: 얻는 곳(탐사·의뢰) / 쓸 곳(업그레이드) */
-export function partsSummary(s: GameState) {
-  const sources: { label: string; note?: string; value: string }[] = [];
-  for (const b of s.buildings)
-    if (scavengeable(b)) {
-      const p = expeditionPreview(s, b, 1),
-        busy = s.expeditions.some((e) => e.building === b.id);
-      sources.push({
-        label: `${b.name} 탐사`,
-        note: `${busy ? "탐사대가 가 있음 · " : ""}1명 ${p.hours}시간 · 인원이 많을수록 더`,
-        value: `약 ${p.parts}개`,
-      });
-    }
-  for (const r of [...(s.requests ?? []), ...(s.board ?? [])])
-    if (r.reward.kind === "parts")
-      sources.push({
-        label: `픽서 의뢰 · ${s.factions.find((f) => f.id === r.faction)?.name ?? "의뢰"}`,
-        note: r.accepted ? "받은 의뢰" : "게시판에 걸림",
-        value: `${r.reward.amount}개`,
-      });
+/**
+ * 희귀 자원 보관함: 지금 가진 희귀한 것(부품·설계도·증류 노트)과 아직 없는 것.
+ * 설계도는 그 시설의 업그레이드(2·3단계)를, 증류 노트는 화학 창고·술집을 연다.
+ */
+export function rareInventory(s: GameState) {
   const ups = upgradeTargets(s),
-    need = ups.reduce((n, u) => n + u.parts, 0);
-  return {
-    stock: s.parts,
-    sources,
-    uses: ups.map((u) => ({ label: u.label, note: `자재 ${u.materials}`, value: `${u.parts}개` })),
-    need,
-    short: Math.max(0, need - s.parts),
-  };
+    need = ups.reduce((n, u) => n + u.parts, 0),
+    chain = (f: Facility) => [1, 2, 3].map((l) => facilityName(f, l)).join(" → ");
+  const owned: { label: string; note?: string; value: string }[] = [
+    {
+      label: "희귀 부품",
+      note: need
+        ? `시설 업그레이드에 씀 · 지금 올릴 수 있는 칸 ${ups.length}개에 ${need}개 필요${s.parts < need ? ` (${need - s.parts}개 모자람)` : ""}`
+        : "시설 업그레이드에 씀 · 탐사·의뢰로 얻음",
+      value: `${s.parts}개`,
+    },
+  ];
+  const missing: { label: string; note?: string; value: string }[] = [];
+  for (const f of BLUEPRINT_FACILITIES) {
+    const row = { label: `${FACILITIES[f].name} 설계도`, note: `업그레이드: ${chain(f)}` };
+    if (s.blueprints.includes(f)) owned.push({ ...row, value: "보유" });
+    else missing.push({ ...row, note: "폐허 탐사·픽서 의뢰에서 얻음", value: "없음" });
+  }
+  const note = { label: "증류 노트", note: `화학 창고·술집을 짓고 올릴 수 있음` };
+  if (hasNote(s)) owned.push({ ...note, value: "보유" });
+  else missing.push({ ...note, note: "도서관·연구소·의원 폐허를 처음 탐사하면 얻음", value: "없음" });
+  return { owned, missing, parts: s.parts };
 }
 
 export function PartsDialog({ game, onClose }: { game: GameState; onClose: () => void }) {
-  const p = partsSummary(game);
+  const r = rareInventory(game);
   return (
     <MessageDialog
       icon="info"
       wide
-      title="부품"
-      message={`보유 ${p.stock}개 · 시간마다 생기지 않고 탐사·의뢰로만 얻습니다`}
-      detail={
-        p.uses.length
-          ? p.short
-            ? `업그레이드할 수 있는 칸을 모두 올리려면 부품 ${p.need}개, ${p.short}개가 모자랍니다.`
-            : `업그레이드할 수 있는 칸을 모두 올릴 만큼 있습니다(필요 ${p.need}개).`
-          : undefined
-      }
+      title="희귀 자원"
+      message={`부품 ${r.parts}개 · 설계도 ${game.blueprints.length}/${BLUEPRINT_FACILITIES.length} · 증류 노트 ${hasNote(game) ? "있음" : "없음"}`}
       onDismiss={onClose}
       confirm={{ label: "닫기", onClick: onClose }}
     >
-      <List title="얻는 곳" rows={p.sources} empty="지금 부품을 얻을 곳이 없습니다. 도시를 탐색해 폐허를 찾거나 술집 게시판을 확인하세요." />
-      <List
-        title="쓸 곳"
-        total={p.uses.length ? `합계 ${p.need}개` : undefined}
-        rows={p.uses}
-        empty="업그레이드할 수 있는 칸이 없습니다. 설계도가 있는 시설만 올릴 수 있습니다."
-      />
+      <List title="가진 것" rows={r.owned} empty="" />
+      <List title="아직 없는 것" rows={r.missing} empty="모두 모았습니다." />
     </MessageDialog>
   );
 }

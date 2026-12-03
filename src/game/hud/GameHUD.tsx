@@ -204,7 +204,7 @@ export default function GameHUD({
         <span
           className="world-parts"
           {...opens("parts")}
-          title={`희귀 부품 · 폐허 탐사로 얻고 시설 업그레이드에 씁니다. 설계도 ${game.blueprints.length}/6${game.expeditions.length ? ` · 탐사 중 ${game.expeditions.length}팀` : ""}`}
+          title={`희귀 자원 · 눌러서 가진 부품·설계도·증류 노트 보기 · 설계도 ${game.blueprints.length}/6${game.expeditions.length ? ` · 탐사 중 ${game.expeditions.length}팀` : ""}`}
         >
           <Cog size={15} className="hud-icon" aria-hidden />
           <small>부품</small>
