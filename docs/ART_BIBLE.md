@@ -128,17 +128,18 @@ Ashen City의 모든 시각 작업(3D 도시, 2D 실내, 주민, UI, 조명, 생
 
 왕국은 플레이어가 고를 수 있는 길 중 하나일 뿐 필수가 아니다(`PROJECT_SPEC.md`). 현재 구현된 작위는 남작까지다.
 
-## 6. 현재 구현과의 차이 (2026-12-04 기준)
+## 6. 현재 구현과의 차이
 
-| 영역 | 지금 | 바이블 | 위치 |
-|---|---|---|---|
-| 낮 하늘·안개 | 올리브 회색 안개(`#97a191`, `#8a9286`), 누런 하늘(`#e2e7d0`) | 맑은 하늘색, 푸른 대기 | `src/game/city/CitySky.tsx` 시간대 표 |
-| 땅 | 회녹색(`#47523f`, `#404b3e`) | 따뜻한 크림·돌색, 그림자는 남색 | `CitySky.tsx` ground, `CityTerrain.tsx` |
-| 건물 외벽 | 카키·회녹 계열(`#666d59`, `#575f52`, `#90917b`) | Warm Stone / Faded Pastel + 강조 하나 | `CityBuilding.tsx`, `DistrictBuildingArt.tsx` |
-| 노을·밤 | 이미 주황→보라 전환이 있음, 방향은 맞음 | 밤 간판 강조색, 보라 안개 강화 | `CitySky.tsx` |
-| 창문 불빛 | 전력 공급량을 따라 켜짐, 이미 구현 | 유지 + 첫 점등 연출 | `CityGoldenWindows.tsx`, `CityBuilding.tsx` |
-| UI | 녹흑 패널(`#19211d`), 청록·금색 | 남색 패널, 노랑·호박 강조 | `src/style.css` 변수 |
-| 실내 배경 | 이전 "산업적·어두운" 방향으로 생성한 WebP 10장 | 따뜻한 호박색 + 시설별 성격색 | `src/game/building/art/` |
+**2026-12-04 1차 색 전환 완료**: 낮 하늘·안개를 푸른 대기로, 땅을 따뜻한 돌색으로, 밤·노을 안개를 보라 쪽으로(`CitySky.tsx`). 외곽 폐허를 바랜 파스텔로(`CityOutskirts.tsx`, `CityTerrain.tsx`). 건물 몸체·장식 색 묶음을 Warm Stone·파스텔 + 테라코타·청록·노랑 강조로 바꾸고, 운영 중이 아닌 건물은 바랜 색으로 표시(`CityBuilding.tsx`, `DistrictBuildingArt.tsx`의 `fade`). 첫 쉘터·랜드마크 등 나머지 3D의 올리브 회색은 밝은 면은 따뜻하게, 어두운 면은 남색으로 일괄 이동. UI의 녹흑·녹회색을 남색 계열로, 강조색을 `#f0c862`로.
+
+| 영역 | 남은 차이 | 위치 |
+|---|---|---|
+| 밤 간판 | 복구된 건물의 시안·마젠타 간판이 아직 없음 | `CityBuilding.tsx`, `CityGlow.tsx` |
+| 첫 점등 연출 | 창문은 전력에 따라 켜지지만 "처음 켜지는 순간" 연출은 없음 | `CityGoldenWindows.tsx` |
+| 실내 배경 | 이전 "산업적·어두운" 방향으로 생성한 WebP 10장 그대로 | `src/game/building/art/` |
+| 실내 도형·주민 색 | Pixi 2D 쪽 색은 이번에 손대지 않음 | `src/game/building/*Renderer.ts` |
+| 색 한곳 모으기 | 색이 아직 파일마다 흩어져 있음(값만 바꿈) | 3.2 규칙 |
+| 기법 | 툰 셰이딩·외곽선 미시험 | 5.1 |
 
 ## 7. 이미지 생성 [실험]
 

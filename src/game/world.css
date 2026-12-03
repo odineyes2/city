@@ -2,7 +2,7 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background: #171e1b;
+  background: #141621;
   color: #e5e5d8;
   position: relative;
   font-family: "Noto Sans KR", sans-serif;
@@ -35,14 +35,14 @@
   display: block;
   font-size: 10px;
   letter-spacing: 2px;
-  color: #aeb7a7;
+  color: #a3a6bb;
   margin-top: 2px;
 }
 .world-stock {
   display: flex;
   gap: 22px;
-  background: #14221abf;
-  border: 1px solid #5e695150;
+  background: #111325bf;
+  border: 1px solid #4c516e50;
   border-radius: 5px;
   padding: 9px 17px;
   backdrop-filter: blur(10px);
@@ -53,7 +53,7 @@
   gap: 9px;
 }
 .world-stock small {
-  color: #adb79e;
+  color: #9a9ebb;
   font-size: 12px;
 }
 .world-stock b {
@@ -66,8 +66,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #17271dcc;
-  border: 1px solid #58674b80;
+  background: #13162bcc;
+  border: 1px solid #474b6b80;
   border-radius: 5px;
   padding: 7px 10px;
   backdrop-filter: blur(10px);
@@ -80,7 +80,7 @@
   letter-spacing: 0.5px;
 }
 .world-clock .world-phase {
-  color: #adb79e;
+  color: #9a9ebb;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -98,9 +98,9 @@
   font-size: 12px;
 }
 .world-speeds [aria-pressed="true"] {
-  background: #6c7d4c;
+  background: #4e547b;
   color: #f0ead0;
-  border-color: #9da86b;
+  border-color: #7077a3;
 }
 .world-navigation {
   position: absolute;
@@ -110,8 +110,8 @@
   display: flex;
   padding: 4px;
   gap: 3px;
-  background: #17241bdb;
-  border: 1px solid #53604780;
+  background: #131628db;
+  border: 1px solid #43476480;
   border-radius: 5px;
   backdrop-filter: blur(10px);
 }
@@ -125,12 +125,12 @@
   display: flex;
   align-items: center;
   border-radius: 3px;
-  color: #acb59f;
+  color: #9b9fb9;
   font-size: 13px;
   background: none;
 }
 .world-navigation button[aria-current="page"] {
-  background: #455139;
+  background: #363a54;
   color: #e7e7cc;
 }
 .world-loading {
@@ -160,8 +160,8 @@
   transform: translateX(-50%);
   z-index: 35;
   padding: 12px 18px;
-  border: 1px solid #84956a;
-  background: #243d28ee;
+  border: 1px solid #646b9b;
+  background: #1e2343ee;
   max-width: 80%;
   font-size: 13px;
   line-height: 1.8;
@@ -174,9 +174,9 @@
   max-width: 380px;
   z-index: 25;
   font-size: 12px;
-  background: #243021df;
+  background: #1c1f35df;
   padding: 10px 14px;
-  border: 1px solid #63694a;
+  border: 1px solid #464b6d;
   border-radius: 4px;
 }
 .world-offline summary {
@@ -185,7 +185,7 @@
 }
 .world-offline p {
   padding-top: 9px;
-  color: #c0c8b1;
+  color: #aeb2cb;
   line-height: 1.8;
 }
 @media (max-width: 900px) {
@@ -275,9 +275,9 @@
   bottom: 26px;
   right: 24px;
   font: 11px monospace;
-  color: #b9c7ac;
-  background: #18291fe3;
-  border: 1px solid #67775677;
+  color: #aaaec9;
+  background: #14172de3;
+  border: 1px solid #51577c77;
   border-radius: 4px;
   padding: 9px 12px;
   z-index: 20;
@@ -290,7 +290,7 @@
   font:
     10px "Noto Sans KR",
     sans-serif;
-  color: #9eae91;
+  color: #8c91b3;
 }
 .renderer-stats p {
   font-size: 11px;
@@ -338,7 +338,7 @@
   top: 145px;
   max-width: 350px;
   padding: 9px 12px;
-  background: #242d20ee;
+  background: #1b1e32ee;
   border: 1px solid #8e8c61;
   border-radius: 4px;
   font-size: 11px;
@@ -371,7 +371,7 @@
 .world-requests {
   width: 100%;
   padding: 9px 12px;
-  background: #242d20ee;
+  background: #1b1e32ee;
   border: 1px solid #8e8c61;
   border-radius: 4px;
   font-size: 12px;
@@ -386,20 +386,20 @@
 .request-card {
   margin-top: 8px;
   padding: 8px 10px;
-  border: 1px solid #5a6b4f88;
+  border: 1px solid #4a4f7088;
   border-left: 3px solid #b5bd83;
   border-radius: 6px;
-  background: #1b2a21cc;
+  background: #171a2ecc;
 }
 .request-card.accepted {
-  background: #23331fcc;
+  background: #1a1e38cc;
 }
 .request-head {
   display: flex;
   justify-content: space-between;
   gap: 8px;
   font-size: 11px;
-  color: #a9b49c;
+  color: #989cb8;
 }
 .request-head b {
   color: #e3e6cf;
@@ -413,7 +413,7 @@
   color: #d8d6c0;
 }
 .request-card p small {
-  color: #a9b49c;
+  color: #989cb8;
 }
 .request-card .request-reward {
   color: #c9e2a0;
@@ -429,19 +429,19 @@
 }
 .request-none {
   font-size: 12px;
-  color: #8f9a84;
+  color: #7e83a0;
 }
 .management-mode {
   background:
-    radial-gradient(ellipse at 40% 0, #34443844, transparent 65%),
-    repeating-linear-gradient(0deg, #23302810 0 1px, transparent 1px 5px),
-    #111c18;
+    radial-gradient(ellipse at 40% 0, #2d314b44, transparent 65%),
+    repeating-linear-gradient(0deg, #1e213510 0 1px, transparent 1px 5px),
+    #0e101f;
 }
 .management-mode .world-hud {
   padding: 9px 14px;
   top: 12px;
-  background: #17271ff5;
-  border: 1px solid #50604a77;
+  background: #13162bf5;
+  border: 1px solid #464a6477;
   border-radius: 4px;
 }
 .management-mode .world-brand {
@@ -451,7 +451,7 @@
   display: none;
 }
 .management-mode .world-navigation {
-  background: #213127fa;
+  background: #1c2036fa;
   box-shadow: 0 5px 15px #0003;
 }
 @media (max-width: 900px) {
@@ -517,7 +517,7 @@
   }
 }
 .management-scroll:focus-visible {
-  outline: 1px solid #9aac81;
+  outline: 1px solid #8086ad;
   outline-offset: -2px;
 }
 
@@ -546,7 +546,7 @@
   gap: 14px;
   width: min(460px, calc(100% - 30px));
   padding: 14px 16px;
-  background: linear-gradient(130deg, #24392ef5, #17281ff2);
+  background: linear-gradient(130deg, #1e233ff5, #13162cf2);
   border: 1px solid #c9b06799;
   border-radius: 7px;
   box-shadow: 0 14px 40px #000a;
@@ -585,14 +585,14 @@
 }
 .visitor-card h3 small {
   font-size: 11px;
-  color: #aab597;
+  color: #9398b9;
   font-weight: 400;
 }
 .visitor-card p {
   margin: 0 0 8px;
   font-size: 12px;
   line-height: 1.6;
-  color: #cfd6bf;
+  color: #bfc2d6;
 }
 .visitor-actions {
   display: grid;
@@ -607,7 +607,7 @@
   display: block;
   margin-top: 6px;
   font-size: 10px;
-  color: #93a086;
+  color: #8186a5;
 }
 @media (max-width: 760px) {
   .visitor-card {
@@ -617,13 +617,13 @@
 
 /* 현황판: 인원·사기 */
 .world-stock .world-people {
-  border-left: 1px solid #5e695170;
+  border-left: 1px solid #4c516e70;
   padding-left: 18px;
 }
 .world-stock .world-people em {
   font-style: normal;
   font-size: 15px;
-  color: #aab597;
+  color: #9398b9;
   margin-left: 1px;
 }
 .world-stock .world-people[data-full="true"] b,
@@ -640,7 +640,7 @@
   right: 8px;
   background: none;
   border: 0;
-  color: #d8dcc5;
+  color: #c6c9db;
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
@@ -663,7 +663,7 @@
   gap: 9px;
   background: none;
   border: 0;
-  border-left: 1px solid #5e695170;
+  border-left: 1px solid #4c516e70;
   padding: 0 0 0 18px;
   color: inherit;
   font: inherit;
@@ -686,8 +686,8 @@
   max-height: min(62vh, 560px);
   display: flex;
   flex-direction: column;
-  background: #17271df5;
-  border: 1px solid #76826899;
+  background: #13162bf5;
+  border: 1px solid #62678899;
   border-radius: 6px;
   box-shadow: 0 14px 40px #000a;
   z-index: 30;
@@ -697,14 +697,14 @@
   justify-content: space-between;
   align-items: center;
   padding: 10px 14px;
-  border-bottom: 1px solid #5e695170;
+  border-bottom: 1px solid #4c516e70;
   color: #e3e6cf;
   font-size: 13px;
 }
 .roster-head button {
   background: none;
   border: 0;
-  color: #d8dcc5;
+  color: #c6c9db;
   font-size: 20px;
   cursor: pointer;
 }
@@ -729,7 +729,7 @@
 }
 .resident-roster li button:hover,
 .resident-roster li button:focus-visible {
-  background: #2c4335;
+  background: #252a4a;
 }
 .resident-roster .resident-portrait {
   flex: none;
@@ -753,12 +753,12 @@
   padding: 0 5px;
   border-radius: 3px;
   background: #c9b067;
-  color: #172819;
+  color: #13162c;
   font-size: 10px;
 }
 .roster-main small {
   font-size: 10px;
-  color: #a5b293;
+  color: #8e94b7;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -768,7 +768,7 @@
   flex-direction: column;
   align-items: flex-end;
   font-size: 10px;
-  color: #aab597;
+  color: #9398b9;
   line-height: 1.4;
 }
 .roster-side small[data-state="injured"] {
@@ -791,7 +791,7 @@
 }
 .interior-inspector.profile-floating .inspector-close {
   z-index: 3;
-  color: #d8dcc5;
+  color: #c6c9db;
   cursor: pointer;
 }
 @media (max-width: 540px) {
@@ -839,8 +839,8 @@
   padding: 3px 9px;
   font: 600 11px "Noto Sans KR", sans-serif;
   letter-spacing: 0;
-  color: #c9d1c1;
-  background: #0f1712c4;
+  color: #bec1d4;
+  background: #0d0e19c4;
   border: 1px solid #ffffff2a;
   border-radius: 999px;
   cursor: pointer;

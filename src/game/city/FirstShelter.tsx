@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { BoxBatch, Cylinder, type BoxItem } from "./CityGeometry";
 
 type V = [number, number, number];
-const concrete = "#77796b", edge = "#a2a18c", soot = "#242f30",
-  steel = "#354f50", worn = "#54726f", rust = "#9c6242", cream = "#d3bd84";
+const concrete = "#7a8693", edge = "#a2a18c", soot = "#242f30",
+  steel = "#354f50", worn = "#61768e", rust = "#9c6242", cream = "#d3bd84";
 const add = (items: BoxItem[], position: V, scale: V, color: string, rotation?: V) =>
   items.push({ position, scale, color, rotation });
 
@@ -14,11 +14,11 @@ export default function FirstShelter({ condition, power }: { condition: number; 
     const damaged = condition < 99;
     const roof = damaged ? 3.08 : 3.3;
     const box = (p: V, s: V, c: string, r?: V) => add(items, p, s, c, r);
-    box([0, .35, 0], [10.8, .55, 8.8], "#626b62");
+    box([0, .35, 0], [10.8, .55, 8.8], "#717a85");
     box([0, 1.62, -.21], [9.8, 2.5, 7.3], concrete);
     box([0, .66, 0], [9.94, .22, 7.82], soot);
     box([0, roof, -.16], [10.06, .32, 7.76], edge);
-    box([0, roof + .185, -.16], [9.45, .06, 7.14], "#4d5b54");
+    box([0, roof + .185, -.16], [9.45, .06, 7.14], "#5c6875");
     // Roof parapets, gutters and patchwork repairs.
     for (const z of [-3.91, 3.67]) {
       box([0, roof + .29, z], [10.13, .26, .18], concrete);
@@ -30,8 +30,8 @@ export default function FirstShelter({ condition, power }: { condition: number; 
     }
     for (let i = 0; i < 6; i++) {
       const x = -3.85 + i * 1.52;
-      box([x, roof + .235, 2.56], [1.32, .045, 1.54], i % 2 ? "#5b675e" : "#697166");
-      box([x, roof + .253, 2.36], [1.24, .025, .032], "#394c48");
+      box([x, roof + .235, 2.56], [1.32, .045, 1.54], i % 2 ? "#697581" : "#747f8b");
+      box([x, roof + .253, 2.36], [1.24, .025, .032], "#373c5e");
     }
     // Over-door station fascia, sealed security shutters, and lamp recesses.
     box([0, 2.4, 3.72], [9.22, .88, .38], steel);
@@ -51,9 +51,9 @@ export default function FirstShelter({ condition, power }: { condition: number; 
       box([x, 1.5, 4.028], [.19, 1.06, .04], worn);
       box([x, 1.34, 4.06], [.16, .13, .035], edge);
     }
-    box([0, .43, 4.25], [3.5, .23, 1.28], "#808579");
+    box([0, .43, 4.25], [3.5, .23, 1.28], "#8a939d");
     box([0, .26, 4.84], [3.9, .15, .85], concrete);
-    box([0, .14, 5.21], [4.05, .12, .62], "#656f63");
+    box([0, .14, 5.21], [4.05, .12, .62], "#717d8a");
     box([0, 2.63, 4.25], [4.38, .18, 1.5], steel);
     box([0, 2.64, 5.02], [4.39, .13, .15], rust);
     for (const x of [-1.97, 1.97]) {
@@ -92,7 +92,7 @@ export default function FirstShelter({ condition, power }: { condition: number; 
           [.62, .035, .59], (col + row) % 4 ? "#263c4d" : "#324a5c", [tilt, 0, 0]);
       }
     box([2.66, roof + .51, -1.52], [2.62, .88, 2.09], worn);
-    box([2.66, roof + .99, -1.52], [2.76, .11, 2.22], "#87978c");
+    box([2.66, roof + .99, -1.52], [2.76, .11, 2.22], "#bbab96");
     for (let i = 0; i < 6; i++)
       box([1.78 + i * .34, roof + .55, -.45], [.22, .35, .054], soot);
     box([3.65, roof + .25, 1.38], [1.18, .31, 1.16], steel);
@@ -125,8 +125,8 @@ export default function FirstShelter({ condition, power }: { condition: number; 
     <>
       <BoxBatch items={structure} castShadow />
       <BoxBatch items={signs} emissive={power > 0 ? "#aa702b" : "#000000"} />
-      <Cylinder at={[-3.6, 3.75, -2.7]} radius={.29} height={1.26} color="#728378" />
-      <Cylinder at={[-3.6, 4.39, -2.7]} radius={.4} height={.12} color="#455751" />
+      <Cylinder at={[-3.6, 3.75, -2.7]} radius={.29} height={1.26} color="#838e9b" />
+      <Cylinder at={[-3.6, 4.39, -2.7]} radius={.4} height={.12} color="#536172" />
     </>
   );
 }

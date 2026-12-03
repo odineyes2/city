@@ -11,8 +11,8 @@
   box-shadow: inset 0 0 0 2px #bbce9a;
 }
 .city-label {
-  background: #172c23ef;
-  border: 1px solid #a1b58a;
+  background: #131730ef;
+  border: 1px solid #8a90b5;
   border-radius: 3px;
   white-space: nowrap;
   padding: 8px 13px;
@@ -23,7 +23,7 @@
 }
 .city-label small {
   display: block;
-  color: #afbd9e;
+  color: #9ca0bf;
   font-size: 10px;
   margin-top: 4px;
 }
@@ -46,7 +46,7 @@
   font-family: "Barlow Condensed", sans-serif;
   font-size: 12px;
   letter-spacing: 4px;
-  color: #d2d5ba;
+  color: #bbbfd4;
 }
 .district-caption h1 {
   font-size: 30px;
@@ -57,7 +57,7 @@
 }
 .district-caption p {
   font-size: 12px;
-  color: #d5dbc2;
+  color: #c4c7d9;
 }
 .city-toolbar {
   position: absolute;
@@ -79,7 +79,7 @@
   height: 33px;
   border: 0;
   background: none;
-  color: #d1d8bc;
+  color: #bec1d6;
 }
 .city-index {
   position: absolute;
@@ -96,7 +96,7 @@
 .city-index summary {
   cursor: pointer;
   padding: 11px 15px;
-  color: #d4d8b8;
+  color: #bcbfd4;
 }
 .city-index > div {
   max-height: 420px;
@@ -119,15 +119,15 @@
 }
 .city-index button > span {
   font: 11px monospace;
-  color: #9fae8c;
+  color: #878db3;
 }
 .city-index button small {
   margin-left: auto;
-  color: #9baa88;
+  color: #8389af;
   font-size: 10px;
 }
 .city-index button[aria-pressed="true"] {
-  background: #4b615f;
+  background: #474b65;
   color: #f0e9cb;
 }
 .city-selection {
@@ -136,9 +136,9 @@
   bottom: 61px;
   width: 296px;
   padding: 18px 20px;
-  background: linear-gradient(130deg, #22372bed, #17281feb);
-  border: 1px solid #76826899;
-  box-shadow: 0 10px 40px #16211755;
+  background: linear-gradient(130deg, #1d213ced, #13162ceb);
+  border: 1px solid #62678899;
+  box-shadow: 0 10px 40px #13152455;
   backdrop-filter: blur(10px);
   border-radius: 5px;
 }
@@ -151,7 +151,7 @@
   font-family: "Barlow Condensed", sans-serif;
   font-size: 12px;
   letter-spacing: 2px;
-  color: #9eaf92;
+  color: #8d92b4;
 }
 .selection-heading > small {
   font-size: 11px;
@@ -167,7 +167,7 @@
 .city-selection > p {
   font-size: 12px;
   line-height: 1.8;
-  color: #aebda0;
+  color: #9da2c0;
 }
 .selection-actions {
   display: flex;
@@ -181,15 +181,15 @@
   gap: 6px;
   padding: 10px 12px;
   flex: 1;
-  background: #3d5337;
-  border-color: #708663;
+  background: #363a54;
+  border-color: #5d638c;
   font-size: 12px;
   white-space: nowrap;
 }
 .selection-actions button:first-child {
-  background: #a8b789;
-  color: #172819;
-  border-color: #bdc69b;
+  background: #8b91b5;
+  color: #13162c;
+  border-color: #9fa4c2;
 }
 /* 선택 카드: 내부 보기·건물 관리 줄과 그 아래 행동 버튼 사이 여백 */
 .city-selection > .action-control {
@@ -211,12 +211,12 @@
 }
 .city-selection p.selection-note {
   font-size: 11px;
-  color: #a5b293;
+  color: #8e94b7;
   margin-top: 10px;
 }
 .world-progress {
   height: 4px;
-  background: #43503c;
+  background: #393c54;
   margin-top: 12px;
   border-radius: 2px;
 }
@@ -233,20 +233,20 @@
   flex-direction: column;
   gap: 5px;
   font-size: 10px;
-  color: #d0d6ba;
+  color: #bcbfd4;
   text-shadow: 0 1px 6px #0007;
   pointer-events: none;
 }
 .city-bottom-note b {
   font-weight: 400;
-  color: #bcc9aa;
+  color: #aaaec9;
   font-size: 10px;
 }
 .gl-fallback {
   z-index: 12;
-  background: #17281eed;
+  background: #13162ced;
   padding: 30px;
-  border: 1px solid #75845c;
+  border: 1px solid #575e89;
   border-radius: 6px;
   text-align: center;
   max-width: 700px;
@@ -255,7 +255,7 @@
 }
 .gl-fallback p {
   max-width: 520px;
-  color: #b9c5a6;
+  color: #a5aac6;
   font-size: 14px;
 }
 .gl-fallback h1 {
@@ -378,9 +378,9 @@
   gap: 6px 18px;
   max-width: min(900px, calc(100% - 40px));
   font-size: 12px;
-  color: #c3cdb2;
-  background: #17271de0;
-  border: 1px solid #58674b80;
+  color: #b2b5cd;
+  background: #13162be0;
+  border: 1px solid #474b6b80;
   border-radius: 5px;
   pointer-events: none;
 }
@@ -410,7 +410,7 @@
   background: #d6b765;
 }
 .city-grid-legend i.room.empty {
-  border: 1px solid #a9b48f;
+  border: 1px solid #8d92b6;
 }
 .city-toolbar .grid-toggle {
   width: auto;
@@ -418,7 +418,7 @@
   gap: 5px;
   padding: 0 9px;
   font-size: 12px;
-  border-right: 1px solid #6c785760;
+  border-right: 1px solid #52587d60;
   margin-right: 4px;
 }
 .city-toolbar .grid-toggle[aria-pressed="true"] {
@@ -442,8 +442,8 @@
   z-index: 25;
   min-width: 200px;
   padding: 6px;
-  background: #1b2e24f5;
-  border: 1px solid #8b9a74aa;
+  background: #171a32f5;
+  border: 1px solid #6e75a0aa;
   border-radius: 6px;
   box-shadow: 0 12px 40px #000a;
   animation: city-menu-in 120ms ease-out;
@@ -459,7 +459,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 6px 8px 8px;
-  border-bottom: 1px solid #6c785760;
+  border-bottom: 1px solid #52587d60;
   margin-bottom: 4px;
 }
 .city-menu-head b {
@@ -469,7 +469,7 @@
 }
 .city-menu-head small {
   font-size: 11px;
-  color: #aab597;
+  color: #9398b9;
 }
 .city-menu button {
   display: flex;
@@ -487,10 +487,10 @@
 }
 .city-menu button:hover:not(:disabled),
 .city-menu button:focus-visible {
-  background: #34503f;
+  background: #333751;
 }
 .city-menu button:disabled {
-  color: #7d8770;
+  color: #6a6f8d;
   cursor: default;
 }
 .city-menu button small {
@@ -503,7 +503,7 @@
   padding: 4px;
 }
 .city-toolbar .toolbar-fold {
-  border-left: 1px solid #6c785760;
+  border-left: 1px solid #52587d60;
   margin-left: 4px;
 }
 .city-toolbar .toolbar-reset {
@@ -538,7 +538,7 @@
   right: 0;
   bottom: 0;
   height: 46px;
-  background: linear-gradient(180deg, transparent, #1e3227f0);
+  background: linear-gradient(180deg, transparent, #191d37f0);
   pointer-events: none;
 }
 .building-portrait {
@@ -557,12 +557,12 @@
   top: 46%;
   transform: translate(-50%, -50%);
   padding: 4px 12px;
-  border: 1px dashed #c9cfb780;
+  border: 1px dashed #b6b9d080;
   border-radius: 3px;
   font-size: 12px;
   letter-spacing: 2px;
-  color: #dfe3cc;
-  background: #0f1813a0;
+  color: #cfd1e0;
+  background: #0d0e1aa0;
 }
 .selection-hero .selection-heading {
   position: absolute;
@@ -571,7 +571,7 @@
   top: 0;
   z-index: 1;
   padding: 10px 14px;
-  background: linear-gradient(180deg, #0f1813b0, transparent);
+  background: linear-gradient(180deg, #0d0e1ab0, transparent);
 }
 .selection-stats {
   display: flex;
@@ -579,7 +579,7 @@
   gap: 8px;
   margin-top: 8px;
   font-size: 12px;
-  color: #aebda0;
+  color: #9da2c0;
 }
 .selection-stats b {
   font-family: "Barlow Condensed", sans-serif;
@@ -597,7 +597,7 @@
   width: 9px;
   height: 9px;
   border-radius: 2px;
-  border: 1px solid #a9b48f;
+  border: 1px solid #8d92b6;
 }
 .selection-rooms i.built {
   background: #a9cf8f;
@@ -685,7 +685,7 @@
 .city-visitors .visitor-row small {
   margin-left: 0;
   font-size: 10px;
-  color: #aab597;
+  color: #9398b9;
 }
 .city-visitors button > small {
   margin-left: auto;
@@ -700,7 +700,7 @@
   color: #e9d9ae;
   background:
     radial-gradient(ellipse at 30% 20%, #c9a46a55, transparent 65%),
-    linear-gradient(180deg, #3b4a4a, #1e3227);
+    linear-gradient(180deg, #3b4a4a, #191d37);
 }
 .landmark-hero > svg {
   margin-bottom: 26px;
@@ -709,7 +709,7 @@
 .landmark-summary {
   font-size: 13px;
   line-height: 1.55;
-  color: #cdd3c4;
+  color: #c1c4d6;
 }
 .landmark-facts {
   display: grid;
@@ -723,7 +723,7 @@
   gap: 12px;
 }
 .landmark-facts dt {
-  color: #9aa79a;
+  color: #9598ac;
 }
 .landmark-facts dd {
   margin: 0;
@@ -733,12 +733,12 @@
 .landmark-actions {
   margin-top: 8px;
   padding: 10px 12px;
-  border: 1px dashed #7f8c7a66;
+  border: 1px dashed #74789266;
   border-radius: 6px;
   opacity: 0.6;
 }
 .landmark-actions p {
   margin: 0;
   font-size: 12px;
-  color: #aab5a6;
+  color: #a2a5b9;
 }

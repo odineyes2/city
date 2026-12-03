@@ -14,7 +14,7 @@ import { skyUniforms } from "./skyTint";
 import { reservedForLandmark } from "./landmarks";
 
 // 배경·안개·가장자리 페이드가 모두 이 색으로 모인다. 땅 끝이 선이 아니라 연무로 사라지게 한다.
-export const HAZE = "#8c9384";
+export const HAZE = "#a8c0cd";
 const FADE_NEAR = 92;
 const FADE_FAR = 235;
 // 도시(124×104)가 가로로 길어서 z 방향 거리를 늘려 타원형으로 흐려지게 한다.
@@ -92,7 +92,7 @@ export function FadeBatch({ items, highlight = false }: { items: BoxItem[]; high
       transform.rotation.set(...(item.rotation ?? [0, 0, 0]));
       transform.updateMatrix();
       mesh.setMatrixAt(i, transform.matrix);
-      mesh.setColorAt(i, tint.set(item.color ?? "#62675a"));
+      mesh.setColorAt(i, tint.set(item.color ?? "#a9a29a"));
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -125,7 +125,7 @@ const inCity = (x: number, z: number) => Math.abs(x) < 86 && Math.abs(z) < 76;
 
 function buildOutskirts() {
   const items: BoxItem[] = [];
-  const ruinColors = ["#5c6157", "#646a5c", "#575d55", "#6c7063", "#60645a"];
+  const ruinColors = ["#a9b3b6", "#b7b0a6", "#9fa9b0", "#c0b6a6", "#aab0b4"];
 
   // 사방을 두르는 무너진 스카이라인
   let seed = 0;
@@ -142,7 +142,7 @@ function buildOutskirts() {
             box(
               [x, 0.4, z],
               [3 + noise(seed) * 6, 0.6 + noise(seed + 1) * 1.4, 2 + noise(seed + 2) * 5],
-              "#6a6c5a",
+              "#a59c8e",
               [0.08, noise(seed + 3) * 6, 0.1],
             ),
           );
@@ -289,7 +289,7 @@ export default function CityOutskirts({
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[1600, 1600]} />
-        <meshStandardMaterial color="#68705c" roughness={1} onBeforeCompile={applyEdgeFade} />
+        <meshStandardMaterial color="#a8977e" roughness={1} onBeforeCompile={applyEdgeFade} />
       </mesh>
       {!simple && <FadeBatch items={items} />}
       {!simple && <Smog paused={paused} />}

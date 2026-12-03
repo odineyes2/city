@@ -137,11 +137,11 @@ function CityMegaTower({
           <Block
             at={[0, tier.y + 0.2, 0]}
             size={[tier.w + 1.4, 0.4, tier.d + 1.4]}
-            color="#6d7262"
+            color="#707d8d"
           />
         </group>
       ))}
-      <BoxBatch items={dark} color="#37473e" />
+      <BoxBatch items={dark} color="#353a58" />
       <group ref={lights}>
         <BoxBatch items={lit} color="#d0b983" emissive="#9c7540" />
         {lit.length > 0 &&
@@ -165,13 +165,13 @@ function CityMegaTower({
       <Block
         at={[-crown.w * 0.2, top + 1, 0]}
         size={[crown.w * 0.3, 2, crown.d * 0.3]}
-        color="#5d6e61"
+        color="#6b7989"
       />
       <Cylinder
         at={[crown.w * 0.25, top + 1.4, crown.d * 0.2]}
         radius={1}
         height={2.8}
-        color="#879481"
+        color="#b8a790"
       />
       {mega && (
         <>
@@ -180,7 +180,7 @@ function CityMegaTower({
             at={[0, top + 4, 0]}
             radius={Math.min(crown.w, crown.d) * 0.3}
             height={0.5}
-            color="#7fb2a8"
+            color="#cfb695"
           />
           <Block
             at={[0, top + 18.4, 0]}

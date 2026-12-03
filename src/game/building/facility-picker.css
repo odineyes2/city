@@ -8,8 +8,8 @@
   flex-direction: column;
   width: min(980px, 100%);
   max-height: calc(100dvh - 32px);
-  background: #15241e;
-  border: 1px solid #82916b88;
+  background: #121427;
+  border: 1px solid #656b9788;
   border-radius: 10px;
   box-shadow: 0 20px 60px #000a;
   color: #e3e6cf;
@@ -20,12 +20,12 @@
   align-items: center;
   gap: 16px;
   padding: 16px 20px 12px;
-  border-bottom: 1px solid #69785c55;
+  border-bottom: 1px solid #575c7d55;
 }
 .fp-kicker {
   font: 10px monospace;
   letter-spacing: 2px;
-  color: #8da483;
+  color: #7e83a9;
 }
 .fp-head h2 {
   margin: 2px 0 0;
@@ -44,11 +44,11 @@
   padding: 0;
   list-style: none;
   font-size: 12px;
-  color: #7f8f78;
+  color: #727795;
 }
 .fp-steps li {
   padding: 5px 10px;
-  border: 1px solid #4b5d42;
+  border: 1px solid #3e4361;
   border-radius: 999px;
 }
 .fp-steps li.on {
@@ -70,7 +70,7 @@
   padding: 6px;
   background: none;
   border: 0;
-  color: #c5c9b0;
+  color: #aeb2cb;
 }
 .fp-grid {
   display: grid;
@@ -85,19 +85,19 @@
   gap: 6px;
   padding: 8px;
   text-align: left;
-  background: #1c2e26;
-  border: 1px solid #4b5d42;
+  background: #181b32;
+  border: 1px solid #3e4361;
   border-radius: 8px;
   color: inherit;
   cursor: pointer;
 }
 .fp-card:hover:not(:disabled) {
-  border-color: #8fae7d;
+  border-color: #7e84ad;
 }
 .fp-card.on {
   border-color: #d0cb96;
   box-shadow: 0 0 0 2px #d0cb9655;
-  background: #233a2f;
+  background: #1d2240;
 }
 .fp-card:disabled {
   opacity: 0.45;
@@ -108,7 +108,7 @@
   aspect-ratio: 300 / 136;
   border-radius: 5px;
   overflow: hidden;
-  background: #101c17;
+  background: #0d101f;
 }
 .fp-art img,
 .fp-art-empty {
@@ -131,7 +131,7 @@
   top: 6px;
   padding: 2px 7px;
   font-size: 11px;
-  background: #0d1611dd;
+  background: #0b0d18dd;
   border-radius: 4px;
   color: #d8d3b3;
 }
@@ -146,7 +146,7 @@
 }
 .fp-meta span {
   font-size: 11px;
-  color: #a9b49c;
+  color: #989cb8;
   white-space: nowrap;
 }
 .fp-meta span.good {
@@ -157,7 +157,7 @@
 }
 .fp-desc {
   font-size: 11px;
-  color: #a9b49c;
+  color: #989cb8;
 }
 /* 칸 배치 효과 칩: 초록 = 이득, 붉은색 = 손해, 점선 = 이웃 칸이 받는 효과 */
 .fp-adj {
@@ -177,7 +177,7 @@
 .fp-adj li.good {
   color: #c9e2a0;
   background: #3f5a2f66;
-  border-color: #7fa25a66;
+  border-color: #626a9a66;
 }
 .fp-adj li.bad {
   color: #f0b39a;
@@ -193,13 +193,13 @@
   align-items: center;
   gap: 16px;
   padding: 12px 20px 16px;
-  border-top: 1px solid #69785c55;
+  border-top: 1px solid #575c7d55;
 }
 .fp-foot p {
   flex: 1;
   margin: 0;
   font-size: 12px;
-  color: #c5c9b0;
+  color: #aeb2cb;
 }
 .fp-foot p.negative {
   color: #e0a080;
@@ -250,7 +250,7 @@
 .tavern-greeting {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #d9c98f;
+  color: #f0c862;
   font-style: italic;
 }
 .tavern-stats {
@@ -259,8 +259,8 @@
   gap: 8px 18px;
   padding: 10px 20px;
   font-size: 12px;
-  color: #a9b49c;
-  border-bottom: 1px solid #69785c55;
+  color: #989cb8;
+  border-bottom: 1px solid #575c7d55;
 }
 .tavern-stats b {
   color: #e3e6cf;
@@ -277,25 +277,25 @@
   margin: 0 0 8px;
   font-size: 11px;
   letter-spacing: 2px;
-  color: #d9c98f;
+  color: #f0c862;
 }
 .contract {
   margin-bottom: 10px;
   padding: 10px 12px;
-  border: 1px solid #4b5d4277;
+  border: 1px solid #3e436177;
   border-left: 3px solid #b5bd83;
   border-radius: 10px;
-  background: #1c2e26;
+  background: #181b32;
 }
 .contract.active {
-  background: #23331f;
+  background: #1a1e38;
 }
 .contract-head {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 11px;
-  color: #a9b49c;
+  color: #989cb8;
 }
 .contract-head b {
   color: #e3e6cf;
@@ -322,7 +322,7 @@
   color: #eef0e2;
 }
 .contract-want small {
-  color: #a9b49c;
+  color: #989cb8;
 }
 .contract-want small.short {
   color: #f0b39a;
@@ -359,7 +359,7 @@
 }
 .contract-pick small {
   font-size: 11px;
-  color: #a9b49c;
+  color: #989cb8;
 }
 .contract-pick.off {
   opacity: 0.45;
@@ -367,7 +367,7 @@
 .contract-none,
 .tavern-note {
   font-size: 12px;
-  color: #8f9a84;
+  color: #7e83a0;
   line-height: 1.6;
 }
 @media (max-width: 760px) {
@@ -388,13 +388,13 @@
 }
 .expedition-preview div {
   padding: 8px;
-  border: 1px solid #4b5d42;
+  border: 1px solid #3e4361;
   border-radius: 8px;
-  background: #1c2e26;
+  background: #181b32;
 }
 .expedition-preview dt {
   font-size: 10px;
-  color: #8da483;
+  color: #7e83a9;
 }
 .expedition-preview dd {
   margin: 2px 0 0;
@@ -424,7 +424,7 @@
 .fp-detail {
   margin: 0;
   font-size: 13px;
-  color: #c5c9b0;
+  color: #aeb2cb;
 }
 .fp-chosen {
   display: flex;
@@ -438,7 +438,7 @@
 }
 .fp-chosen small {
   font-size: 12px;
-  color: #a9b49c;
+  color: #989cb8;
 }
 @media (max-width: 760px) {
   .fp-backdrop {

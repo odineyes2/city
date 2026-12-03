@@ -34,7 +34,7 @@ export default function CityTerrain({ simple = false }: { simple?: boolean }) {
         streetBox([x + 1.35, .006, z + 2.94], [2.6, .01, 1.8], "#37444a", .20);
         streetBox([x + 2.30, .01, z + 3.58], [1.15, .025, .18], "#4a5756", -.18);
         if ((i + j) % 3 === 1) {
-          streetBox([x + 2.9, .15, z - 1.8], [.42, .25, .42], "#6c756f");
+          streetBox([x + 2.9, .15, z - 1.8], [.42, .25, .42], "#7b848f");
           streetBox([x + 2.9, 1.55, z - 1.8], [.11, 2.8, .13], "#3c4b4a");
           streetBox([x + 2.9, 2.93, z - 1.54], [.15, .10, .58], "#637174");
           streetBox([x + 2.9, 2.89, z - 1.35], [.18, .065, .22], "#997b58");
@@ -43,7 +43,7 @@ export default function CityTerrain({ simple = false }: { simple?: boolean }) {
     for (let i = 0; i < 13; i++) {
       const x = -50 + (i % 6) * 20 + (i % 2 ? 2 : -1);
       const z = -30 + Math.floor(i / 6) * 26 + (i % 3) * 4, a = i * .72;
-      const color = ["#876954", "#526967", "#777458"][i % 3];
+      const color = ["#876954", "#5f7184", "#777458"][i % 3];
       const w = (xx: number, yy: number, zz: number, sx: number, sy: number, sz: number, c: string) =>
         wrecks.push({ position: [x + xx * Math.cos(a) + zz * Math.sin(a), yy,
           z - xx * Math.sin(a) + zz * Math.cos(a)], scale:[sx,sy,sz],color:c,rotation:[0,a,0] });
@@ -51,26 +51,26 @@ export default function CityTerrain({ simple = false }: { simple?: boolean }) {
       w(0,.81,-.32,1.57,.18,2.44,color);
       w(0,1.06,-.19,1.42,.47,1.59,"#3a4d55");
       w(0,1.31,-.16,1.47,.12,1.09,color);
-      w(0,.55,1.67,1.62,.17,.12,"#535655");
+      w(0,.55,1.67,1.62,.17,.12,"#63686f");
       w(0,.53,-1.66,1.58,.18,.11,"#5f544c");
       for (const side of [-1,1]) {
         w(side*.56,.72,1.66,.39,.12,.09,"#b2a488");
         w(side*.56,.69,-1.66,.36,.11,.09,"#8a574d");
         w(side*.74,1.01,-.14,.065,.32,.98,"#506770");
-        for (const zz of [-1.04,1.03]) w(side*.87,.33,zz,.24,.46,.54,"#2e3837");
+        for (const zz of [-1.04,1.03]) w(side*.87,.33,zz,.24,.46,.54,"#2e3147");
       }
     }
     for (let i=0;i<42;i++) {
       const x=-63+(i%14)*9.7, z=i<14?-55.7:i<28?-52.3:-54;
       if(i<28) streetBox([x,9.23,z],[.11,.75,.11],"#465655");
-      else streetBox([x,8.79,z],[2.3,.055,3.5],i%2?"#646b61":"#5a6664");
+      else streetBox([x,8.79,z],[2.3,.055,3.5],i%2?"#707a85":"#687480");
     }
     for (let y = 0; y < 4; y++)
       for (let x = 0; x < 5; x++)
         curbs.push({
           position: [(x - 2) * 20, 0.08, (y - 1.5) * 20],
           scale: [15.8, 0.32, 15.8],
-          color: noise(x + y * 5) > 0.5 ? "#677571" : "#757b72",
+          color: noise(x + y * 5) > 0.5 ? "#8e9297" : "#9b9a94",
         });
     for (let i = 0; i < 6; i++)
       for (let j = 0; j < 22; j++)
@@ -105,7 +105,7 @@ export default function CityTerrain({ simple = false }: { simple?: boolean }) {
           0.3 + noise(i + 14) * 1.1,
         ],
         rotation: [noise(i) * 0.3, noise(i + 4) * 6, 0.1],
-        color: i % 3 ? "#7b7d70" : "#636869",
+        color: i % 3 ? "#a39d92" : "#8e959a",
       });
     }
     for (let i = 0; i < 105; i++) {
@@ -119,7 +119,7 @@ export default function CityTerrain({ simple = false }: { simple?: boolean }) {
           0.5 + noise(i + 2) * 1.2,
         ],
         rotation: [0, noise(i) * 6, 0],
-        color: i % 3 ? "#4e6554" : "#687a57",
+        color: i % 3 ? "#677f9a" : "#c09f73",
       });
     }
     for (let i = 0; i < 27; i++) {
@@ -128,13 +128,13 @@ export default function CityTerrain({ simple = false }: { simple?: boolean }) {
       treeTrunks.push({
         position: [x, 1.6, z],
         scale: [0.2, 3.4, 0.2],
-        color: "#514f3a",
+        color: "#6b5240",
       });
       canopy.push({
         position: [x, 3.6, z],
         scale: [2 + noise(i) * 2, 2.1 + noise(i) * 2, 2 + noise(i + 1) * 2],
         rotation: [0, noise(i) * 5, 0.12],
-        color: i % 2 ? "#48665b" : "#63806a",
+        color: i % 2 ? "#687f9a" : "#c1a176",
       });
     }
     for (let i = 0; i < 25; i++) {
@@ -144,7 +144,7 @@ export default function CityTerrain({ simple = false }: { simple?: boolean }) {
       distant.push({
         position: [x, height / 2, z],
         scale: [7 + noise(i) * 6, height, 7 + noise(i + 3) * 5],
-        color: i % 3 ? "#5a696a" : "#6e7877",
+        color: i % 3 ? "#8a9cab" : "#a3aab4",
       });
     }
     return {
@@ -160,7 +160,7 @@ export default function CityTerrain({ simple = false }: { simple?: boolean }) {
   }, []);
   return (
     <group>
-      <Block at={[0, -0.16, 0]} size={[124, 0.25, 104]} color="#333d36" />
+      <Block at={[0, -0.16, 0]} size={[124, 0.25, 104]} color="#6b6460" />
       <BoxBatch items={curbs} castShadow />
       <BoxBatch items={markings} />
       <BoxBatch items={crossings} />
@@ -175,9 +175,9 @@ export default function CityTerrain({ simple = false }: { simple?: boolean }) {
           <BoxBatch items={wrecks} castShadow />
         </>
       )}
-      <Block at={[0, 8, -54]} size={[132, 1.5, 5.5]} color="#697573" />
+      <Block at={[0, 8, -54]} size={[132, 1.5, 5.5]} color="#a8a49c" />
       {[-50, -25, 0, 25, 50].map((x) => (
-        <Block key={x} at={[x, 3.7, -54]} size={[2.4, 8, 3]} color="#5c6d6b" />
+        <Block key={x} at={[x, 3.7, -54]} size={[2.4, 8, 3]} color="#8f8c88" />
       ))}
       <Block at={[0, 8.9, -55.4]} size={[132, 0.25, 0.16]} color="#3b4d51" />
       <Block at={[0, 8.9, -52.6]} size={[132, 0.25, 0.16]} color="#3b4d51" />

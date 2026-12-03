@@ -76,7 +76,7 @@ function Workers({ count, width, y, z, working, paused }: { count: number; width
       {Array.from({ length: count }, (_, i) => (
         <group key={i}>
           {/* 도시 축척에서도 보이도록 실제보다 크게. 지도는 위에서 내려다보므로 주황 안전모가 눈에 띄게 */}
-          <Block at={[0, 0.75, 0]} size={[0.6, 1.05, 0.45]} color={i % 2 ? "#4f6470" : "#5f6f52"} />
+          <Block at={[0, 0.75, 0]} size={[0.6, 1.05, 0.45]} color={i % 2 ? "#4f6470" : "#5f738b"} />
           <Block at={[0, 1.5, 0]} size={[0.4, 0.4, 0.4]} color="#e2c9a0" />
           <Block at={[0, 1.78, 0]} size={[0.62, 0.2, 0.62]} color="#f28a1e" emissive="#a24e08" />
         </group>
@@ -106,10 +106,10 @@ function Crane({ at, height, working, paused }: { at: [number, number, number]; 
       <Cylinder at={[0, height / 2, 0]} radius={0.3} height={height} color="#b49a52" />
       <group ref={jib} position={[0, height, 0]}>
         <Block at={[-3.5, 0, 0]} size={[13, 0.45, 0.45]} color="#c2a457" />
-        <Block at={[2.4, -0.6, 0]} size={[1.4, 1, 1]} color="#5b5f50" />
-        <Block at={[0, 0.7, 0]} size={[0.9, 0.9, 0.9]} color="#3e463d" />
+        <Block at={[2.4, -0.6, 0]} size={[1.4, 1, 1]} color="#5e6b79" />
+        <Block at={[0, 0.7, 0]} size={[0.9, 0.9, 0.9]} color="#3b3f57" />
         <group ref={hook} position={[-6, -3, 0]}>
-          <Cylinder at={[0, 1.4, 0]} radius={0.03} height={2.8} color="#2e3530" />
+          <Cylinder at={[0, 1.4, 0]} radius={0.03} height={2.8} color="#2e3144" />
           <Block at={[0, -0.2, 0]} size={[1.2, 0.5, 0.9]} color="#8a7a58" />
         </group>
       </group>
@@ -168,7 +168,7 @@ export default function CityConstruction({
       {kind !== "room" && (
         <>
           <Block at={[-w * 0.6, 0.8, d * 0.7 + 0.6]} size={[1.6, 1.4, 1.4]} color="#93805c" />
-          <Block at={[0, 0.55, d / 2 + 1.6]} size={[w * 0.8, 0.22, 0.15]} color="#374637" />
+          <Block at={[0, 0.55, d / 2 + 1.6]} size={[w * 0.8, 0.22, 0.15]} color="#353a57" />
           {p > 0 && (
             <Block
               at={[-w * 0.4 + (w * 0.4 * p), 0.55, d / 2 + 1.62]}
@@ -230,7 +230,7 @@ function RoofLamp({ h, w, working, paused }: { h: number; w: number; working: bo
   });
   return (
     <group position={[w * 0.3, 0, 0]}>
-      <Cylinder at={[0, h + 1.6, 0]} radius={0.12} height={3.2} color="#59604f" />
+      <Cylinder at={[0, h + 1.6, 0]} radius={0.12} height={3.2} color="#5d6b7b" />
       <group ref={lamp}>
         <Block at={[0, h + 3.3, 0]} size={[0.7, 0.55, 0.7]} color="#f0b24f" emissive="#e5a03a" />
       </group>

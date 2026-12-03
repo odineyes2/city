@@ -4,30 +4,38 @@ import { BoxBatch, noise, type BoxItem } from "./CityGeometry";
 type V = [number, number, number];
 type Kit = [facade: string, accent: string, feature: "retail" | "tank" | "apartments" | "power" | "garage" | "checkpoint" | "glass" | "civic" | "medical" | "garden" | "antenna"];
 const kits: Record<string, Kit> = {
-  store: ["#77776d", "#875845", "retail"],
-  waterworks: ["#657371", "#557b76", "tank"],
-  residential: ["#747975", "#746c59", "apartments"],
-  substation: ["#666f6a", "#a27549", "power"],
-  workshop: ["#777367", "#85674d", "garage"],
-  parking: ["#636b69", "#706b54", "garage"],
-  market: ["#766e60", "#9b6042", "retail"],
-  checkpoint: ["#667271", "#b47e51", "checkpoint"],
-  lab: ["#707b79", "#547986", "glass"],
-  library: ["#847b68", "#747159", "civic"],
-  warehouse: ["#65716b", "#8a6249", "garage"],
-  clinic: ["#85857b", "#9b6554", "medical"],
-  rooftop: ["#69766c", "#64856c", "garden"],
-  machine: ["#68726c", "#91634c", "power"],
-  tower: ["#606c6d", "#a17657", "antenna"],
+  store: ["#d9c4a0", "#c8643c", "retail"],
+  waterworks: ["#a9c0c4", "#3e8a87", "tank"],
+  residential: ["#e0cdb0", "#c87a50", "apartments"],
+  substation: ["#b8bfc2", "#e0b84a", "power"],
+  workshop: ["#c9b08c", "#3e8a87", "garage"],
+  parking: ["#b4b8ba", "#d9a441", "garage"],
+  market: ["#dcc39c", "#c8643c", "retail"],
+  checkpoint: ["#dcd5cc", "#e0b84a", "checkpoint"],
+  lab: ["#c4d2d6", "#3fa9c0", "glass"],
+  library: ["#d8c6a4", "#8a5a7a", "civic"],
+  warehouse: ["#bdb4a4", "#c87a50", "garage"],
+  clinic: ["#e6e2d8", "#3e9a94", "medical"],
+  rooftop: ["#c9c2a8", "#c1a176", "garden"],
+  machine: ["#d7d1c8", "#c8643c", "power"],
+  tower: ["#aeb6bc", "#d9a441", "antenna"],
 };
-const iron = "#344448", edge = "#8e9387", shade = "#29383b", gold = "#b38957";
+const iron = "#3b4766", edge = "#e8d4b2", shade = "#2f3554", gold = "#e0aa5a";
+// 운영 중이 아닌 건물(미확보·남의 것·멈춘 것)은 햇볕에 바랜 색: 복구하면 색이 돌아온다(ART_BIBLE 원칙 4).
+const FADED = [0xb4, 0xbc, 0xbd];
+const fade = (hex: string, t: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  return "#" + [16, 8, 0].map((sh, i) =>
+    Math.round(((n >> sh) & 255) * (1 - t) + FADED[i] * t).toString(16).padStart(2, "0")).join("");
+};
 export const hasDistrictKit = (type: string) => !!kits[type];
 
 export default function DistrictBuildingArt({
-  type, id, w, h, d, condition,
-}: { type: string; id: number; w: number; h: number; d: number; condition: number }) {
+  type, id, w, h, d, condition, live,
+}: { type: string; id: number; w: number; h: number; d: number; condition: number; live: boolean }) {
   const items = useMemo(() => {
-    const [wall, accent, feature] = kits[type] ?? kits.warehouse;
+    const [kitWall, kitAccent, feature] = kits[type] ?? kits.warehouse;
+    const wall = live ? kitWall : fade(kitWall, 0.55), accent = live ? kitAccent : fade(kitAccent, 0.65);
     const damaged = condition < 99;
     const x = w / 2, z = d / 2;
     const roof = h * (damaged ? .84 : 1);
@@ -140,7 +148,7 @@ export default function DistrictBuildingArt({
         for (let i = 0; i < 3; i++) {
           const xx = -x * .55 + i * x * .54;
           b([xx, roof + .74, -z * .68], [1.26, .22, .92], accent);
-          b([xx, roof + .85, -z * .68], [1.06, .18, .74], "#536d53");
+          b([xx, roof + .85, -z * .68], [1.06, .18, .74], "#7389a2");
         }
         break;
       case "checkpoint":
@@ -160,9 +168,9 @@ export default function DistrictBuildingArt({
     }
     if (damaged && !open) {
       const xx = (-.42 + noise(id + 19) * .64) * w;
-      b([xx, roof * .54, z + .145], [w * .19, .14, .10], "#795440", [0, 0, -.24]);
+      b([xx, roof * .54, z + .145], [w * .19, .14, .10], "#c8643c", [0, 0, -.24]);
     }
     return batch;
-  }, [type, id, w, h, d, condition]);
+  }, [type, id, w, h, d, condition, live]);
   return <BoxBatch items={items} />;
 }

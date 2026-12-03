@@ -2,7 +2,7 @@
 .lab {
   min-height: 100dvh;
   padding: 24px 16px 40px;
-  background: radial-gradient(circle at 30% 0, #33433a, #141d18 70%);
+  background: radial-gradient(circle at 30% 0, #2c304a, #111320 70%);
   color: #e3e6cf;
   font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
   overflow-y: auto;
@@ -14,7 +14,7 @@
 .lab header span {
   font: 10px monospace;
   letter-spacing: 3px;
-  color: #8da483;
+  color: #7e83a9;
 }
 .lab header h1 {
   margin: 4px 0 6px;
@@ -24,7 +24,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: #c5c9b0;
+  color: #aeb2cb;
 }
 .lab-stage {
   max-width: 900px;
@@ -44,7 +44,7 @@
 .lab-compare figcaption {
   margin-top: 6px;
   font-size: 11px;
-  color: #a9b49c;
+  color: #989cb8;
 }
 .lab-3d {
   position: relative;
@@ -52,7 +52,7 @@
   height: 272px;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #83907366;
+  border: 1px solid #6d729666;
 }
 .lab-3d canvas {
   display: block;
@@ -70,7 +70,7 @@
 }
 .lab-compare .resident-portrait {
   border-radius: 8px;
-  border: 1px solid #83907366;
+  border: 1px solid #6d729666;
 }
 .lab-controls {
   flex: 1;
@@ -83,7 +83,7 @@
   margin-top: 6px;
   font-size: 11px;
   letter-spacing: 1px;
-  color: #d9c98f;
+  color: #f0c862;
 }
 .lab-swatches {
   display: flex;
@@ -97,7 +97,7 @@
   cursor: pointer;
 }
 .lab-swatches button[aria-pressed="true"] {
-  outline: 2px solid #d9c98f;
+  outline: 2px solid #f0c862;
   outline-offset: 2px;
 }
 .lab-chips {
@@ -109,15 +109,15 @@
 .lab-actions button {
   padding: 7px 12px;
   border-radius: 10px;
-  border: 1px solid #4b5d42;
-  background: #1c2e26;
+  border: 1px solid #3e4361;
+  background: #181b32;
   color: #e3e6cf;
   font-size: 13px;
   cursor: pointer;
 }
 .lab-chips button[aria-pressed="true"] {
-  border-color: #d9c98f;
-  background: #2e3a26;
+  border-color: #f0c862;
+  background: #202440;
 }
 .lab-actions {
   display: flex;
@@ -125,9 +125,9 @@
   margin-top: 12px;
 }
 .lab-actions button.primary {
-  background: #9db884;
-  border-color: #9db884;
-  color: #15241a;
+  background: #898eb3;
+  border-color: #898eb3;
+  color: #121427;
   font-weight: 600;
 }
 .lab-actions button:disabled {
@@ -137,7 +137,7 @@
 .lab-stats {
   margin: 8px 0 0;
   font-size: 12px;
-  color: #a9b49c;
+  color: #989cb8;
 }
 .lab-shots {
   max-width: 900px;
@@ -145,7 +145,7 @@
 }
 .lab-shots h2 {
   font-size: 13px;
-  color: #d9c98f;
+  color: #f0c862;
   letter-spacing: 1px;
 }
 .lab-shots > div {
@@ -164,13 +164,13 @@
 .lab-shots figcaption {
   margin-top: 3px;
   font-size: 10px;
-  color: #a9b49c;
+  color: #989cb8;
 }
 .lab footer {
   max-width: 900px;
   margin: 28px auto 0;
   font-size: 11px;
-  color: #8f9a84;
+  color: #7e83a0;
 }
 @media (max-width: 560px) {
   .lab-compare {

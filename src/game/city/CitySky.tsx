@@ -44,7 +44,7 @@ export function applyWeather(base: ReturnType<typeof skyAt>, w: Weather): Sky {
     sky: Sky = { ...base, fogNear: 85, fogFar: 230 };
   if (w.kind === "mist") {
     // 도시(카메라에서 약 100–160)는 보이게 두고 외곽부터 희게 잠기게 한다.
-    sky.haze = tint(base.haze, day > 0.3 ? "#c3c8bb" : "#3a4350", 0.35 * k);
+    sky.haze = tint(base.haze, day > 0.3 ? "#cdd8de" : "#3a4350", 0.35 * k);
     sky.fogNear = 85 + 25 * k;
     sky.fogFar = 230 - 45 * k;
     sky.sunI *= 1 - 0.25 * k;
@@ -81,11 +81,11 @@ type Key = {
 // 밤: 칠흑 대신 달빛. 차갑고 푸른 달빛이 건물 윤곽·그림자를 만들고, 하늘빛이 지붕과 바닥을
 // 은은하게 비춘다. 창빛(발광)은 여전히 가장 밝게 남도록 낮의 1/3 정도에서 멈춘다.
 const NIGHT = {
-  haze: "#283347",
+  haze: "#2a2b56",
   sun: "#b4c8ea",
   sunI: 0.8,
-  sky: "#8094ba",
-  ground: "#1f2836",
+  sky: "#8088c8",
+  ground: "#231f3c",
   hemiI: 0.62,
   ambient: 0.17,
   glow: 1,
@@ -97,18 +97,18 @@ const NIGHT = {
 export const SKY_KEYS: Key[] = [
   { at: 0, ...NIGHT },
   { at: 4.0, ...NIGHT },
-  { at: 4.8, haze: "#3a4763", sun: "#9db0dc", sunI: 0.75, sky: "#7e90bb", ground: "#222a39", hemiI: 0.6, ambient: 0.16, glow: 0.85 },
-  { at: 5.5, haze: "#8c8698", sun: "#ffa07c", sunI: 2.0, sky: "#a8b6da", ground: "#4e4044", hemiI: 1.05, ambient: 0.2, glow: 0.5 },
-  { at: 6.3, haze: "#aeaaa0", sun: "#ffc47e", sunI: 3.3, sky: "#b0c0de", ground: "#5e4e3c", hemiI: 1.3, ambient: 0.25, glow: 0.15 },
-  { at: 7.8, haze: "#8a9286", sun: "#f0dcb4", sunI: 2.2, sky: "#d7ddc4", ground: "#404b3e", hemiI: 1.15, ambient: 0.27, glow: 0.05 },
-  { at: 12.5, haze: "#97a191", sun: "#fff3dc", sunI: 2.7, sky: "#e2e7d0", ground: "#47523f", hemiI: 1.4, ambient: 0.32, glow: 0 },
-  { at: 16, haze: HAZE, sun: "#ecd5ab", sunI: 2.4, sky: "#d7ddc4", ground: "#404b3e", hemiI: 1.3, ambient: 0.3, glow: 0 },
-  { at: 17.6, haze: "#a19a7a", sun: "#f8cf96", sunI: 2.2, sky: "#c6cdc4", ground: "#454638", hemiI: 1.1, ambient: 0.26, glow: 0 },
-  { at: 18.6, haze: "#a8979a", sun: "#ff9a4c", sunI: 3.4, sky: "#a8b4d4", ground: "#624a38", hemiI: 1.3, ambient: 0.24, glow: 0.25 },
-  { at: 19.1, haze: "#8e7682", sun: "#ff6a3a", sunI: 2.6, sky: "#9290bc", ground: "#4e3234", hemiI: 1.05, ambient: 0.19, glow: 0.5 },
-  { at: 19.6, haze: "#5f4a5e", sun: "#e8604a", sunI: 1.7, sky: "#7c78a4", ground: "#35252c", hemiI: 0.68, ambient: 0.16, glow: 0.68 },
-  { at: 20.1, haze: "#4a3b56", sun: "#a07aa8", sunI: 0.8, sky: "#6f6a92", ground: "#1f1a25", hemiI: 0.5, ambient: 0.14, glow: 0.85 },
-  { at: 20.6, haze: "#2b3654", sun: "#8ea6dc", sunI: 0.7, sky: "#7286b4", ground: "#1d2333", hemiI: 0.55, ambient: 0.15, glow: 0.95 },
+  { at: 4.8, haze: "#3e3f6e", sun: "#9db0dc", sunI: 0.75, sky: "#7e90bb", ground: "#222a39", hemiI: 0.6, ambient: 0.16, glow: 0.85 },
+  { at: 5.5, haze: "#a58aa6", sun: "#ffa07c", sunI: 2.0, sky: "#a8b6da", ground: "#4e4044", hemiI: 1.05, ambient: 0.2, glow: 0.5 },
+  { at: 6.3, haze: "#d0b6a8", sun: "#ffc47e", sunI: 3.3, sky: "#b0c0de", ground: "#5e4e3c", hemiI: 1.3, ambient: 0.25, glow: 0.15 },
+  { at: 7.8, haze: "#a6bccb", sun: "#f0dcb4", sunI: 2.2, sky: "#d2e3ee", ground: "#6e5c4a", hemiI: 1.15, ambient: 0.27, glow: 0.05 },
+  { at: 12.5, haze: "#adc8d8", sun: "#fff3dc", sunI: 2.7, sky: "#dbeaf3", ground: "#7a6650", hemiI: 1.4, ambient: 0.32, glow: 0 },
+  { at: 16, haze: HAZE, sun: "#ecd5ab", sunI: 2.4, sky: "#d2e3ee", ground: "#6e5c4a", hemiI: 1.3, ambient: 0.3, glow: 0 },
+  { at: 17.6, haze: "#c4b4a0", sun: "#f8cf96", sunI: 2.2, sky: "#bfd0e2", ground: "#6c5644", hemiI: 1.1, ambient: 0.26, glow: 0 },
+  { at: 18.6, haze: "#c79a98", sun: "#ff9a4c", sunI: 3.4, sky: "#a8b4d4", ground: "#624a38", hemiI: 1.3, ambient: 0.24, glow: 0.25 },
+  { at: 19.1, haze: "#a8708a", sun: "#ff6a3a", sunI: 2.6, sky: "#9290bc", ground: "#4e3234", hemiI: 1.05, ambient: 0.19, glow: 0.5 },
+  { at: 19.6, haze: "#6e4a72", sun: "#e8604a", sunI: 1.7, sky: "#7c78a4", ground: "#35252c", hemiI: 0.68, ambient: 0.16, glow: 0.68 },
+  { at: 20.1, haze: "#4c3a6c", sun: "#a07aa8", sunI: 0.8, sky: "#6f6a92", ground: "#1f1a25", hemiI: 0.5, ambient: 0.14, glow: 0.85 },
+  { at: 20.6, haze: "#2e3364", sun: "#8ea6dc", sunI: 0.7, sky: "#7286b4", ground: "#1d2333", hemiI: 0.55, ambient: 0.15, glow: 0.95 },
   { at: 21.4, ...NIGHT },
   { at: 24, ...NIGHT },
 ];
@@ -161,7 +161,7 @@ const DAWN_GLOW = rgb("#ffbf8a"),
   DUSK_GLOW = rgb("#ff7a3c"),
   DUSK_SHADE = rgb("#46487a"),
   NIGHT_GLOW = rgb("#93a8cf"),
-  NIGHT_SHADE = rgb("#161d2e");
+  NIGHT_SHADE = rgb("#1c1a3c");
 export function lightDirection(clock: number, out = new Vector3()) {
   const c = ((clock % 24) + 24) % 24,
     day = c >= SUN_UP && c < SUN_DOWN,
@@ -328,7 +328,7 @@ export default function CitySky({
     <>
       <color attach="background" args={[HAZE]} />
       <fog attach="fog" args={[HAZE, 85, 230]} />
-      <hemisphereLight ref={hemi} args={["#d7ddc4", "#404b3e", 1.3]} />
+      <hemisphereLight ref={hemi} args={["#d2e3ee", "#6e5c4a", 1.3]} />
       <ambientLight ref={ambient} intensity={0.3} />
       {/* 땅 바깥 배경: 안개와 같은 방향 색을 받는 넓은 바닥(하늘이 보이지 않는 시점이라 이것이 하늘 노릇) */}
       <mesh rotation-x={-Math.PI / 2} position-y={-2} renderOrder={-10}>

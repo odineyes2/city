@@ -96,10 +96,10 @@ function Walker({
       </mesh>
       {/* 도시 축척에서도 보이게 실제보다 크게 */}
       <group ref={legL} position={[-0.22, 1.1, 0]}>
-        <Block at={[0, -0.4, 0]} size={[0.26, 0.8, 0.28]} color="#3f4a42" />
+        <Block at={[0, -0.4, 0]} size={[0.26, 0.8, 0.28]} color="#3d415b" />
       </group>
       <group ref={legR} position={[0.22, 1.1, 0]}>
-        <Block at={[0, -0.4, 0]} size={[0.26, 0.8, 0.28]} color="#3f4a42" />
+        <Block at={[0, -0.4, 0]} size={[0.26, 0.8, 0.28]} color="#3d415b" />
       </group>
       <Block at={[0, 1.55, 0]} size={[female ? 0.66 : 0.76, 0.95, 0.42]} color={css(look.shirt)} />
       <Block at={[0, 2.3, 0]} size={[0.5, 0.5, 0.5]} color={css(look.skin)} />

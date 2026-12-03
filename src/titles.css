@@ -7,7 +7,7 @@
   flex-wrap: wrap;
 }
 .title-badge {
-  --title: #9fb08f;
+  --title: #8a90b5;
   display: inline-flex;
   align-items: center;
   height: 16px;
@@ -29,5 +29,5 @@
   --title: #8fc4d0;
 }
 .title-badge[data-tone="muted"] {
-  --title: #9aa58f;
+  --title: #8a8eaa;
 }

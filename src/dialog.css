@@ -8,7 +8,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: #050806b8;
+  background: #040509b8;
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   animation: ac-dialog-fade 0.16s ease-out;
@@ -23,11 +23,11 @@
   border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
   background:
     radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--tone) 16%, transparent), transparent 62%),
-    linear-gradient(180deg, #1c2520, #131a16);
+    linear-gradient(180deg, #181a29, #10121d);
   box-shadow:
     0 24px 70px #000c,
     inset 0 1px 0 #ffffff0d;
-  color: #dfe5da;
+  color: #d9dae6;
   font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
   text-align: center;
   animation: ac-dialog-pop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
@@ -63,15 +63,15 @@
   margin: 0 24px;
   font-size: 14px;
   line-height: 1.65;
-  color: #aebbab;
+  color: #a7aabf;
   word-break: keep-all;
 }
 .ac-dialog-detail {
   margin: 14px 22px 0;
   padding: 9px 12px;
   border-radius: 10px;
-  background: #0d1210;
-  border: 1px solid #2a352e;
+  background: #0b0c14;
+  border: 1px solid #24273b;
   font-size: 12.5px;
   color: #d5cfb8;
 }
@@ -99,7 +99,7 @@
 .ac-dialog-actions {
   display: flex;
   margin-top: 24px;
-  border-top: 1px solid #2c3830;
+  border-top: 1px solid #26293e;
 }
 .ac-dialog-actions button {
   flex: 1 1 50%;
@@ -111,8 +111,8 @@
 }
 .ac-dialog-cancel {
   background: transparent;
-  color: #b9c6b4;
-  border-right: 1px solid #2c3830 !important;
+  color: #b1b4c9;
+  border-right: 1px solid #26293e !important;
 }
 .ac-dialog-cancel:hover {
   background: #ffffff08;
@@ -187,12 +187,12 @@
 .ac-dialog-facts div {
   padding: 7px 10px;
   border-radius: 9px;
-  background: #0d1210;
-  border: 1px solid #2a352e;
+  background: #0b0c14;
+  border: 1px solid #24273b;
 }
 .ac-dialog-facts dt {
   font-size: 11.5px;
-  color: #8f9c8c;
+  color: #878aa1;
 }
 .ac-dialog-facts dd {
   margin: 2px 0 0;
@@ -204,7 +204,7 @@
   margin: 6px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #8f9c8c;
+  color: #878aa1;
   word-break: keep-all;
 }
 .ac-dialog-advice {
@@ -230,25 +230,25 @@
   width: 100%;
   padding: 9px 12px;
   border-radius: 10px;
-  border: 1px solid #2a352e;
-  background: #0d1210;
-  color: #dfe5da;
+  border: 1px solid #24273b;
+  background: #0b0c14;
+  color: #d9dae6;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .ac-dialog-heir:hover {
-  border-color: #3d4b41;
+  border-color: #3a3c4e;
 }
 .ac-dialog-heir[aria-checked="true"] {
   border-color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 10%, #0d1210);
+  background: color-mix(in srgb, var(--tone) 10%, #0b0c14);
 }
 .ac-dialog-heir .dot {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid #4a574d;
+  border: 2px solid #46495b;
 }
 .ac-dialog-heir[aria-checked="true"] .dot {
   border-color: var(--tone);
@@ -262,7 +262,7 @@
   display: block;
   margin-top: 2px;
   font-size: 11.5px;
-  color: #8f9c8c;
+  color: #878aa1;
 }
 .ac-dialog-heir .tag {
   font-size: 11px;
@@ -277,14 +277,14 @@
   padding: 0;
   list-style: none;
   font-size: 12.5px;
-  color: #aebbab;
+  color: #a7aabf;
 }
 .ac-dialog-dead li {
   display: flex;
   justify-content: space-between;
   gap: 10px;
   padding: 4px 0;
-  border-bottom: 1px dashed #26312a;
+  border-bottom: 1px dashed #212436;
 }
 /* 자원 수지 요약 */
 .ac-sum-total {
@@ -295,7 +295,7 @@
 .ac-sum-note {
   display: block;
   font-size: 11px;
-  color: #7f8b7c;
+  color: #767991;
 }
 .ac-dialog-dead li > span:last-child {
   flex: none;
@@ -312,7 +312,7 @@
 }
 .outing-list li {
   padding: 8px 0 10px;
-  border-bottom: 1px dashed #26312a;
+  border-bottom: 1px dashed #212436;
 }
 .outing-head {
   display: flex;
@@ -323,7 +323,7 @@
 }
 .outing-head span {
   font-size: 12px;
-  color: #aebbab;
+  color: #a7aabf;
   font-variant-numeric: tabular-nums;
 }
 .outing-list progress {
@@ -344,7 +344,7 @@
   align-items: center;
   gap: 2px;
   font-size: 11px;
-  color: #aebbab;
+  color: #a7aabf;
 }
 .outing-face .resident-portrait {
   border-radius: 8px;

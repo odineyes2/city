@@ -5,13 +5,13 @@
  * 기존 규칙보다 우선하게 한다. 모바일(700px 이하)은 위 2줄 HUD + 아래 탭 막대 + 아래 시트 구성이다.
  */
 .world-shell.ui-a {
-  --a-glass: rgba(18, 24, 21, 0.62);
-  --a-glass-strong: rgba(18, 24, 21, 0.86);
+  --a-glass: rgba(15, 17, 27, 0.62);
+  --a-glass-strong: rgba(15, 17, 27, 0.86);
   --a-line: rgba(255, 255, 255, 0.09);
-  --a-acc: #d9c98f;
-  --a-acc-ink: #1d2016;
-  --a-txt: #eef0e8;
-  --a-sub: #a9b2a6;
+  --a-acc: #f0c862;
+  --a-acc-ink: #131523;
+  --a-txt: #e8e9f0;
+  --a-sub: #a2a5b6;
   --a-warn: #e59a7e;
   --a-blur: blur(16px) saturate(1.25);
   --a-safe-top: env(safe-area-inset-top, 0px);
@@ -273,7 +273,7 @@
   border: 0;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.26);
-  color: var(--a-sub, #c5c9b0);
+  color: var(--a-sub, #aeb2cb);
   cursor: pointer;
 }
 .hud-bell-button:hover,
@@ -305,8 +305,8 @@
   overflow-y: auto;
   padding: 12px 14px;
   border-radius: 16px;
-  border: 1px solid var(--a-line, #69785c77);
-  background: var(--a-glass-strong, #17271df5);
+  border: 1px solid var(--a-line, #575c7d77);
+  background: var(--a-glass-strong, #13162bf5);
   -webkit-backdrop-filter: var(--a-blur);
   backdrop-filter: var(--a-blur);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
@@ -334,11 +334,11 @@
   background: rgba(255, 255, 255, 0.05);
 }
 .hud-bell-offline.new {
-  box-shadow: inset 3px 0 0 #d9c98f;
+  box-shadow: inset 3px 0 0 #f0c862;
 }
 .hud-bell-offline span {
   font-size: 11px;
-  color: #d9c98f;
+  color: #f0c862;
 }
 .hud-bell-offline p,
 .hud-bell-panel li p {
@@ -361,11 +361,11 @@
 }
 .hud-bell-panel li small {
   font-size: 10px;
-  color: var(--a-sub, #a9b49c);
+  color: var(--a-sub, #989cb8);
 }
 .hud-bell-empty {
   font-size: 12px;
-  color: var(--a-sub, #a9b49c);
+  color: var(--a-sub, #989cb8);
 }
 .world-shell.ui-a .world-speeds {
   display: flex;
@@ -499,9 +499,9 @@
   background: rgba(255, 255, 255, 0.07);
 }
 .world-shell.ui-a .city-index > div button[aria-pressed="true"] {
-  background: rgba(217, 201, 143, 0.16);
+  background: rgba(240, 200, 98, 0.16);
   color: var(--a-txt);
-  box-shadow: inset 0 0 0 1px rgba(217, 201, 143, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(240, 200, 98, 0.35);
 }
 
 /* 선택한 건물 카드 */
@@ -522,11 +522,11 @@
 }
 .world-shell.ui-a .selection-hero::after {
   height: 60px;
-  background: linear-gradient(180deg, transparent, rgba(18, 24, 21, 0.85));
+  background: linear-gradient(180deg, transparent, rgba(15, 17, 27, 0.85));
 }
 .world-shell.ui-a .selection-hero .selection-heading {
   padding: 12px 16px;
-  background: linear-gradient(180deg, rgba(10, 14, 12, 0.55), transparent);
+  background: linear-gradient(180deg, rgba(9, 9, 15, 0.55), transparent);
 }
 .world-shell.ui-a .selection-heading > span {
   color: var(--a-acc);
@@ -640,7 +640,7 @@
   font-weight: 600;
 }
 .world-shell.ui-a .guide-topics button[aria-pressed="true"] {
-  background: rgba(217, 201, 143, 0.2);
+  background: rgba(240, 200, 98, 0.2);
   color: var(--a-txt);
 }
 .world-shell.ui-a .guide-portrait {
@@ -676,7 +676,7 @@
 }
 .world-shell.ui-a .visitor-card {
   border-radius: 22px;
-  border-color: rgba(217, 201, 143, 0.4);
+  border-color: rgba(240, 200, 98, 0.4);
 }
 .world-shell.ui-a .city-grid-legend {
   border-radius: 18px;
@@ -684,11 +684,11 @@
 
 /* ── 건물 내부·운영실(오버레이) ── */
 .world-shell.ui-a .overlay-host[data-open="true"] {
-  background: rgba(5, 8, 7, 0.5);
+  background: rgba(4, 5, 9, 0.5);
 }
 .world-shell.ui-a .overlay-host[data-open="true"] .overlay-surface {
   inset: 16px;
-  background: #121815f5;
+  background: #0f111bf5;
   border: 1px solid var(--a-line);
   border-radius: 26px;
   overflow: hidden;
@@ -820,8 +820,8 @@
   background: rgba(255, 255, 255, 0.07);
 }
 .world-shell.ui-a .interior-lists button[aria-pressed="true"] {
-  background: rgba(217, 201, 143, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(217, 201, 143, 0.35);
+  background: rgba(240, 200, 98, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(240, 200, 98, 0.35);
 }
 .world-shell.ui-a .interior-lists button small {
   font-size: 11px;
@@ -1215,7 +1215,7 @@
   pointer-events: none;
 }
 .world-shell.ui-a .overlay-host[data-open="true"] {
-  background: rgba(5, 8, 7, 0.34);
+  background: rgba(4, 5, 9, 0.34);
 }
 .world-shell.ui-a .overlay-host[data-open="true"] .overlay-surface {
   top: calc(var(--hud-bottom, 72px) + 12px);
@@ -1252,7 +1252,7 @@
 
 /* 건물 조작 패널: 접고 펴는 구역 */
 .building-panel .panel-section {
-  border-bottom: 1px solid var(--a-line, #68795e66);
+  border-bottom: 1px solid var(--a-line, #595e7e66);
   padding: 2px 0 10px;
 }
 .building-panel .panel-section > summary {
@@ -1287,7 +1287,7 @@
 .building-panel .panel-section > summary small {
   font-weight: 400;
   font-size: 11px;
-  color: var(--a-sub, #a6b79d);
+  color: var(--a-sub, #999dbb);
 }
 .building-panel .panel-section .room-controls .subheading,
 .building-panel .panel-section .growth-controls > .subheading span {

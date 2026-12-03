@@ -29,14 +29,14 @@ function useAdditive(color: string, textured = true) {
 }
 const faceCamera: [number, number, number] = [-0.6, 0.7, 0];
 
-const STEAM = "#eef3ef",
+const STEAM = "#e6ddd0",
   sunTint = new Color();
 /** 정수: 옥상 배기구에서 피어오르는 수증기 */
 function Steam({ y, paused, seed }: { y: number; paused: boolean; seed: number }) {
   const group = useRef<Group>(null),
     clock = useRef(noise(seed) * 10),
     material = useMemo(
-      () => new MeshBasicMaterial({ color: "#eef3ef", transparent: true, opacity: 0.35, depthWrite: false }),
+      () => new MeshBasicMaterial({ color: "#e6ddd0", transparent: true, opacity: 0.35, depthWrite: false }),
       [],
     );
   useEffect(() => () => material.dispose(), [material]);
@@ -56,7 +56,7 @@ function Steam({ y, paused, seed }: { y: number; paused: boolean; seed: number }
   });
   return (
     <group ref={group}>
-      <Cylinder at={[0, y + 0.45, 0]} radius={0.38} height={0.9} color="#7e8b84" />
+      <Cylinder at={[0, y + 0.45, 0]} radius={0.38} height={0.9} color="#b1a08b" />
       {[0, 1, 2, 3].map((i) => (
         <mesh key={i} material={material}>
           <icosahedronGeometry args={[0.7, 0]} />
@@ -102,7 +102,7 @@ function Welding({ at, paused, seed }: { at: [number, number, number]; paused: b
           </mesh>
         ))}
       </group>
-      <Block at={[0.7, 0.4, 0]} size={[0.8, 0.8, 0.6]} color="#5d6159" />
+      <Block at={[0.7, 0.4, 0]} size={[0.8, 0.8, 0.6]} color="#68717b" />
     </group>
   );
 }
@@ -137,9 +137,9 @@ function Leaves({ y, paused, seed }: { y: number; paused: boolean; seed: number 
         {[-1, 0, 1].map((i) => (
           <group key={i} position={[i * 0.9, y + 0.35, (i % 2) * 0.4]}>
             <Block at={[0, 0, 0]} size={[0.7, 0.35, 0.7]} color="#5b4f3c" />
-            <Block at={[0, 0.55, 0]} size={[0.25, 0.8, 0.25]} color="#7da862" />
+            <Block at={[0, 0.55, 0]} size={[0.25, 0.8, 0.25]} color="#c3a37a" />
             <Block at={[0.25, 0.85, 0]} size={[0.6, 0.12, 0.35]} color="#8fbf6b" />
-            <Block at={[-0.22, 0.7, 0.1]} size={[0.5, 0.1, 0.32]} color="#6f9e57" />
+            <Block at={[-0.22, 0.7, 0.1]} size={[0.5, 0.1, 0.32]} color="#788da5" />
           </group>
         ))}
       </group>
@@ -169,9 +169,9 @@ function Searchlight({ y, paused, seed }: { y: number; paused: boolean; seed: nu
   });
   return (
     <group position={[0, y, 0]}>
-      <Cylinder at={[0, 0.5, 0]} radius={0.18} height={1} color="#545b52" />
+      <Cylinder at={[0, 0.5, 0]} radius={0.18} height={1} color="#616a75" />
       <group ref={head} position={[0, 1.1, 0]}>
-        <Block at={[0, 0, 0]} size={[0.7, 0.5, 0.9]} color="#3f463d" />
+        <Block at={[0, 0, 0]} size={[0.7, 0.5, 0.9]} color="#3b3f57" />
         {/* 비스듬히 아래로 뻗는 빛줄기와 바닥의 빛 원 */}
         {/* 원뿔의 꼭짓점(+Y)이 등, 밑면이 12 앞 바닥을 향하도록 */}
         <mesh

@@ -52,18 +52,18 @@ function CityBuilding({
     // 운영 중인 우리 건물만 "살아 있는" 색을 쓰고, 그 밖(멈춘 우리 건물·남의 건물·미확보)은 회색으로 바랜다.
     live = owned && b.status === "operating";
   const tint = !known
-    ? "#526466"
+    ? "#7f8d97"
     : live
       ? b.condition >= 99
-        ? "#a3ab98"
-        : "#8c958a"
+        ? "#d6c3a2"
+        : "#c4a983"
       : owned
-        ? "#737f77"
+        ? "#a9aeae"
         : b.type === "clinic"
-          ? "#979484"
+          ? "#c6c2b8"
           : b.type === "substation"
-            ? "#617471"
-            : "#757d72";
+            ? "#93a5ab"
+            : "#d3cbc1";
   const windows = useMemo(() => {
     const result: BoxItem[] = [];
     const floors = storeys;
@@ -78,14 +78,14 @@ function CityBuilding({
           continue;
         const color =
           b.active && noise(col + floor * 9 + b.id) < b.powerSupply * 0.62
-            ? "#d0b983"
+            ? "#ffc46e"
             : noise(col + floor + b.id) > 0.5
               ? live
-                ? "#37473e"
-                : "#2a312d"
+                ? "#3a4466"
+                : "#3a4050"
               : live
-                ? "#4d5d51"
-                : "#363d38";
+                ? "#4a5a7e"
+                : "#474c5a";
         result.push({
           position: [
             -w / 2 + 1.1 + col * 1.7,
@@ -109,11 +109,11 @@ function CityBuilding({
     return result;
   }, [b.id, b.active, b.powerSupply, b.condition, live, w, h, d]);
   const litWindows = useMemo(
-    () => windows.filter((i) => i.color === "#d0b983"),
+    () => windows.filter((i) => i.color === "#ffc46e"),
     [windows],
   );
   const darkWindows = useMemo(
-    () => windows.filter((i) => i.color !== "#d0b983"),
+    () => windows.filter((i) => i.color !== "#ffc46e"),
     [windows],
   );
   const floors = useMemo(
@@ -121,7 +121,7 @@ function CityBuilding({
       Array.from({ length: storeys }, (_, i) => ({
         position: [0, 0.7 + i * FLOOR_H, 0] as [number, number, number],
         scale: [w + 0.18, 0.16, d + 0.18] as [number, number, number],
-        color: live ? "#646b5a" : "#575a55",
+        color: live ? "#9a8a74" : "#7f8286",
       })),
     [w, h, d, live],
   );
@@ -234,7 +234,7 @@ function CityBuilding({
             <Block
               at={[0, 0.22, 0]}
               size={alongX ? [span, 0.3, 9] : [9, 0.3, span]}
-              color="#7f8471"
+              color="#b9a586"
             />
             {l.pending ? (
               // 공사 중: 양쪽 건물에서 진행률만큼 다리가 뻗어 나온다(틀은 옅게 전체)
@@ -242,7 +242,7 @@ function CityBuilding({
                 <Block
                   at={[0, 4, 0]}
                   size={alongX ? [span, 2.8, 4.5] : [4.5, 2.8, span]}
-                  color="#c9b67e"
+                  color="#e8cb8d"
                   opacity={0.18}
                 />
                 {[-1, 1].map((side) => {
@@ -253,7 +253,7 @@ function CityBuilding({
                       key={side}
                       at={alongX ? [c, 4, 0] : [0, 4, c]}
                       size={alongX ? [len, 2.8, 4.5] : [4.5, 2.8, len]}
-                      color="#b6b39a"
+                      color="#d8c6a6"
                     />
                   );
                 })}
@@ -262,15 +262,15 @@ function CityBuilding({
               <Block
                 at={[0, 4, 0]}
                 size={alongX ? [span, 2.8, 4.5] : [4.5, 2.8, span]}
-                color="#9d9c84"
+                color="#d0bc9c"
               />
             )}
             {!l.pending && (
               <Block
                 at={[0, 4.1, 0]}
                 size={alongX ? [span - 1, 0.8, 4.6] : [4.6, 0.8, span - 1]}
-                color={b.active ? "#d0b983" : "#3f4d44"}
-                emissive={b.active ? "#9c7540" : "#000000"}
+                color={b.active ? "#ffc46e" : "#4a5170"}
+                emissive={b.active ? "#d98a3c" : "#000000"}
               />
             )}
             {[-1, 1].map((side) => (
@@ -282,7 +282,7 @@ function CityBuilding({
                     : [0, 1.3, side * span * 0.2]
                 }
                 size={[0.6, 2.6, 0.6]}
-                color={l.pending ? "#a49c76" : "#6d7262"}
+                color={l.pending ? "#c9b48e" : "#3e8a87"}
               />
             ))}
           </group>
@@ -295,7 +295,7 @@ function CityBuilding({
       <Block
         at={[0, 0.36, 0]}
         size={[w + 0.8, 0.45, d + 0.8]}
-        color={live ? "#7a7f6b" : "#5f625c"}
+        color={live ? "#b49c7c" : "#8e9093"}
       />
       {!open && b.condition >= 99 && (
         <Block at={[0, baseH * 0.5, 0]} size={[w, baseH, d]} color={tint} />
@@ -306,12 +306,12 @@ function CityBuilding({
           <Block
             at={[0, baseH + extra * 0.5, 0]}
             size={[w, extra, d]}
-            color={live ? "#bbb699" : "#8a8a80"}
+            color={live ? "#e8d4b2" : "#d6cfc7"}
           />
           <Block
             at={[0, baseH, 0]}
             size={[w + 0.35, 0.4, d + 0.35]}
-            color="#8b8668"
+            color="#c8643c"
           />
         </>
       )}
@@ -320,7 +320,7 @@ function CityBuilding({
           <Block
             at={[0, 0.36, 0]}
             size={[w + 0.8, 0.45, d + 0.8]}
-            color="#747967"
+            color="#8e9093"
           />
           {!open && b.condition >= 99 && (
             <Block at={[0, h * 0.5, 0]} size={[w, h, d]} color={tint} />
@@ -363,36 +363,36 @@ function CityBuilding({
           {!open && (
             <>
               <BoxBatch items={darkWindows} />
-              <BoxBatch items={litWindows} emissive="#9c7540" />
+              <BoxBatch items={litWindows} emissive="#d98a3c" />
             </>
           )}
           <Block
             at={[0, 0.9, d / 2 + 0.08]}
             size={[industry ? 3 : 1.7, 1.9, 0.16]}
-            color="#263a30"
+            color="#2e3656"
           />
           <Block
             at={[0, 2.05, d / 2 + 0.25]}
             size={[industry ? 3.4 : 2.2, 0.2, 0.65]}
-            color="#8a8670"
+            color="#c8643c"
           />
           {known && (
             <Block
               at={[0, 2.5, d / 2 + 0.1]}
               size={[w * 0.62, 0.34, 0.16]}
-              color={industry ? "#9d9464" : "#666d58"}
+              color={industry ? "#e0b84a" : "#3e8a87"}
             />
           )}
           <Block
             at={[-w * 0.22, h * 0.95, 0]}
             size={[1.8, 0.75, 1.6]}
-            color="#575f52"
+            color="#9a8e80"
           />
           <Cylinder
             at={[-w * 0.25, h + 1, -d * 0.24]}
             radius={0.32}
             height={2}
-            color="#4b574b"
+            color="#3e8a87"
           />
         </>
       )}
@@ -401,7 +401,7 @@ function CityBuilding({
       {/* 켜진 창과 빛 번짐. 전력이 모자라면 이 묶음 전체가 깜빡인다. */}
       <group ref={lights}>
         {/* 낮에도 켜진 창이 보이도록 조금 더 밝게 */}
-        {!open && <BoxBatch items={litWindows} emissive="#c48c48" />}
+        {!open && <BoxBatch items={litWindows} emissive="#f0a654" />}
         {!open && litWindows.length > 0 && (
           <>
             <Glow
@@ -429,55 +429,55 @@ function CityBuilding({
       <Block
         at={[0, 0.9, d / 2 + 0.08]}
         size={[industry ? 3 : 1.7, 1.9, 0.16]}
-        color="#263a30"
+        color="#2e3656"
       />
       <Block
         at={[0, 2.05, d / 2 + 0.25]}
         size={[industry ? 3.4 : 2.2, 0.2, 0.65]}
-        color="#8a8670"
+        color="#c8643c"
       />
       {known && (
         <Block
           at={[0, 2.5, d / 2 + 0.1]}
           size={[w * 0.62, 0.34, 0.16]}
-          color={industry ? "#9d9464" : "#666d58"}
+          color={industry ? "#e0b84a" : "#3e8a87"}
         />
       )}
       <Block
         at={[-w * 0.22, h * 0.95, 0]}
         size={[1.8, 0.75, 1.6]}
-        color="#575f52"
+        color="#9a8e80"
       />
       <Cylinder
         at={[-w * 0.25, h + 1, -d * 0.24]}
         radius={0.32}
         height={2}
-        color="#4b574b"
+        color="#3e8a87"
       />
         </>
       )}
       {district && <DistrictBuildingArt
-        type={b.type} id={b.id} w={w} h={h} d={d} condition={b.condition}
+        type={b.type} id={b.id} w={w} h={h} d={d} condition={b.condition} live={live}
       />}
       {b.type === "residential" && (
         <>
           <Block
             at={[-w * 0.3, h * 0.7, d * 0.54]}
             size={[w * 0.34, h * 0.2, 1]}
-            color="#454f43"
+            color="#6f7f8f"
           />
           {[1, 3, 5].filter((i) => i < storeys).map((i) => (
             <Block
               key={i}
               at={[w * 0.32, i * FLOOR_H, d * 0.54]}
               size={[w * 0.25, 0.3, 1.4]}
-              color="#7b8069"
+              color="#c49a72"
             />
           ))}
           <Block
             at={[w * 0.12, h + 0.6, -d * 0.3]}
             size={[0.15, 2.7, 0.15]}
-            color="#454f43"
+            color="#6f7f8f"
             rotation={[0.1, 0.1, -0.1]}
           />
         </>
@@ -487,22 +487,22 @@ function CityBuilding({
           <Block
             at={[-w * 0.43, h * 0.33, 1]}
             size={[3.3, h * 0.67, d + 1.2]}
-            color="#90917b"
+            color="#c2b8a6"
           />
           <Block
             at={[w * 0.43, h * 0.33, 1]}
             size={[3.3, h * 0.67, d + 1.2]}
-            color="#90917b"
+            color="#c2b8a6"
           />
           <Block
             at={[0, h * 0.7, d / 2 + 0.1]}
             size={[2.6, 0.62, 0.18]}
-            color="#985b47"
+            color="#c8643c"
           />
           <Block
             at={[0, h * 0.7, d / 2 + 0.15]}
             size={[0.62, 2.6, 0.18]}
-            color="#985b47"
+            color="#c8643c"
           />
         </>
       )}
@@ -512,7 +512,7 @@ function CityBuilding({
             at={[0, h + 0.2, 0]}
             size={[w + 1, 0.4, d + 1]}
             rotation={[0, 0, 0.04]}
-            color="#656c5b"
+            color="#9a9690"
           />
           {[-3, 0, 3].map((x, i) => (
             <Cylinder
@@ -520,13 +520,13 @@ function CityBuilding({
               at={[x, 1.2, d * 0.6 + 1]}
               radius={0.7}
               height={2}
-              color={i % 2 ? "#797354" : "#585f4c"}
+              color={i % 2 ? "#b09a74" : "#8a8a90"}
             />
           ))}
           <Block
             at={[w * 0.65, 0.9, 0]}
             size={[1.8, 1.7, 2.2]}
-            color="#746b4d"
+            color="#a88a64"
           />
         </>
       )}
@@ -534,19 +534,19 @@ function CityBuilding({
         <>
           {[-2, 2].map((x) => (
             <group key={x} position={[x, 0, d * 0.7]}>
-              <Block at={[0, 1.25, 0]} size={[2.5, 2, 2.6]} color="#657b6a" />
+              <Block at={[0, 1.25, 0]} size={[2.5, 2, 2.6]} color="#7187a1" />
               {[-0.8, 0, 0.8].map((xx) => (
                 <Cylinder
                   key={xx}
                   at={[xx, 2.8, 0]}
                   radius={0.18}
                   height={1.3}
-                  color="#b5aa81"
+                  color="#e0cfa4"
                 />
               ))}
             </group>
           ))}
-          <Block at={[0, 5, d * 0.7]} size={[9, 0.28, 0.28]} color="#525f4e" />
+          <Block at={[0, 5, d * 0.7]} size={[9, 0.28, 0.28]} color="#7c8296" />
         </>
       )}
       {b.type === "waterworks" && (
@@ -557,13 +557,13 @@ function CityBuilding({
                 at={[x, 1.1, 0]}
                 radius={2.5}
                 height={2}
-                color="#879481"
+                color="#d7cec2"
               />
               <Cylinder
                 at={[x, 2.15, 0]}
                 radius={2.2}
                 height={0.1}
-                color="#4f7771"
+                color="#3e8a87"
               />
             </group>
           ))}
@@ -572,7 +572,7 @@ function CityBuilding({
             radius={0.2}
             height={8}
             rotation={[0, 0, Math.PI / 2]}
-            color="#778a7a"
+            color="#c9b8a1"
           />
         </>
       )}
@@ -582,7 +582,7 @@ function CityBuilding({
             at={[0, h + 0.8, 0]}
             size={[w * 0.7, 0.18, d * 0.7]}
             rotation={[0.25, 0, 0]}
-            color="#40585a"
+            color="#3b5f78"
           />
           {[-2, 0, 2].map((x) => (
             <Block
@@ -590,25 +590,25 @@ function CityBuilding({
               at={[x, h + 0.9, 0]}
               size={[0.08, 0.2, d * 0.75]}
               rotation={[0.25, 0, 0]}
-              color="#939c88"
+              color="#dfd7cc"
             />
           ))}
         </>
       )}
       {b.type === "tower" && (
         <>
-          <Block at={[0, h, 0]} size={[8, 0.6, 7]} color="#8b8c71" />
-          <Block at={[0, h + 2, 0]} size={[5, 3.4, 4]} color="#5d6e61" />
+          <Block at={[0, h, 0]} size={[8, 0.6, 7]} color="#bba98a" />
+          <Block at={[0, h + 2, 0]} size={[5, 3.4, 4]} color="#8190a1" />
           <Cylinder
             at={[0, h + 6, 0]}
             radius={0.12}
             height={5}
-            color="#b2ad88"
+            color="#e2d2a8"
           />
           <group position={[0, h + 4, 0]} ref={roof}>
             <mesh rotation={[Math.PI / 2, 0, 0.4]}>
               <sphereGeometry args={[1.7, 12, 8, 0, Math.PI]} />
-              <meshStandardMaterial color="#a2a591" side={2} />
+              <meshStandardMaterial color="#cdc6b2" side={2} />
             </mesh>
           </group>
         </>
@@ -617,7 +617,7 @@ function CityBuilding({
         <Block
           at={[0, 2.6, d * 0.6]}
           size={[w * 0.9, 0.15, 2.4]}
-          color="#657b57"
+          color="#758ba3"
           rotation={[0.12, 0, 0]}
         />
       )}
@@ -627,19 +627,19 @@ function CityBuilding({
             at={[w * 0.57, 2, d * 0.42]}
             radius={0.07}
             height={3.6}
-            color="#7b896e"
+            color="#cdbaa2"
           />
           <Block
             at={[w * 0.57 + 0.6, 3.2, d * 0.42]}
             size={[1.2, 0.7, 0.05]}
-            color="#80a17d"
+            color="#ceb491"
           />
           <Block
             at={[0, 0.62, d * 0.64]}
             size={[1.6, 0.15, 0.6]}
-            color="#cbb27a"
+            color="#f2c86a"
             emissive={
-              b.powered || b.status === "restoring" ? "#ac7d3f" : "#000000"
+              b.powered || b.status === "restoring" ? "#e08a3a" : "#000000"
             }
           />
         </>
@@ -649,14 +649,14 @@ function CityBuilding({
           <Block
             at={[0, h + 0.4, d * 0.15]}
             size={[w * 0.6, 0.8, d * 0.55]}
-            color="#557f50"
+            color="#7389a2"
           />
           {[-2, 0, 2].map((x) => (
             <Block
               key={x}
               at={[x, h + 1, d * 0.15]}
               size={[0.5, 0.8, d * 0.5]}
-              color="#7a9d61"
+              color="#86b266"
             />
           ))}
         </>
@@ -666,8 +666,8 @@ function CityBuilding({
           position={[w * 0.2, h + 1, 0]}
           ref={b.type !== "tower" ? roof : undefined}
         >
-          <Block at={[0, 0, 0]} size={[3, 0.12, 0.3]} color="#b0b094" />
-          <Block at={[0, 0, 0]} size={[0.3, 0.12, 3]} color="#b0b094" />
+          <Block at={[0, 0, 0]} size={[3, 0.12, 0.3]} color="#d8ccb0" />
+          <Block at={[0, 0, 0]} size={[0.3, 0.12, 3]} color="#d8ccb0" />
         </group>
       )}
       {selected && (
@@ -677,7 +677,7 @@ function CityBuilding({
               args={[Math.max(w, d) * 0.64, Math.max(w, d) * 0.67, 48]}
             />
             <meshBasicMaterial
-              color="#c6d9a4"
+              color="#cfe6a8"
               transparent
               opacity={0.75}
               depthWrite={false}
@@ -738,7 +738,7 @@ function StatusOutline({ w, d, live }: { w: number; d: number; live: boolean }) 
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
   }, [pieces]);
-  const color = useMemo(() => new Color(live ? "#6fe0bd" : "#9aa29a"), [live]);
+  const color = useMemo(() => new Color(live ? "#6fe0bd" : "#c4b9ab"), [live]);
   return (
     <instancedMesh
       key={pieces.length}
