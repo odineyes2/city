@@ -44,6 +44,20 @@ describe("서린의 상태 안내",()=>{
     fireEvent.click(screen.getByRole("button",{name:"처음 안내 다시 보기"}));
     expect(screen.getByText(`처음 안내 1 / ${LESSON_COUNT}`)).toBeTruthy();
   });
+  it("첫 안내에서만 무대와 투명 초상화를 표시하고 로드 실패에도 대화를 유지한다",()=>{
+    const game=newGame(80), props={game,presentation:presentGame(game,0),active:true,onNavigate:vi.fn()};
+    render(<GuideDialogue {...props}/>);
+    expect(screen.getByRole("complementary",{name:"개척 기록"})).toBeTruthy();
+    const portrait=screen.getByRole("img",{name:"서린"});
+    expect(portrait.getAttribute("src")).toBe("/mascot/seorin-stage.webp");
+    fireEvent.error(portrait);
+    expect(screen.getByRole("heading",{name:"다시 불을 켜는 도시"})).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:"다음"}));
+    expect(screen.getByText("첫 쉘터 살펴보기")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:"안내 건너뛰기"}));
+    expect(screen.queryByRole("complementary",{name:"개척 기록"})).toBeNull();
+    expect(screen.getByRole("navigation",{name:"서린에게 물어보기"})).toBeTruthy();
+  });
   it("다른 오버레이에서는 숨기고 손상된 UI 저장을 게임 저장과 분리한다",()=>{
     window.localStorage.setItem("ashen-city-guide-v1",'{broken');
     const game=newGame(79), props={game,presentation:presentGame(game,0),onNavigate:vi.fn()};
