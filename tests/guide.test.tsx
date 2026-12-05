@@ -52,7 +52,7 @@ describe("서린의 상태 안내",()=>{
       const {container}=render(<GuideDialogue {...props}/>);
       expect(container.querySelector(".guide-dialogue--strip")).toBeTruthy();
       const portrait=screen.getByRole("img",{name:"서린"});
-      expect(portrait.getAttribute("src")).toBe("/mascot/seorin/neutral.webp");
+      expect(portrait.getAttribute("src")).toBe("/mascot/seorin/welcome.webp");
       expect(screen.getByLabelText("현재 안내").textContent).toBe("도시 둘러보기");
       const map=document.getElementById("map")!;
       fireEvent.pointerDown(map); fireEvent.pointerUp(map);

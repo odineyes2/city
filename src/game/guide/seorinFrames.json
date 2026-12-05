@@ -4,18 +4,139 @@
   "eyes": {
    "half": {
     "src": "/mascot/seorin/neutral-eyes-half.webp",
-    "x": 34.7656,
-    "y": 28.125,
-    "w": 39.0625,
-    "h": 17.5781
+    "x": 35.1562,
+    "y": 28.5156,
+    "w": 38.2812,
+    "h": 15.625
    },
    "closed": {
     "src": "/mascot/seorin/neutral-eyes-closed.webp",
-    "x": 34.7656,
-    "y": 26.5625,
-    "w": 39.0625,
-    "h": 19.1406
+    "x": 35.1562,
+    "y": 27.3438,
+    "w": 38.2812,
+    "h": 17.1875
    }
-  }
+  },
+  "mouth": [
+   {
+    "src": "/mascot/seorin/neutral-mouth-0.webp",
+    "x": 47.6562,
+    "y": 49.6094,
+    "w": 6.25,
+    "h": 6.25
+   },
+   {
+    "src": "/mascot/seorin/neutral-mouth-1.webp",
+    "x": 46.0938,
+    "y": 48.8281,
+    "w": 10.5469,
+    "h": 7.4219
+   }
+  ]
+ },
+ "welcome": {
+  "base": "/mascot/seorin/welcome.webp",
+  "eyes": {
+   "half": {
+    "src": "/mascot/seorin/welcome-eyes-half.webp",
+    "x": 34.7656,
+    "y": 30.0781,
+    "w": 38.6719,
+    "h": 14.4531
+   },
+   "closed": {
+    "src": "/mascot/seorin/welcome-eyes-closed.webp",
+    "x": 35.1562,
+    "y": 30.0781,
+    "w": 38.2812,
+    "h": 15.625
+   }
+  },
+  "mouth": [
+   {
+    "src": "/mascot/seorin/welcome-mouth-0.webp",
+    "x": 44.1406,
+    "y": 45.7031,
+    "w": 15.625,
+    "h": 10.5469
+   },
+   {
+    "src": "/mascot/seorin/welcome-mouth-1.webp",
+    "x": 44.1406,
+    "y": 45.7031,
+    "w": 15.625,
+    "h": 10.1562
+   }
+  ]
+ },
+ "explain": {
+  "base": "/mascot/seorin/explain.webp",
+  "eyes": {
+   "half": {
+    "src": "/mascot/seorin/explain-eyes-half.webp",
+    "x": 35.1562,
+    "y": 28.5156,
+    "w": 38.2812,
+    "h": 16.0156
+   },
+   "closed": {
+    "src": "/mascot/seorin/explain-eyes-closed.webp",
+    "x": 35.1562,
+    "y": 27.7344,
+    "w": 38.2812,
+    "h": 16.7969
+   }
+  },
+  "mouth": [
+   {
+    "src": "/mascot/seorin/explain-mouth-0.webp",
+    "x": 47.2656,
+    "y": 50.0,
+    "w": 7.8125,
+    "h": 5.4688
+   },
+   {
+    "src": "/mascot/seorin/explain-mouth-1.webp",
+    "x": 47.6562,
+    "y": 49.6094,
+    "w": 7.0312,
+    "h": 6.6406
+   }
+  ]
+ },
+ "concern": {
+  "base": "/mascot/seorin/concern.webp",
+  "eyes": {
+   "half": {
+    "src": "/mascot/seorin/concern-eyes-half.webp",
+    "x": 35.1562,
+    "y": 29.2969,
+    "w": 38.2812,
+    "h": 15.625
+   },
+   "closed": {
+    "src": "/mascot/seorin/concern-eyes-closed.webp",
+    "x": 35.1562,
+    "y": 25.7812,
+    "w": 38.2812,
+    "h": 18.75
+   }
+  },
+  "mouth": [
+   {
+    "src": "/mascot/seorin/concern-mouth-0.webp",
+    "x": 46.875,
+    "y": 44.5312,
+    "w": 8.5938,
+    "h": 10.1562
+   },
+   {
+    "src": "/mascot/seorin/concern-mouth-1.webp",
+    "x": 46.0938,
+    "y": 48.8281,
+    "w": 9.7656,
+    "h": 6.6406
+   }
+  ]
  }
 }

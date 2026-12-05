@@ -4,8 +4,8 @@
 화면에서는 기본 그림 위에 눈 조각과 입 조각을 각각 바꿔 끼운다(섞지 않음). 눈을 감은 채 말하는 조합도 된다.
 
 사용: python scripts/seorin-patches.py config.json
-config 예:
-{"mask": "mask.png", "size": 768,
+config 예(eye_box·mouth_box는 원본 1024 좌표, 그 밖의 변화는 버린다 — 편집이 다른 부위를 건드려도 조각끼리 안 겹치게):
+{"mask": "mask.png", "size": 768, "eye_box": [300,200,800,462], "mouth_box": [360,462,700,620],
  "expressions": {"neutral": {"base": "base.png", "eyes": {"half": "h.png", "closed": "c.png"}, "mouth": ["a.png", "o.png"]}}}
 결과: public/mascot/seorin/<표정>*.webp 와 src/game/guide/seorinFrames.json
 """
@@ -22,12 +22,13 @@ SNAP = 4  # 1024 → 768 축소에서 정수 좌표가 되도록 4의 배수로 
 
 def changed(base, frame, clip=None):
     d = ImageChops.difference(base, frame).convert("L").point(lambda v: 255 if v > 14 else 0)
-    d = d.filter(ImageFilter.MaxFilter(7))  # 경계를 조금 넓혀 이음매를 없앤다
+    # 편집이 머리카락 선을 살짝 옮긴 가는 변화는 버리고(열기: 줄였다 다시 넓힘) 눈·입 덩어리만 남긴다
+    d = d.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(15))
     if clip:  # 다른 부위 변화는 버린다(예: 입 편집이 눈을 살짝 건드린 것)
         keep = Image.new("L", d.size, 0)
         keep.paste(255, clip)
         d = ImageChops.multiply(d, keep)
-    return d
+    return d.filter(ImageFilter.GaussianBlur(2))  # 가장자리 2px만 부드럽게(프레임 섞기가 아니라 이음매 감추기)
 
 
 def snap_box(box, size):
@@ -69,17 +70,14 @@ def main(config_path):
         full.putalpha(mask)
         full.resize((cfg.get("size", 768),) * 2, Image.LANCZOS).save(OUT / f"{expr}.webp", quality=90, method=6)
         entry = {"base": f"/mascot/seorin/{expr}.webp"}
-        eye_bottom = None
+        eye_box = tuple(cfg["eye_box"]) if cfg.get("eye_box") else None
+        mouth_box = tuple(cfg["mouth_box"]) if cfg.get("mouth_box") else (0, base.height * 2 // 5, base.width, base.height)
         if spec.get("eyes"):
-            eyes = {k: patch(f"{expr}-eyes-{k}", base, load(v), mask, scale) for k, v in spec["eyes"].items()}
+            eyes = {k: patch(f"{expr}-eyes-{k}", base, load(v), mask, scale, eye_box) for k, v in spec["eyes"].items()}
             if all(eyes.values()):
-                eye_bottom = max(p["box"][3] for p in eyes.values())
                 entry["eyes"] = {k: {kk: vv for kk, vv in p.items() if kk != "box"} for k, p in eyes.items()}
         if spec.get("mouth"):
-            # 입 조각은 눈 아래만 본다. 눈 조각이 없으면 얼굴 아래쪽 절반 정도부터.
-            top = eye_bottom if eye_bottom else base.height * 2 // 5
-            clip = (0, top, base.width, base.height)
-            mouths = [patch(f"{expr}-mouth-{i}", base, load(v), mask, scale, clip) for i, v in enumerate(spec["mouth"])]
+            mouths = [patch(f"{expr}-mouth-{i}", base, load(v), mask, scale, mouth_box) for i, v in enumerate(spec["mouth"])]
             mouths = [{k: v for k, v in m.items() if k != "box"} for m in mouths if m]
             if mouths:
                 entry["mouth"] = mouths
