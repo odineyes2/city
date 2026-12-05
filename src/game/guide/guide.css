@@ -48,7 +48,8 @@
 
 /* 숨쉬기: 아래를 축으로 아주 조금 부풀었다 가라앉는다. */
 .seorin-portrait img{display:block;height:100%;width:100%;object-fit:contain;object-position:center bottom;
-  transform-origin:50% 100%;animation:seorin-breathe 4.2s ease-in-out infinite;user-select:none}
+  transform-origin:50% 100%;animation:seorin-breathe 4.2s ease-in-out infinite;user-select:none;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%);mask-image:linear-gradient(180deg,transparent 0,#000 9%)}
 @keyframes seorin-breathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-1.5px) scale(1.006,1.014)}}
 
 /* 안내가 짚는 화면 요소 */

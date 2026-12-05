@@ -1,11 +1,10 @@
 // 서린 초상화: 숨쉬기(CSS)와 눈 깜빡임(프레임 바꿔 끼우기). 프레임은 섞지 않고 순서대로 바꾼다(반투명 섞기는 잔상).
-// 깜빡임 프레임이 하나라도 없거나 못 불러오면 깜빡임만 끄고 기본 그림은 그대로 둔다.
+// 깜빡임 프레임을 못 불러오면 깜빡임만 끄고 기본 그림은 그대로 둔다. 다음 단계: 말할 때 입 프레임.
 import { useEffect, useState } from "react";
 
 export interface PortraitFrames { base: string; half?: string; closed?: string }
-/** public/mascot/seorin-guide.json이 있으면 그 프레임을, 없으면 이 기본값을 쓴다. */
-export const DEFAULT_FRAMES: PortraitFrames = { base: "/mascot/seorin-stage.webp" };
-const MANIFEST = "/mascot/seorin-guide.json";
+/** 기본 그림 + 같은 그림에서 눈만 고친 프레임(nightshift 지시형 편집, 얼굴 밖은 원본 그대로). */
+export const FRAMES: PortraitFrames = { base: "/mascot/seorin-guide.webp", half: "/mascot/seorin-guide-half.webp", closed: "/mascot/seorin-guide-closed.webp" };
 type Eye = "open" | "half" | "closed";
 const BLINK: [Eye, number][] = [["half", 45], ["closed", 70], ["half", 45], ["open", 0]];
 
@@ -17,18 +16,9 @@ function preload(src: string) {
 }
 
 export default function SeorinPortrait({ className, onFail }: { className?: string; onFail?: () => void }) {
-  const [frames, setFrames] = useState<PortraitFrames>(DEFAULT_FRAMES);
+  const frames = FRAMES;
   const [canBlink, setCanBlink] = useState(false);
   const [eye, setEye] = useState<Eye>("open");
-  // 프레임 목록: 새 그림을 넣을 때 코드를 고치지 않도록 public의 작은 JSON에서 읽는다.
-  useEffect(() => {
-    let live = true;
-    if (typeof fetch !== "function") return;
-    fetch(MANIFEST).then(r => r.ok ? r.json() : null).then((v: Partial<PortraitFrames> | null) => {
-      if (live && v && typeof v.base === "string") setFrames({ base: v.base, half: v.half, closed: v.closed });
-    }).catch(() => { /* 목록이 없으면 기본 그림 */ });
-    return () => { live = false; };
-  }, []);
   useEffect(() => {
     let live = true;
     setCanBlink(false);
