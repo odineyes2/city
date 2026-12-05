@@ -1,7 +1,7 @@
 """등장인물 명부 100명 — 이 파일이 원본이다.
 
 python scripts/roster.py 로 src/data/roster.json(게임이 읽음)과 docs/ROSTER.md(검토용 표 + 초상화 프롬프트)를 만든다.
-명단이 확정될 때까지 초상화는 그리지 않고 프롬프트만 둔다. 세계관은 사이버펑크 '인상'만 빌린 새 설정이다
+초상화는 2026-12-05 이 프롬프트로 그려 public/portraits/<번호>.webp(512px)에 넣었다. 사람을 바꾸면 그 사람만 다시 그린다. 세계관은 사이버펑크 '인상'만 빌린 새 설정이다
 (기존 작품의 직업 이름·용어를 쓰지 않는다).
 """
 import json
@@ -193,7 +193,9 @@ def prompt(e: dict) -> str:
     seed = seed_of(e["id"])
     accent = ACCENT[(seed * 5 + 3) % len(ACCENT)]
     accessory = ACCESSORY[(seed * 11 + 1) % len(ACCESSORY)]
-    who = ("1girl, solo, adult woman" if e["gender"] == "female" else "1boy, solo, adult man")
+    # 남자는 그림체 모델이 여리게 그리는 경향이 있어 남성 특징을 분명히 적는다(나이 든 사람은 수염 자국)
+    who = ("1girl, solo, adult woman" if e["gender"] == "female"
+           else "1boy, solo, male focus, adult man, masculine face, defined jawline" + (", light stubble" if e["age"] >= 40 and not android else ""))
     parts = [who, age_word(e["age"], android)]
     if NATION_LOOK.get(e["nation"]):
         parts.append(NATION_LOOK[e["nation"]])
@@ -207,6 +209,8 @@ def prompt(e: dict) -> str:
 
 
 NEGATIVE = "lowres, bad anatomy, bad hands, extra fingers, text, watermark, logo, nsfw, cleavage, child, multiple people, olive green, khaki, horror"
+# 남자 초상화에 더하는 네거티브
+NEGATIVE_MALE = "1girl, female, feminine, breasts, long eyelashes, makeup"
 
 
 def main():
@@ -229,7 +233,7 @@ def main():
     jobs = {k: {"name": v[0], "role": v[1], "description": v[2]} for k, v in JOBS.items()}
     out = ROOT / "src" / "data" / "roster.json"
     out.parent.mkdir(exist_ok=True)
-    out.write_text(json.dumps({"jobs": jobs, "people": people, "negative": NEGATIVE}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    out.write_text(json.dumps({"jobs": jobs, "people": people, "negative": NEGATIVE, "negativeMale": NEGATIVE_MALE}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     write_doc(people, jobs)
     print("wrote", out, len(people))
 
@@ -246,7 +250,7 @@ def write_doc(people, jobs):
         "# 등장인물 명부 (100명)",
         "",
         "원본은 `scripts/roster.py`. 고치면 `python scripts/roster.py`로 이 문서와 `src/data/roster.json`을 다시 만든다.",
-        "명단이 확정될 때까지 초상화는 그리지 않고 프롬프트만 둔다. 공통 네거티브: `" + NEGATIVE + "`",
+        "공통 네거티브: `" + NEGATIVE + "` · 남자는 여기에 `" + NEGATIVE_MALE + "`를 더한다.",
         "",
         "- 성별: " + " · ".join(f"{k} {v}" for k, v in gc.items()),
         "- 역할: " + " · ".join(f"{k} {v}" for k, v in rc.items()),

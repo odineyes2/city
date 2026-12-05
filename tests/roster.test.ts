@@ -1,5 +1,6 @@
 // 등장인물 명부와 안드로이드 규칙
 import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
 import { advance, dispatch, economy, newGame, serialize } from "../src/engine";
 import { workerEfficiency } from "../src/economy";
 import { decodeSave } from "../src/save";
@@ -20,6 +21,9 @@ describe("등장인물 명부", () => {
     }
     expect(ROSTER.filter((e) => e.android)).toHaveLength(10);
     expect(new Set(ROSTER.map((e) => e.nation)).size).toBeGreaterThan(15);
+  });
+  it("명부 100명 모두 초상화 그림 파일이 있다", () => {
+    for (const e of ROSTER) expect(existsSync(`public/portraits/${e.id}.webp`), e.id).toBe(true);
   });
   it("이미 나온 사람(아이디·이름)은 다시 뽑지 않는다", () => {
     const used = ROSTER.slice(0, 99).map((e) => e.id);

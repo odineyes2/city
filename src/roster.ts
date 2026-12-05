@@ -31,6 +31,8 @@ export const JOBS = data.jobs as Record<string, Job>;
 export const ROSTER = data.people as RosterEntry[];
 export const PORTRAIT_NEGATIVE = data.negative;
 export const rosterById = (id: string) => ROSTER.find((e) => e.id === id);
+/** 명부 사람의 초상화 그림(public/portraits/<번호>.webp). 명부 밖 사람은 null(그림 대신 SVG 초상) */
+export const portraitOf = (id: string) => (rosterById(id) ? `/portraits/${id}.webp` : null);
 /** 직업 이름(없으면 null) */
 export const jobName = (job: string | undefined) => (job && JOBS[job]?.name) || null;
 

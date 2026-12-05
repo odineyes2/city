@@ -1,7 +1,7 @@
 # 등장인물 명부 (100명)
 
 원본은 `scripts/roster.py`. 고치면 `python scripts/roster.py`로 이 문서와 `src/data/roster.json`을 다시 만든다.
-명단이 확정될 때까지 초상화는 그리지 않고 프롬프트만 둔다. 공통 네거티브: `lowres, bad anatomy, bad hands, extra fingers, text, watermark, logo, nsfw, cleavage, child, multiple people, olive green, khaki, horror`
+공통 네거티브: `lowres, bad anatomy, bad hands, extra fingers, text, watermark, logo, nsfw, cleavage, child, multiple people, olive green, khaki, horror` · 남자는 여기에 `1girl, female, feminine, breasts, long eyelashes, makeup`를 더한다.
 
 - 성별: 여 53 · 남 47
 - 역할: 재배 21 · 기술 28 · 수색 31 · 경비 20
@@ -143,7 +143,7 @@
 **r002 도윤**
 
 ```
-1boy, solo, adult man, adult, East Asian, fair skin, black hair, short hair, magnifier headband, tool vest full of wires, soldering iron, lime small flower pin, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, fair skin, black hair, short hair, magnifier headband, tool vest full of wires, soldering iron, lime small flower pin, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r003 하린**
@@ -155,13 +155,13 @@
 **r004 서진**
 
 ```
-1boy, solo, adult man, adult, East Asian, fair skin, black hair, cropped hair, light armored vest over a dark suit, earpiece, orange bandage on the cheek, orange armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, fair skin, black hair, cropped hair, light armored vest over a dark suit, earpiece, orange bandage on the cheek, orange armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r005 지호**
 
 ```
-1boy, solo, adult man, young adult, East Asian, light tan skin, black hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, pink goggles around the neck, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, young adult, East Asian, light tan skin, black hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, pink goggles around the neck, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r006 수아**
@@ -173,7 +173,7 @@
 **r007 이준**
 
 ```
-1boy, solo, adult man, middle-aged, East Asian, tan skin, black hair, short hair, insulated jacket, climbing harness straps, cable coil on shoulder, red headphones around the neck, red armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, light stubble, middle-aged, East Asian, tan skin, black hair, short hair, insulated jacket, climbing harness straps, cable coil on shoulder, red headphones around the neck, red armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r008 나래**
@@ -185,7 +185,7 @@
 **r009 민재**
 
 ```
-1boy, solo, adult man, adult, East Asian, fair skin, brown hair, cropped hair, workshop jacket with drone parts, small drone perched on shoulder, yellow small flower pin, yellow armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, fair skin, brown hair, cropped hair, workshop jacket with drone parts, small drone perched on shoulder, yellow small flower pin, yellow armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r010 해솔**
@@ -203,7 +203,7 @@
 **r012 하람**
 
 ```
-1boy, solo, adult man, adult, East Asian, light tan skin, black hair, swept-back hair, long coat, rifle strap across the chest, fingerless gloves, sky blue bandana, sky blue armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, light tan skin, black hair, swept-back hair, long coat, rifle strap across the chest, fingerless gloves, sky blue bandana, sky blue armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r013 새봄**
@@ -215,7 +215,7 @@
 **r014 태오**
 
 ```
-1boy, solo, adult man, adult, East Asian, tan skin, black hair, cropped hair, taped knuckles, sleeveless jacket, small scar, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, cropped hair, taped knuckles, sleeveless jacket, small scar, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r015 다온**
@@ -227,7 +227,7 @@
 **r016 로운**
 
 ```
-1boy, solo, adult man, adult, East Asian, light tan skin, black hair, short hair, layered scavenger gear, utility belt, scratched goggles pushed up, red headphones around the neck, red armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, light tan skin, black hair, short hair, layered scavenger gear, utility belt, scratched goggles pushed up, red headphones around the neck, red armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r017 은솔**
@@ -239,7 +239,7 @@
 **r018 시우**
 
 ```
-1boy, solo, adult man, young adult, East Asian, fair skin, black hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, yellow small flower pin, yellow armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, young adult, East Asian, fair skin, black hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, yellow small flower pin, yellow armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r019 보람**
@@ -251,7 +251,7 @@
 **r020 건우**
 
 ```
-1boy, solo, adult man, adult, East Asian, tan skin, black hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, lime small flower pin, lime armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, lime small flower pin, lime armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r021 여름**
@@ -263,7 +263,7 @@
 **r022 한결**
 
 ```
-1boy, solo, adult man, middle-aged, East Asian, fair skin, gray hair, short hair, light armored vest over a dark suit, earpiece, orange bandage on the cheek, orange armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, light stubble, middle-aged, East Asian, fair skin, gray hair, short hair, light armored vest over a dark suit, earpiece, orange bandage on the cheek, orange armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r023 다솜**
@@ -275,7 +275,7 @@
 **r024 우진**
 
 ```
-1boy, solo, adult man, adult, East Asian, light tan skin, brown hair, swept-back hair, hooded jacket, data cables, old drives clipped to belt, mint scarf, mint armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, light tan skin, brown hair, swept-back hair, hooded jacket, data cables, old drives clipped to belt, mint scarf, mint armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r025 소이**
@@ -287,7 +287,7 @@
 **r026 강산**
 
 ```
-1boy, solo, adult man, middle-aged, East Asian, tan skin, gray hair, short hair, patched field coat, cloth mask around the neck, spore jars on belt, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, light stubble, middle-aged, East Asian, tan skin, gray hair, short hair, patched field coat, cloth mask around the neck, spore jars on belt, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r027 아라**
@@ -299,7 +299,7 @@
 **r028 누리**
 
 ```
-1boy, solo, adult man, young adult, East Asian, light tan skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, lime bandana, lime armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, young adult, East Asian, light tan skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, lime bandana, lime armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r029 예린**
@@ -311,7 +311,7 @@
 **r030 준호**
 
 ```
-1boy, solo, adult man, adult, East Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, sky blue bandana, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, sky blue bandana, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r031 하루카**
@@ -323,7 +323,7 @@
 **r032 렌**
 
 ```
-1boy, solo, adult man, adult, East Asian, fair skin, black hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, pink goggles around the neck, pink armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, fair skin, black hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, pink goggles around the neck, pink armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r033 유키**
@@ -335,7 +335,7 @@
 **r034 다이스케**
 
 ```
-1boy, solo, adult man, middle-aged, East Asian, light tan skin, gray hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, red headphones around the neck, red armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, light stubble, middle-aged, East Asian, light tan skin, gray hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, red headphones around the neck, red armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r035 미오**
@@ -347,7 +347,7 @@
 **r036 소타**
 
 ```
-1boy, solo, adult man, adult, East Asian, fair skin, brown hair, short hair, hooded jacket, data cables, old drives clipped to belt, yellow small flower pin, yellow armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, fair skin, brown hair, short hair, hooded jacket, data cables, old drives clipped to belt, yellow small flower pin, yellow armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r037 아야메**
@@ -365,7 +365,7 @@
 **r039 하오**
 
 ```
-1boy, solo, adult man, adult, East Asian, light tan skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, orange goggles around the neck, orange armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, light tan skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, orange goggles around the neck, orange armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r040 샤오위**
@@ -377,7 +377,7 @@
 **r041 웨이**
 
 ```
-1boy, solo, adult man, adult, East Asian, fair skin, black hair, short hair, light armored vest over a dark suit, earpiece, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, fair skin, black hair, short hair, light armored vest over a dark suit, earpiece, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r042 린**
@@ -389,7 +389,7 @@
 **r043 즈하오**
 
 ```
-1boy, solo, adult man, adult, East Asian, fair skin, brown hair, swept-back hair, workshop jacket with drone parts, small drone perched on shoulder, red headphones around the neck, red armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, fair skin, brown hair, swept-back hair, workshop jacket with drone parts, small drone perched on shoulder, red headphones around the neck, red armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r044 춘화**
@@ -407,7 +407,7 @@
 **r046 쩐 바오**
 
 ```
-1boy, solo, adult man, adult, Southeast Asian, tan skin, black hair, cropped hair, magnifier headband, tool vest full of wires, soldering iron, lime bandana, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Southeast Asian, tan skin, black hair, cropped hair, magnifier headband, tool vest full of wires, soldering iron, lime bandana, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r047 마이**
@@ -425,7 +425,7 @@
 **r049 파올로**
 
 ```
-1boy, solo, adult man, adult, Southeast Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, pink scarf, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Southeast Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, pink scarf, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r050 제니**
@@ -443,7 +443,7 @@
 **r052 마커스**
 
 ```
-1boy, solo, adult man, adult, dark brown skin, black hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, red headphones around the neck, red armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, dark brown skin, black hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, red headphones around the neck, red armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r053 데이지**
@@ -455,7 +455,7 @@
 **r054 조던**
 
 ```
-1boy, solo, adult man, adult, dark brown skin, black hair, short hair, hoodie, portable antenna on back, glowing wrist display, yellow small flower pin, yellow armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, dark brown skin, black hair, short hair, hoodie, portable antenna on back, glowing wrist display, yellow small flower pin, yellow armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r055 에밀리**
@@ -467,7 +467,7 @@
 **r056 타일러**
 
 ```
-1boy, solo, adult man, young adult, fair skin, blonde hair, cropped hair, taped knuckles, sleeveless jacket, small scar, sky blue bandage on the cheek, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, young adult, fair skin, blonde hair, cropped hair, taped knuckles, sleeveless jacket, small scar, sky blue bandage on the cheek, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r057 루시아**
@@ -479,7 +479,7 @@
 **r058 마테오**
 
 ```
-1boy, solo, adult man, adult, Latin American, tan skin, black hair, swept-back hair, workshop jacket with drone parts, small drone perched on shoulder, pink scarf, pink armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Latin American, tan skin, black hair, swept-back hair, workshop jacket with drone parts, small drone perched on shoulder, pink scarf, pink armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r059 이사벨**
@@ -491,7 +491,7 @@
 **r060 디에고**
 
 ```
-1boy, solo, adult man, middle-aged, Latin American, tan skin, gray hair, short hair, light armored vest over a dark suit, earpiece, mint scarf, mint armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, light stubble, middle-aged, Latin American, tan skin, gray hair, short hair, light armored vest over a dark suit, earpiece, mint scarf, mint armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r061 카밀라**
@@ -503,7 +503,7 @@
 **r062 하파엘**
 
 ```
-1boy, solo, adult man, adult, Brazilian, dark brown skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Brazilian, dark brown skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r063 베아트리스**
@@ -515,7 +515,7 @@
 **r064 노아**
 
 ```
-1boy, solo, adult man, adult, fair skin, brown hair, short hair, magnifier headband, tool vest full of wires, soldering iron, lime bandana, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, fair skin, brown hair, short hair, magnifier headband, tool vest full of wires, soldering iron, lime bandana, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r065 클로이**
@@ -533,7 +533,7 @@
 **r067 바티스트**
 
 ```
-1boy, solo, adult man, adult, European, fair skin, auburn hair, swept-back hair, hooded jacket, data cables, old drives clipped to belt, pink scarf, pink armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, European, fair skin, auburn hair, swept-back hair, hooded jacket, data cables, old drives clipped to belt, pink scarf, pink armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r068 마농**
@@ -545,7 +545,7 @@
 **r069 루카스**
 
 ```
-1boy, solo, adult man, adult, European, fair skin, blonde hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, red backpack straps, red armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, European, fair skin, blonde hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, red backpack straps, red armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r070 한나**
@@ -557,7 +557,7 @@
 **r071 펠릭스**
 
 ```
-1boy, solo, adult man, adult, European, fair skin, brown hair, short hair, taped knuckles, sleeveless jacket, small scar, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, European, fair skin, brown hair, short hair, taped knuckles, sleeveless jacket, small scar, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r072 아냐**
@@ -569,7 +569,7 @@
 **r073 드미트리**
 
 ```
-1boy, solo, adult man, middle-aged, Eastern European, fair skin, gray hair, cropped hair, light armored vest over a dark suit, earpiece, lime bandana, lime armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, light stubble, middle-aged, Eastern European, fair skin, gray hair, cropped hair, light armored vest over a dark suit, earpiece, lime bandana, lime armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r074 올가**
@@ -581,7 +581,7 @@
 **r075 올리버**
 
 ```
-1boy, solo, adult man, adult, British, fair skin, brown hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, orange goggles around the neck, orange armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, British, fair skin, brown hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, orange goggles around the neck, orange armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r076 에이미**
@@ -599,7 +599,7 @@
 **r078 마르코**
 
 ```
-1boy, solo, adult man, adult, Italian, light tan skin, black hair, short hair, layered scavenger gear, utility belt, scratched goggles pushed up, red backpack straps, red armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Italian, light tan skin, black hair, short hair, layered scavenger gear, utility belt, scratched goggles pushed up, red backpack straps, red armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r079 카롤리나**
@@ -611,7 +611,7 @@
 **r080 토마시**
 
 ```
-1boy, solo, adult man, adult, Eastern European, fair skin, brown hair, cropped hair, patched field coat, cloth mask around the neck, spore jars on belt, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Eastern European, fair skin, brown hair, cropped hair, patched field coat, cloth mask around the neck, spore jars on belt, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r081 프리야**
@@ -623,7 +623,7 @@
 **r082 아르준**
 
 ```
-1boy, solo, adult man, adult, South Asian, tan skin, black hair, short hair, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, lime bandana, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, South Asian, tan skin, black hair, short hair, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, lime bandana, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r083 아난야**
@@ -635,7 +635,7 @@
 **r084 치네두**
 
 ```
-1boy, solo, adult man, adult, West African, dark brown skin, black hair, cropped hair, workshop jacket with drone parts, small drone perched on shoulder, orange goggles around the neck, orange armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, West African, dark brown skin, black hair, cropped hair, workshop jacket with drone parts, small drone perched on shoulder, orange goggles around the neck, orange armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r085 아다에제**
@@ -653,13 +653,13 @@
 **r087 오마르**
 
 ```
-1boy, solo, adult man, middle-aged, Middle Eastern, tan skin, gray hair, short hair, rolled-up sleeves, stained cook jacket, ladle tucked in belt, red backpack straps, red armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, light stubble, middle-aged, Middle Eastern, tan skin, gray hair, short hair, rolled-up sleeves, stained cook jacket, ladle tucked in belt, red backpack straps, red armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r088 다리우스**
 
 ```
-1boy, solo, adult man, adult, Persian, tan skin, black hair, swept-back hair, long coat, rifle strap across the chest, fingerless gloves, purple small flower pin, purple armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Persian, tan skin, black hair, swept-back hair, long coat, rifle strap across the chest, fingerless gloves, purple small flower pin, purple armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r089 엘리프**
@@ -671,7 +671,7 @@
 **r090 키마니**
 
 ```
-1boy, solo, adult man, adult, East African, dark brown skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, yellow small flower pin, yellow armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East African, dark brown skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, yellow small flower pin, yellow armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r091 에코**
@@ -683,7 +683,7 @@
 **r092 루멘**
 
 ```
-1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing sky blue circuit lines along the neck, mechanical ear unit, fair skin, black hair, short hair, insulated jacket, climbing harness straps, cable coil on shoulder, sky blue bandage on the cheek, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing sky blue circuit lines along the neck, mechanical ear unit, fair skin, black hair, short hair, insulated jacket, climbing harness straps, cable coil on shoulder, sky blue bandage on the cheek, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r093 카야**
@@ -695,7 +695,7 @@
 **r094 볼트**
 
 ```
-1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing pink circuit lines along the neck, mechanical ear unit, fair skin, black hair, cropped hair, light armored vest over a dark suit, earpiece, pink scarf, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing pink circuit lines along the neck, mechanical ear unit, fair skin, black hair, cropped hair, light armored vest over a dark suit, earpiece, pink scarf, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r095 미라**
@@ -707,7 +707,7 @@
 **r096 노드**
 
 ```
-1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing red circuit lines along the neck, mechanical ear unit, tan skin, gray hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, red backpack straps, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing red circuit lines along the neck, mechanical ear unit, tan skin, gray hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, red backpack straps, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r097 시엘**
@@ -719,7 +719,7 @@
 **r098 타로스**
 
 ```
-1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing yellow circuit lines along the neck, mechanical ear unit, dark brown skin, gray hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, yellow bandana, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing yellow circuit lines along the neck, mechanical ear unit, dark brown skin, gray hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, yellow bandana, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r099 아이리**
@@ -731,5 +731,5 @@
 **r100 오토**
 
 ```
-1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing yellow circuit lines along the neck, mechanical ear unit, light tan skin, gray hair, short hair, workshop jacket with drone parts, small drone perched on shoulder, yellow backpack straps, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing yellow circuit lines along the neck, mechanical ear unit, light tan skin, gray hair, short hair, workshop jacket with drone parts, small drone perched on shoulder, yellow backpack straps, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```

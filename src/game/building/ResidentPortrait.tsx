@@ -1,6 +1,8 @@
 // 주민 초상화(SVG): 건물 안 인물과 같은 외모 규칙(피부·머리색·머리 모양)에
 // 역할 복장(경비 철모·기술자 모자·농부 두건·수색 고글)과 상태 표정(사기·부상)을 더한다.
+import { useState } from "react";
 import type { Gender, ResidentLookChoice, Role } from "../../model";
+import { portraitOf } from "../../roster";
 import { css, residentLook, seedOf } from "./residentLook";
 
 export const BACKDROP: Record<Role, [string, string]> = {
@@ -38,6 +40,28 @@ export default function ResidentPortrait({
   /** 직접 고른 외모 */
   look?: ResidentLookChoice | null;
 }) {
+  // 명부 사람은 그려 둔 초상화 그림을 쓴다(못 불러오면 아래 SVG 초상)
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const photo = portraitOf(id);
+  if (photo && !photoFailed)
+    return (
+      <img
+        className={`resident-portrait photo ${bare ? "bare" : ""}`}
+        src={photo}
+        width={size}
+        height={(size * 136) / 120}
+        alt={`${name} 초상화`}
+        loading="lazy"
+        draggable={false}
+        onError={() => setPhotoFailed(true)}
+        style={{
+          objectFit: "cover",
+          objectPosition: "50% 18%",
+          borderRadius: bare ? 0 : 8,
+          filter: injured ? "saturate(0.7) brightness(0.9)" : undefined,
+        }}
+      />
+    );
   const look = residentLook(id, gender, role, choice),
     seed = seedOf(id),
     skin = css(look.skin),
