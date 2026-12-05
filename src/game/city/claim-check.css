@@ -79,8 +79,13 @@
   color: var(--tone);
   -webkit-tap-highlight-color: transparent;
 }
+.claim-die:hover:not(:disabled) {
+  background-color: transparent;
+}
+/* 굴리는 중·결과는 누를 수 없을 뿐 흐리게 하지 않는다(전역 button:disabled는 0.35) */
 .claim-die:disabled {
   cursor: default;
+  opacity: 1;
 }
 .claim-die svg {
   width: 100%;
@@ -181,4 +186,53 @@
   .claim-die .die-number {
     animation: none !important;
   }
+}
+
+/* 이겼을 때 빵빠레: 가운데에서 종이 조각이 위로 터졌다가 떨어진다. 화면 전체 위, 누르기는 통과. */
+.claim-fanfare {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  pointer-events: none;
+  overflow: hidden;
+}
+.claim-fanfare i {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  opacity: 0;
+  animation: claim-confetti var(--dur) cubic-bezier(0.15, 0.7, 0.4, 1) var(--delay) forwards;
+}
+.claim-fanfare-flash {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8d8 0%, #f0c86288 40%, transparent 70%);
+  animation: claim-flash 0.7s ease-out forwards;
+}
+@keyframes claim-confetti {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(0deg); }
+  45% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(calc(var(--rot) * 0.5)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx) * 1.2), calc(-50% + var(--dy) + var(--fall))) rotate(var(--rot)); }
+}
+@keyframes claim-flash {
+  0% { transform: scale(0.2); opacity: 1; }
+  100% { transform: scale(14); opacity: 0; }
+}
+/* 이긴 순간 주사위가 한 번 통통 튄다 */
+.claim-die.done.won svg {
+  animation: claim-win-pop 0.6s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+@keyframes claim-win-pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .claim-fanfare { display: none; }
+  .claim-die.done.won svg { animation: none; }
 }

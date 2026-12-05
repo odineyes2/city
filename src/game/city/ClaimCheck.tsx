@@ -1,7 +1,8 @@
 // 발견한 건물을 확보하는 두 길: 정복 전투·평화 협상.
-// 버튼을 누르면 바로 확보되지 않고, 우리 진영과 상대(토착 주민·세력)의 수치를 비교하는 창과
+// 버튼을 누르면 바로 확보되지 않고, 우리 진영과 상대(토착 갱단·세력)의 수치를 비교하는 창과
 // TRPG d20 주사위가 뜬다. 주사위를 누르면 굴러가다 멈추고, 엔진이 정한 눈(lastCheck)으로 결과를 보여 준다.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { Handshake, Swords } from "lucide-react";
 import MessageDialog from "../../MessageDialog";
 import {
@@ -17,6 +18,39 @@ type Act = (command: Command) => void;
 type Kind = "secure" | "negotiate";
 
 const ROLL_MS = 1200;
+/** 세력이 없는 건물을 차지하고 있는 상대. 주민이 아니라 갱단이다(주민과 싸우면 약탈자처럼 보여서). */
+export const LOCAL_GANG = "토착 갱단";
+const FANFARE_COLORS = ["#f0c862", "#ff7a59", "#7fd6ff", "#9ef08a", "#c79bff", "#ffffff"];
+
+/** 이겼을 때 화면 가운데에서 터지는 빵빠레(종이 조각). 대성공이면 더 많이. 동작 줄이기 설정이면 CSS가 숨긴다. */
+function Fanfare({ big }: { big: boolean }) {
+  const pieces = useMemo(() => Array.from({ length: big ? 90 : 56 }, (_, i) => {
+    const angle = (Math.random() * 140 - 160) * (Math.PI / 180); // 위쪽 부채꼴로 튀어 오른다
+    const power = 160 + Math.random() * 260;
+    return {
+      key: i,
+      style: {
+        "--dx": `${Math.cos(angle) * power}px`,
+        "--dy": `${Math.sin(angle) * power}px`,
+        "--fall": `${220 + Math.random() * 260}px`,
+        "--rot": `${(Math.random() * 2 - 1) * 900}deg`,
+        "--delay": `${Math.random() * 0.12}s`,
+        "--dur": `${1.3 + Math.random() * 0.9}s`,
+        background: FANFARE_COLORS[i % FANFARE_COLORS.length],
+        width: `${6 + Math.random() * 6}px`,
+        height: `${8 + Math.random() * 8}px`,
+        borderRadius: i % 3 === 0 ? "50%" : "2px",
+      } as CSSProperties,
+    };
+  }), [big]);
+  return createPortal(
+    <div className="claim-fanfare" aria-hidden>
+      <span className="claim-fanfare-flash" />
+      {pieces.map((p) => <i key={p.key} style={p.style} />)}
+    </div>,
+    document.body,
+  );
+}
 
 /** 받침에 따라 조사를 고른다(을/를, 이/가, 과/와) */
 function josa(word: string, withFinal: string, without: string) {
@@ -176,7 +210,7 @@ export function ClaimCheckDialog({
     act({ type: kind, building });
   };
   const owner = game.factions.find((f) => f.id === b.owner);
-  const theirName = owner ? owner.name : "토착 주민";
+  const theirName = owner ? owner.name : LOCAL_GANG;
   const shown =
     phase === "done" && result ? result.die : phase === "ready" ? null : face;
   const need = odds.need;
@@ -188,13 +222,17 @@ export function ClaimCheckDialog({
     phase === "done" && result
       ? won
         ? secure
-          ? `${josa(b.name, "을", "를")} 무력으로 확보했습니다.`
+          ? owner
+            ? `${josa(b.name, "을", "를")} 무력으로 확보했습니다.`
+            : `${josa(LOCAL_GANG, "을", "를")} 몰아내고 ${josa(b.name, "을", "를")} 되찾았습니다.`
           : `${josa(theirName, "이", "가")} 조건을 받아들여 ${josa(b.name, "을", "를")} 넘겨주었습니다.`
         : secure
           ? "공격이 막혔습니다. 탐사대가 부상을 입고 물러났습니다."
           : "협상이 결렬되었습니다. 성의 표시로 보급 절반을 썼습니다."
       : secure
-        ? `탐사대로 ${josa(b.name, "을", "를")} 공격합니다. 주사위가 승패를 정합니다.`
+        ? owner
+          ? `탐사대로 ${josa(b.name, "을", "를")} 공격합니다. 주사위가 승패를 정합니다.`
+          : `${josa(b.name, "을", "를")} 차지한 ${josa(LOCAL_GANG, "을", "를")} 몰아냅니다. 주사위가 승패를 정합니다.`
         : `${josa(theirName, "과", "와")} ${josa(b.name, "을", "를")} 두고 평화 협상을 엽니다.`;
   return (
     <MessageDialog
@@ -261,6 +299,7 @@ export function ClaimCheckDialog({
           ? `눈 ${result.die}${result.die === 20 ? " · 대성공" : result.die === 1 ? " · 대실패" : ""} · ${result.need} 이상 필요`
           : `${need} 이상이면 성공 · 확률 ${chance}%`}
       </p>
+      {won && <Fanfare big={result?.die === 20} />}
       {phase === "ready" && (
         <p className="claim-hint">
           주사위를 눌러 굴리세요 · 1은 대실패, 20은 대성공
