@@ -56,10 +56,15 @@ export function residentLook(
       accent,
       accessory,
     };
+  // 머리색·머리 모양은 아이디를 잘 섞은 값으로 고른다
+  // (예전 (seed*7)%7·(seed*3)%3은 언제나 0이라 자동 외모가 모두 같은 머리색·머리 모양이었다)
+  let h = 2166136261;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h >>>= 0;
   return {
     skin: SKINS[seed % 4],
-    hair: HAIRS[(seed * 7) % HAIRS.length],
-    style: styles[(seed * 3) % styles.length],
+    hair: HAIRS[h % HAIRS.length],
+    style: styles[Math.floor(h / HAIRS.length) % styles.length],
     shirt: UNIFORM[role],
     accent,
     accessory,

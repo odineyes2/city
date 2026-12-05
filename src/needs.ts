@@ -5,11 +5,13 @@ import { ECONOMY, LIFE } from "./config";
 import { foodFactor } from "./origins";
 import type { GameState, Person, Stock } from "./model";
 
-export type Fed = Record<string, { food: number; water: number }>;
+/** 받은 비율(0~1). 안드로이드는 power(충전)도 */
+export type Fed = Record<string, { food: number; water: number; power?: number }>;
 type Need = "food" | "water";
 
 /** 이 사람이 한 시간에 먹는 몫 */
 export function shareOf(s: GameState, p: Person, key: Need) {
+  if (p.android) return 0; // 안드로이드는 먹고 마시지 않는다(전력은 economy가 따로 센다)
   return key === "food"
     ? foodFactor(p) * ECONOMY.consumption.food * (s.policy === "ration" ? ECONOMY.rationMultiplier : 1)
     : ECONOMY.consumption.water;
@@ -54,6 +56,7 @@ export function grit(s: GameState, p: Person) {
 
 /** 지금 결핍이 이 사람의 체력을 시간당 얼마나 깎는지. 결핍이 없으면 0 */
 export function needDamage(s: GameState, p: Person) {
+  if (p.android) return 0; // 방전은 몸을 해치지 않고 효율만 떨어뜨린다
   const thirst = p.thirst >= LIFE.criticalNeed ? LIFE.thirstDamage : 0,
     hunger =
       p.hunger >= LIFE.criticalNeed ? LIFE.hungerDamage * (p.trait === "glutton" ? 1.25 : 1) : 0;

@@ -9,6 +9,7 @@ import { foodFactor, outputFactor } from "./origins";
 import { listJobs } from "./jobs";
 import { clockHour, lightingFactor } from "./daytime";
 import {
+  ANDROID,
   ECONOMY,
   RESOURCES,
   ROLE_MISMATCH,
@@ -56,7 +57,9 @@ export function localsWork(b: Building, room: number) {
 export function workerEfficiency(p: Person) {
   if (!p.alive || p.health < WORK.minHealth || p.injury >= WORK.maxInjury)
     return 0;
-  return (
+  // 안드로이드는 방전(hunger 칸을 쓴다)만큼 느려진다
+  const charge = p.android ? 1 - (p.hunger / 100) * (1 - ANDROID.dischargedEfficiency) : 1;
+  return charge * (
     Math.min(1, Math.max(WORK.minEfficiency, p.health / WORK.fullHealth)) *
     Math.min(
       1,
@@ -344,17 +347,20 @@ export function economy(s: GameState): EconomyFlow {
   for (const [id, a] of Object.entries(assignments))
     if (a) workplaceOf[id] = complexMain(s, s.buildings[a.building ?? 0]).id;
   const chemistry = chemistryOf(s, workplaceOf);
+  // 안드로이드는 먹고 마시지 않고 생활 전력을 더 쓴다
+  const humans = alive.filter((p) => !p.android),
+    androids = alive.length - humans.length;
   demand.food =
-    alive.reduce((n, p) => n + foodFactor(p), 0) *
+    humans.reduce((n, p) => n + foodFactor(p), 0) *
     ECONOMY.consumption.food *
     (s.policy === "ration" ? ECONOMY.rationMultiplier : 1);
-  demand.water = alive.length * ECONOMY.consumption.water;
+  demand.water = humans.length * ECONOMY.consumption.water;
   // 기본 생활 전력 + 밤 조명. 조명은 운영 중인 우리 건물 수에 비례한다.
   const lighting =
     ECONOMY.nightLightingPerBuilding *
     lightingFactor(clockHour(s.hour)) *
     s.buildings.filter(isOperating).length;
-  const livingPower = ECONOMY.consumption.power + lighting;
+  const livingPower = ECONOMY.consumption.power + lighting + androids * ANDROID.power;
   demand.power = livingPower;
   // 칸 단위로 우선순위가 높은 시설부터 유지 자재·전력을 나눈다.
   const areaOf = (f: Facility) => FACILITIES[f].resource ?? "guard";
@@ -410,7 +416,9 @@ export function economy(s: GameState): EconomyFlow {
         (p.role !== f.role ? ROLE_MISMATCH : 1) *
         trouble *
         masteryFactor(p, facilityArea(r.facility)) *
-        chemistryFactor(chemistry[p.id]),
+        (p.android
+          ? 1 + (chemistryFactor(chemistry[p.id]) - 1) * ANDROID.chemistry
+          : chemistryFactor(chemistry[p.id])),
       // 방위 초소는 선 경비 모두의 몫을 더한다
       health = worker
         ? share(worker) +
@@ -511,6 +519,9 @@ export function economy(s: GameState): EconomyFlow {
       demand[key],
     );
   const fed = rationOut(s, alive, livingConsumption);
+  // 안드로이드 충전: 생활 전력을 받은 비율만큼(전력이 모자라면 방전된다)
+  const charge = livingPower > 0 ? Math.min(1, livingConsumption.power / livingPower) : 1;
+  for (const p of alive) if (p.android) fed[p.id].power = charge;
   const consumption = emptyStock(),
     net = emptyStock(),
     delta = emptyStock(),

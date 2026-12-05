@@ -9,6 +9,7 @@ import { LIFE } from "../../config";
 import { capacity, living } from "../../engine";
 import ResidentPortrait from "../building/ResidentPortrait";
 import { ActionButton } from "../../Management";
+import RosterLine from "../building/RosterLine";
 
 export default function VisitorCard({
   game,
@@ -32,7 +33,7 @@ export default function VisitorCard({
       <button className="visitor-close" aria-label="닫기(나중에 결정)" title="닫기 · 나중에 결정" onClick={onClose}>
         ×
       </button>
-      <ResidentPortrait id={v.id} name={v.name} gender={v.gender} role={v.role} morale={60} injured={false} size={78} />
+      <ResidentPortrait id={v.id} name={v.name} gender={v.gender} role={v.role} look={v.look ?? null} morale={60} injured={false} size={78} />
       <div className="visitor-body">
         <span className="visitor-eyebrow">
           VISITOR · {left}시간 뒤 돌려보냄{waiting > 1 ? ` · 대기 ${waiting}명` : ""}
@@ -43,6 +44,7 @@ export default function VisitorCard({
             {ROLE_NAMES[v.role]} · {v.gender === "female" ? "여성" : "남성"} · 숙련 {v.skill.toFixed(1)} · 시공 {constructionLevel(v)}
           </small>
         </h3>
+        <RosterLine person={v} />
         <p>{v.story}</p>
         {v.trait && (
           <p className={`resident-trait ${TRAITS[v.trait].good ? "good" : "bad"}`}>
@@ -65,7 +67,7 @@ export default function VisitorCard({
         <small className="visitor-note">
           {full
             ? `수용 인원 ${living(game).length}/${capacity(game)}명 · 주거 칸을 지어야 받을 수 있습니다.`
-            : `합류 준비에 식량·식수 각 ${LIFE.migrationCost} · 수용 ${living(game).length}/${capacity(game)}명`}
+            : `${v.from !== undefined ? "원래 이 도시에 살던 사람이라 준비 보급 없음" : v.android ? "안드로이드라 준비 보급 없음" : `합류 준비에 식량·식수 각 ${LIFE.migrationCost}`} · 수용 ${living(game).length}/${capacity(game)}명`}
           {" · 답하지 않으면 시간이 지나 자연히 돌려보냅니다."}
         </small>
       </div>

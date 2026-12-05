@@ -60,7 +60,16 @@ export interface RoomRef {
   room: number;
 }
 /** 찾아와서 합류를 청하는 사람(답하지 않으면 leaves 시각에 떠난다) */
-export interface Visitor {
+/** 명부의 사람이 가져오는 정보(직업·나라·안드로이드). 명부 밖 사람(지도자·옛 기본 주민)은 없음 */
+export interface RosterInfo {
+  /** 직업(src/data/roster.json의 jobs 키). 게임 역할(role)은 직업이 정한다 */
+  job?: string;
+  /** 나라(안드로이드는 "안드로이드") */
+  nation?: string;
+  /** 안드로이드: 먹고 마시지 않고 전력을 쓰며, 부상은 자재로 수리한다 */
+  android?: boolean;
+}
+export interface Visitor extends RosterInfo {
   id: string;
   name: string;
   gender: Gender;
@@ -76,8 +85,10 @@ export interface Visitor {
   leaves: number;
   /** 되찾은 구역의 원래 주민이면 그 건물 id(받으면 그 건물 시설 일꾼이 된다) */
   from?: number;
+  /** 명부 사람의 고정 외모 */
+  look?: ResidentLookChoice | null;
 }
-export interface Person {
+export interface Person extends RosterInfo {
   id: string;
   name: string;
   gender: Gender;

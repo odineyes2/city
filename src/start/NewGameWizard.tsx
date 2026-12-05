@@ -1,4 +1,5 @@
 // 새 게임 마법사: ① 맵 고르기 → ② 지도자 프로필(이름·성별·외모·역할·출신) → ③ 부하 2명 무작위 뽑기 → 시작.
+import RosterLine from "../game/building/RosterLine";
 import { useState } from "react";
 import type { Gender, GameState, ResidentLookChoice, Role } from "../model";
 import { createCampaign, ROLE_NAMES } from "../data";
@@ -309,8 +310,9 @@ export default function NewGameWizard({
                 const t = TRAITS[f.trait];
                 return (
                   <article key={`${i}-${f.name}-${f.trait}-${f.role}`} className="wizard-follower">
-                    <Hero id={`p${i + 1}`} name={f.name} gender={f.gender} role={f.role} look={f.look} size={110} />
+                    <Hero id={f.rosterId ?? `p${i + 1}`} name={f.name} gender={f.gender} role={f.role} look={f.look} size={110} />
                     <b>{f.name}</b>
+                    <RosterLine person={f} />
                     <small>
                       {ROLE_NAMES[f.role]} · {f.gender === "female" ? "여성" : "남성"} · 숙련 {f.skill.toFixed(1)} · 시공{" "}
                       {startingConstruction(f.role, f.background === "engineer").toFixed(1)}

@@ -1,5 +1,6 @@
 // 시작 선택: 맵 목록, 지도자 출신 배경, 주민 특성(작은 장단점), 무작위 부하 뽑기.
-import type { BackgroundId, Gender, Person, ResidentLookChoice, Role, TraitId } from "./model";
+import type { BackgroundId, Gender, Person, ResidentLookChoice, Role, RosterInfo, TraitId } from "./model";
+import { pickRoster } from "./roster";
 import { startingConstruction } from "./construction";
 
 export const MAPS = {
@@ -54,7 +55,7 @@ export const giftBonus = (leader: WithTrait | undefined) => (leader?.background 
  * 인물의 공통 틀. 지도자·부하·방문자·기본 주민 모두 이 항목으로 만든다.
  * (외모·이름은 사람마다 고르거나 뽑고, 시공 숙련은 역할·배경에서 정해진다)
  */
-export interface PersonDraft {
+export interface PersonDraft extends RosterInfo {
   name: string;
   gender: Gender;
   role: Role;
@@ -88,6 +89,9 @@ export function personFrom(draft: PersonDraft, id: string, extra: Partial<Person
     background: draft.background,
     look: draft.look ? { ...draft.look } : null,
     skill: draft.skill,
+    ...(draft.job ? { job: draft.job } : {}),
+    ...(draft.nation ? { nation: draft.nation } : {}),
+    ...(draft.android ? { android: true } : {}),
     construction: startingConstruction(draft.role, draft.background === "engineer"),
     morale: 78,
     health: 100,
@@ -128,9 +132,24 @@ const ROLES: Role[] = ["farmer", "engineer", "scavenger", "guard"];
 export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
 export const HAIR_STYLES = { female: ["long", "ponytail", "bob"], male: ["short", "crop", "swept"] } as const;
 
-export type FollowerDraft = PersonDraft & { trait: TraitId; look: ResidentLookChoice };
-/** 무작위 부하 한 명(뽑을 때마다 특성·배경·성별·이름·역할·외모가 달라진다). 이미 쓴 이름은 피한다. */
+export type FollowerDraft = PersonDraft & { trait: TraitId; look: ResidentLookChoice; rosterId?: string };
+/** 무작위 부하 한 명: 명부에서 아직 안 뽑은 사람(이름으로 피한다). 명부가 바닥나면 예전처럼 이름 목록에서 만든다. */
 export function rollFollower(used: string[], random: () => number = Math.random): FollowerDraft {
+  const e = pickRoster({ ids: [], names: used }, random);
+  if (e)
+    return {
+      name: e.name,
+      gender: e.gender,
+      role: e.role,
+      trait: e.trait,
+      background: e.background,
+      skill: e.skill,
+      look: { ...e.look },
+      job: e.job,
+      nation: e.nation,
+      ...(e.android ? { android: true } : {}),
+      rosterId: e.id,
+    };
   const pool = FOLLOWER_NAMES.filter(([n]) => !used.includes(n)),
     [name, gender] = pool[Math.floor(random() * pool.length)] ?? ["떠돌이", "female"],
     styles = HAIR_STYLES[gender],

@@ -179,6 +179,21 @@ export const LIBERATION = {
   /** 합류를 청하고 기다리는 시간 */
   stay: 24,
 };
+/** 안드로이드: 먹고 마시지 않는 대신 전력을 쓰고, 부상은 자재로 수리한다 */
+export const ANDROID = {
+  /** 시간당 전력(사람은 식량 0.18 + 식수 0.22) */
+  power: 0.3,
+  /** 부상 수리에 드는 시간당 자재(없으면 부상이 낫지 않는다) */
+  repairMaterials: 0.15,
+  /** 수리할 때 시간당 부상 회복(사람의 자연 회복과 같은 값) */
+  repairRate: 2,
+  /** 사기는 이 값에 고정(배고픔·생활실·궁합에 흔들리지 않는다) */
+  morale: 65,
+  /** 방전(전력 부족)이 꽉 차면 작업 효율이 이만큼까지 떨어진다 */
+  dischargedEfficiency: 0.3,
+  /** 동료 궁합이 생산에 주는 영향 비율(사람은 1) */
+  chemistry: 0.5,
+};
 export const VISIT = {
   every: 12,
   chance: 0.6,

@@ -16,6 +16,7 @@ import {
   syncFacility,
 } from "./buildings";
 import { CONSTRUCTION, GROWTH, LIBERATION, ROOMS } from "./config";
+import { JOBS } from "./roster";
 import { SITES } from "./sites";
 import { genderFor } from "./data";
 import { BACKGROUNDS, MAPS, TRAITS } from "./origins";
@@ -316,6 +317,13 @@ export function decodeSave(raw: string): GameState {
       integer((l as ResidentLookChoice).hair, 0, 6) &&
       ["long", "ponytail", "bob", "short", "crop", "swept"].includes((l as ResidentLookChoice).style));
   valid(s.people.every((p) => traitOk(p.trait) && lookOk(p.look)));
+  // 명부 정보(직업·나라·안드로이드)는 없어도 된다
+  const rosterOk = (x: { job?: unknown; nation?: unknown; android?: unknown }) =>
+    (x.job === undefined || (typeof x.job === "string" && x.job in JOBS)) &&
+    (x.nation === undefined || text(x.nation, 30)) &&
+    (x.android === undefined || bool(x.android));
+  valid(s.people.every(rosterOk));
+  valid(!Array.isArray(s.visitors) || s.visitors.every((v) => !v || (rosterOk(v) && (v.look === undefined || v.look === null || lookOk(v.look)))));
   // 작업 숙련(없으면 0): 분야 이름과 0~5 값만
   valid(
     s.people.every(

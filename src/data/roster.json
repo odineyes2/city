@@ -1,0 +1,2082 @@
+{
+ "jobs": {
+  "hydro": {
+   "name": "수경 재배사",
+   "role": "farmer",
+   "description": "물과 빛만으로 작물을 키운다"
+  },
+  "fungus": {
+   "name": "균사 농부",
+   "role": "farmer",
+   "description": "어둠 속에서 버섯과 균사를 기른다"
+  },
+  "cook": {
+   "name": "합성 조리사",
+   "role": "farmer",
+   "description": "합성 단백질과 남은 재료로 끼니를 만든다"
+  },
+  "solder": {
+   "name": "회로 땜장이",
+   "role": "engineer",
+   "description": "타 버린 회로를 이어 불을 다시 켠다"
+  },
+  "limb": {
+   "name": "의체 정비사",
+   "role": "engineer",
+   "description": "기계 팔다리와 관절을 고친다"
+  },
+  "grid": {
+   "name": "배전 등반공",
+   "role": "engineer",
+   "description": "철탑과 전선을 타고 전기를 잇는다"
+  },
+  "drone": {
+   "name": "드론 조립공",
+   "role": "engineer",
+   "description": "부품을 모아 날 것을 만든다"
+  },
+  "scrap": {
+   "name": "고철 사냥꾼",
+   "role": "scavenger",
+   "description": "폐허에서 쓸 만한 금속을 찾아낸다"
+  },
+  "data": {
+   "name": "데이터 발굴꾼",
+   "role": "scavenger",
+   "description": "옛 저장 장치에서 기록을 캐낸다"
+  },
+  "guide": {
+   "name": "폐허 길잡이",
+   "role": "scavenger",
+   "description": "무너진 길을 외워 사람을 이끈다"
+  },
+  "signal": {
+   "name": "신호 도둑",
+   "role": "scavenger",
+   "description": "끊긴 회선과 전파를 몰래 엿듣고 잇는다"
+  },
+  "bodyguard": {
+   "name": "계약 경호원",
+   "role": "guard",
+   "description": "돈이든 약속이든, 맡은 사람을 지킨다"
+  },
+  "sniper": {
+   "name": "옥상 저격수",
+   "role": "guard",
+   "description": "높은 곳에서 동네를 내려다보며 지킨다"
+  },
+  "pilot": {
+   "name": "드론 관제사",
+   "role": "guard",
+   "description": "치안 드론을 몰던 눈으로 하늘을 지킨다"
+  },
+  "brawler": {
+   "name": "지하 격투사",
+   "role": "guard",
+   "description": "맨주먹으로 버텨 온 싸움꾼"
+  }
+ },
+ "people": [
+  {
+   "id": "r001",
+   "name": "윤서",
+   "gender": "female",
+   "nation": "한국",
+   "age": 24,
+   "android": false,
+   "job": "hydro",
+   "role": "farmer",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "옥상 온실을 혼자 지켜 온 재배사. 마지막 상추 씨앗을 주머니에 넣고 다닌다.",
+   "prompt": "1girl, solo, adult woman, young adult, East Asian, fair skin, black hair, long hair, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, yellow backpack straps, yellow armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r002",
+   "name": "도윤",
+   "gender": "male",
+   "nation": "한국",
+   "age": 31,
+   "android": false,
+   "job": "solder",
+   "role": "engineer",
+   "trait": "handy",
+   "background": "engineer",
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "고장 난 신호등을 고쳐 골목에 불을 다시 켠 적이 있다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, fair skin, black hair, short hair, magnifier headband, tool vest full of wires, soldering iron, lime small flower pin, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r003",
+   "name": "하린",
+   "gender": "female",
+   "nation": "한국",
+   "age": 27,
+   "android": false,
+   "job": "scrap",
+   "role": "scavenger",
+   "trait": "tough",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 0,
+    "hair": 1,
+    "style": "ponytail"
+   },
+   "story": "무너진 백화점을 열두 번 드나들고도 멀쩡히 돌아왔다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, light tan skin, brown hair, ponytail, layered scavenger gear, utility belt, scratched goggles pushed up, sky blue bandana, sky blue armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r004",
+   "name": "서진",
+   "gender": "male",
+   "nation": "한국",
+   "age": 35,
+   "android": false,
+   "job": "bodyguard",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": "guard",
+   "skill": 1.3,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "회사 간부를 지키던 경호원. 회사가 사라진 뒤에도 정장을 버리지 못했다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, fair skin, black hair, cropped hair, light armored vest over a dark suit, earpiece, orange bandage on the cheek, orange armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r005",
+   "name": "지호",
+   "gender": "male",
+   "nation": "한국",
+   "age": 22,
+   "android": false,
+   "job": "signal",
+   "role": "scavenger",
+   "trait": "cheerful",
+   "background": null,
+   "skill": 1.4,
+   "look": {
+    "skin": 0,
+    "hair": 3,
+    "style": "swept"
+   },
+   "story": "끊긴 방송망에 몰래 음악을 흘려보내던 장난꾸러기.",
+   "prompt": "1boy, solo, adult man, young adult, East Asian, light tan skin, black hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, pink goggles around the neck, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r006",
+   "name": "수아",
+   "gender": "female",
+   "nation": "한국",
+   "age": 29,
+   "android": false,
+   "job": "cook",
+   "role": "farmer",
+   "trait": "glutton",
+   "background": "farmer",
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 4,
+    "style": "bob"
+   },
+   "story": "버섯 하나로 다섯 가지 요리를 만든다. 맛보는 게 일의 절반이라고 우긴다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, chestnut hair, bob cut, rolled-up sleeves, stained cook jacket, ladle tucked in belt, mint scarf, mint armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r007",
+   "name": "이준",
+   "gender": "male",
+   "nation": "한국",
+   "age": 40,
+   "android": false,
+   "job": "grid",
+   "role": "engineer",
+   "trait": "tough",
+   "background": "engineer",
+   "skill": 1.3,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "철탑 꼭대기에서 폭풍을 세 번 버텼다.",
+   "prompt": "1boy, solo, adult man, middle-aged, East Asian, tan skin, black hair, short hair, insulated jacket, climbing harness straps, cable coil on shoulder, red headphones around the neck, red armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r008",
+   "name": "나래",
+   "gender": "female",
+   "nation": "한국",
+   "age": 33,
+   "android": false,
+   "job": "guide",
+   "role": "scavenger",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "지하철 노선도를 통째로 외우고 있다. 무너진 구간까지.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, black hair, long hair, weathered long coat, map case, flashlight on strap, purple backpack straps, purple armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r009",
+   "name": "민재",
+   "gender": "male",
+   "nation": "한국",
+   "age": 26,
+   "android": false,
+   "job": "drone",
+   "role": "engineer",
+   "trait": "handy",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "crop"
+   },
+   "story": "부품 상자만 있으면 하룻밤에 정찰 드론을 띄운다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, fair skin, brown hair, cropped hair, workshop jacket with drone parts, small drone perched on shoulder, yellow small flower pin, yellow armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r010",
+   "name": "해솔",
+   "gender": "female",
+   "nation": "한국",
+   "age": 21,
+   "android": false,
+   "job": "fungus",
+   "role": "farmer",
+   "trait": "cheerful",
+   "background": "farmer",
+   "skill": 1.3,
+   "look": {
+    "skin": 0,
+    "hair": 3,
+    "style": "ponytail"
+   },
+   "story": "곰팡이와 버섯을 친구라고 부르는 균사 농부.",
+   "prompt": "1girl, solo, adult woman, young adult, East Asian, light tan skin, black hair, ponytail, patched field coat, cloth mask around the neck, spore jars on belt, yellow backpack straps, yellow armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r011",
+   "name": "가온",
+   "gender": "female",
+   "nation": "한국",
+   "age": 38,
+   "android": false,
+   "job": "limb",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": "engineer",
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "bob"
+   },
+   "story": "의체 시술소를 운영했다. 사람 손보다 기계 손을 더 많이 고쳤다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, black hair, bob cut, mechanic coveralls, articulated tool brace on one forearm, lime small flower pin, lime armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r012",
+   "name": "하람",
+   "gender": "male",
+   "nation": "한국",
+   "age": 30,
+   "android": false,
+   "job": "sniper",
+   "role": "guard",
+   "trait": "timid",
+   "background": "guard",
+   "skill": 1.4,
+   "look": {
+    "skin": 0,
+    "hair": 3,
+    "style": "swept"
+   },
+   "story": "총은 누구보다 잘 쏘지만 사람을 겨눈 적은 없다고 한다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, light tan skin, black hair, swept-back hair, long coat, rifle strap across the chest, fingerless gloves, sky blue bandana, sky blue armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r013",
+   "name": "새봄",
+   "gender": "female",
+   "nation": "한국",
+   "age": 25,
+   "android": false,
+   "job": "data",
+   "role": "scavenger",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.3,
+   "look": {
+    "skin": 2,
+    "hair": 4,
+    "style": "long"
+   },
+   "story": "옛 서버실에서 사라진 사람들의 기록을 찾고 있다.",
+   "prompt": "1girl, solo, adult woman, young adult, East Asian, fair skin, chestnut hair, long hair, hooded jacket, data cables, old drives clipped to belt, orange bandage on the cheek, orange armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r014",
+   "name": "태오",
+   "gender": "male",
+   "nation": "한국",
+   "age": 28,
+   "android": false,
+   "job": "brawler",
+   "role": "guard",
+   "trait": "tough",
+   "background": "guard",
+   "skill": 1.1,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "지하 격투장의 챔피언이었다. 지금은 싸울 이유를 찾는 중.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, tan skin, black hair, cropped hair, taped knuckles, sleeveless jacket, small scar, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r015",
+   "name": "다온",
+   "gender": "female",
+   "nation": "한국",
+   "age": 23,
+   "android": false,
+   "job": "hydro",
+   "role": "farmer",
+   "trait": "handy",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "ponytail"
+   },
+   "story": "깨진 수조를 이어 붙여 수경 재배대를 만들었다.",
+   "prompt": "1girl, solo, adult woman, young adult, East Asian, fair skin, brown hair, ponytail, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, mint scarf, mint armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r016",
+   "name": "로운",
+   "gender": "male",
+   "nation": "한국",
+   "age": 34,
+   "android": false,
+   "job": "scrap",
+   "role": "scavenger",
+   "trait": "glutton",
+   "background": "merchant",
+   "skill": 1.2,
+   "look": {
+    "skin": 0,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "고철을 팔아 끼니를 해결하던 상인. 흥정에는 지지 않는다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, light tan skin, black hair, short hair, layered scavenger gear, utility belt, scratched goggles pushed up, red headphones around the neck, red armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r017",
+   "name": "은솔",
+   "gender": "female",
+   "nation": "한국",
+   "age": 30,
+   "android": false,
+   "job": "pilot",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": "guard",
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "bob"
+   },
+   "story": "치안 드론을 몰던 전직 경찰. 드론은 다 떨어졌지만 눈은 여전하다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, black hair, bob cut, old patrol uniform jacket, control gauntlet on one hand, purple backpack straps, purple armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r018",
+   "name": "시우",
+   "gender": "male",
+   "nation": "한국",
+   "age": 19,
+   "android": false,
+   "job": "signal",
+   "role": "scavenger",
+   "trait": "timid",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "swept"
+   },
+   "story": "겁은 많지만 잠긴 전자 자물쇠는 무엇이든 연다.",
+   "prompt": "1boy, solo, adult man, young adult, East Asian, fair skin, black hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, yellow small flower pin, yellow armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r019",
+   "name": "보람",
+   "gender": "female",
+   "nation": "한국",
+   "age": 45,
+   "android": false,
+   "job": "cook",
+   "role": "farmer",
+   "trait": "cheerful",
+   "background": "farmer",
+   "skill": 1.1,
+   "look": {
+    "skin": 0,
+    "hair": 2,
+    "style": "bob"
+   },
+   "story": "피난소 식당을 십 년 꾸렸다. 누구든 배고프면 그녀를 찾는다.",
+   "prompt": "1girl, solo, adult woman, middle-aged, East Asian, light tan skin, gray hair, bob cut, rolled-up sleeves, stained cook jacket, ladle tucked in belt, lime bandana, lime armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r020",
+   "name": "건우",
+   "gender": "male",
+   "nation": "한국",
+   "age": 37,
+   "android": false,
+   "job": "grid",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": "engineer",
+   "skill": 0.9,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "도시 절반의 전선을 깔았다고 자랑한다. 절반은 사실이다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, tan skin, black hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, lime small flower pin, lime armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r021",
+   "name": "여름",
+   "gender": "female",
+   "nation": "한국",
+   "age": 26,
+   "android": false,
+   "job": "guide",
+   "role": "scavenger",
+   "trait": "tough",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "ponytail"
+   },
+   "story": "폐허 관광을 안내하던 가이드. 이제는 진짜 위험한 곳만 안내한다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, tan skin, black hair, ponytail, weathered long coat, map case, flashlight on strap, sky blue bandana, sky blue armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r022",
+   "name": "한결",
+   "gender": "male",
+   "nation": "한국",
+   "age": 42,
+   "android": false,
+   "job": "bodyguard",
+   "role": "guard",
+   "trait": "tough",
+   "background": "guard",
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 2,
+    "style": "short"
+   },
+   "story": "말수가 적다. 대신 문 앞을 떠나지 않는다.",
+   "prompt": "1boy, solo, adult man, middle-aged, East Asian, fair skin, gray hair, short hair, light armored vest over a dark suit, earpiece, orange bandage on the cheek, orange armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r023",
+   "name": "다솜",
+   "gender": "female",
+   "nation": "한국",
+   "age": 32,
+   "android": false,
+   "job": "limb",
+   "role": "engineer",
+   "trait": "handy",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 5,
+    "style": "long"
+   },
+   "story": "자기 왼팔을 직접 고쳐 달았다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, auburn hair, long hair, mechanic coveralls, articulated tool brace on one forearm, pink goggles around the neck, pink armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r024",
+   "name": "우진",
+   "gender": "male",
+   "nation": "한국",
+   "age": 29,
+   "android": false,
+   "job": "data",
+   "role": "scavenger",
+   "trait": "cheerful",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 0,
+    "hair": 1,
+    "style": "swept"
+   },
+   "story": "옛 게임 서버를 되살려 아이들에게 틀어 준다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, light tan skin, brown hair, swept-back hair, hooded jacket, data cables, old drives clipped to belt, mint scarf, mint armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r025",
+   "name": "소이",
+   "gender": "female",
+   "nation": "한국",
+   "age": 20,
+   "android": false,
+   "job": "drone",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "bob"
+   },
+   "story": "드론마다 이름을 붙여 준다. 지금까지 열한 대.",
+   "prompt": "1girl, solo, adult woman, young adult, East Asian, fair skin, black hair, bob cut, workshop jacket with drone parts, small drone perched on shoulder, red headphones around the neck, red armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r026",
+   "name": "강산",
+   "gender": "male",
+   "nation": "한국",
+   "age": 50,
+   "android": false,
+   "job": "fungus",
+   "role": "farmer",
+   "trait": "tough",
+   "background": "farmer",
+   "skill": 1.2,
+   "look": {
+    "skin": 1,
+    "hair": 2,
+    "style": "short"
+   },
+   "story": "지하 주차장을 버섯 농장으로 바꾼 사람.",
+   "prompt": "1boy, solo, adult man, middle-aged, East Asian, tan skin, gray hair, short hair, patched field coat, cloth mask around the neck, spore jars on belt, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r027",
+   "name": "아라",
+   "gender": "female",
+   "nation": "한국",
+   "age": 28,
+   "android": false,
+   "job": "sniper",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": null,
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "ponytail"
+   },
+   "story": "옥상에서 옥상으로 옮겨 다니며 동네를 지켜 왔다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, black hair, ponytail, long coat, rifle strap across the chest, fingerless gloves, yellow small flower pin, yellow armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r028",
+   "name": "누리",
+   "gender": "male",
+   "nation": "한국",
+   "age": 24,
+   "android": false,
+   "job": "scrap",
+   "role": "scavenger",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 0,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "남들이 버린 것에서 쓸 것을 귀신같이 찾는다.",
+   "prompt": "1boy, solo, adult man, young adult, East Asian, light tan skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, lime bandana, lime armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r029",
+   "name": "예린",
+   "gender": "female",
+   "nation": "한국",
+   "age": 36,
+   "android": false,
+   "job": "solder",
+   "role": "engineer",
+   "trait": "timid",
+   "background": "engineer",
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 4,
+    "style": "long"
+   },
+   "story": "사람 앞에선 말을 더듬지만 회로 앞에선 막힘이 없다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, chestnut hair, long hair, magnifier headband, tool vest full of wires, soldering iron, sky blue bandage on the cheek, sky blue armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r030",
+   "name": "준호",
+   "gender": "male",
+   "nation": "한국",
+   "age": 33,
+   "android": false,
+   "job": "brawler",
+   "role": "guard",
+   "trait": "glutton",
+   "background": "guard",
+   "skill": 1.1,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "세 끼를 다섯 번에 나눠 먹는다. 주먹은 한 번이면 된다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, sky blue bandana, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r031",
+   "name": "하루카",
+   "gender": "female",
+   "nation": "일본",
+   "age": 27,
+   "android": false,
+   "job": "drone",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": "engineer",
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "bob"
+   },
+   "story": "배달 드론을 만들던 기술자. 마지막 배달을 끝내지 못했다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, black hair, bob cut, workshop jacket with drone parts, small drone perched on shoulder, orange bandage on the cheek, orange armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r032",
+   "name": "렌",
+   "gender": "male",
+   "nation": "일본",
+   "age": 30,
+   "android": false,
+   "job": "signal",
+   "role": "scavenger",
+   "trait": "handy",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "swept"
+   },
+   "story": "옛 통신사 지하 회선을 손바닥 보듯 안다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, fair skin, black hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, pink goggles around the neck, pink armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r033",
+   "name": "유키",
+   "gender": "female",
+   "nation": "일본",
+   "age": 35,
+   "android": false,
+   "job": "cook",
+   "role": "farmer",
+   "trait": "cheerful",
+   "background": "farmer",
+   "skill": 0.9,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "합성 단백질로 초밥 비슷한 것을 만든다. 비슷하다는 데 의미가 있다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, black hair, long hair, rolled-up sleeves, stained cook jacket, ladle tucked in belt, mint scarf, mint armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r034",
+   "name": "다이스케",
+   "gender": "male",
+   "nation": "일본",
+   "age": 44,
+   "android": false,
+   "job": "grid",
+   "role": "engineer",
+   "trait": "tough",
+   "background": "engineer",
+   "skill": 1.2,
+   "look": {
+    "skin": 0,
+    "hair": 2,
+    "style": "crop"
+   },
+   "story": "해저 케이블을 깔던 잠수 기술자.",
+   "prompt": "1boy, solo, adult man, middle-aged, East Asian, light tan skin, gray hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, red headphones around the neck, red armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r035",
+   "name": "미오",
+   "gender": "female",
+   "nation": "일본",
+   "age": 23,
+   "android": false,
+   "job": "sniper",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": "guard",
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "ponytail"
+   },
+   "story": "사격 대회 우승자. 대회가 사라지고 실전만 남았다.",
+   "prompt": "1girl, solo, adult woman, young adult, East Asian, fair skin, black hair, ponytail, long coat, rifle strap across the chest, fingerless gloves, purple backpack straps, purple armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r036",
+   "name": "소타",
+   "gender": "male",
+   "nation": "일본",
+   "age": 26,
+   "android": false,
+   "job": "data",
+   "role": "scavenger",
+   "trait": "timid",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "short"
+   },
+   "story": "버려진 데이터 센터에서 혼자 2년을 살았다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, fair skin, brown hair, short hair, hooded jacket, data cables, old drives clipped to belt, yellow small flower pin, yellow armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r037",
+   "name": "아야메",
+   "gender": "female",
+   "nation": "일본",
+   "age": 31,
+   "android": false,
+   "job": "limb",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 5,
+    "style": "bob"
+   },
+   "story": "의체 디자이너였다. 지금은 쓸 수 있는 손이면 뭐든 만든다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, auburn hair, bob cut, mechanic coveralls, articulated tool brace on one forearm, lime bandana, lime armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r038",
+   "name": "메이링",
+   "gender": "female",
+   "nation": "중국",
+   "age": 29,
+   "android": false,
+   "job": "hydro",
+   "role": "farmer",
+   "trait": "diligent",
+   "background": "farmer",
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "수직 농장에서 일했다. 높은 곳이 편하다.",
+   "prompt": "1girl, solo, adult woman, adult, East Asian, fair skin, black hair, long hair, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, sky blue bandage on the cheek, sky blue armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r039",
+   "name": "하오",
+   "gender": "male",
+   "nation": "중국",
+   "age": 33,
+   "android": false,
+   "job": "scrap",
+   "role": "scavenger",
+   "trait": "glutton",
+   "background": "merchant",
+   "skill": 1.2,
+   "look": {
+    "skin": 0,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "고철 시장의 큰손이었다. 지금도 가격표를 머릿속에 들고 다닌다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, light tan skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, orange goggles around the neck, orange armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r040",
+   "name": "샤오위",
+   "gender": "female",
+   "nation": "중국",
+   "age": 22,
+   "android": false,
+   "job": "signal",
+   "role": "scavenger",
+   "trait": "cheerful",
+   "background": null,
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "ponytail"
+   },
+   "story": "도시 전광판을 해킹해 고양이 영상을 튼 적이 있다.",
+   "prompt": "1girl, solo, adult woman, young adult, East Asian, fair skin, black hair, ponytail, hoodie, portable antenna on back, glowing wrist display, orange bandage on the cheek, orange armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r041",
+   "name": "웨이",
+   "gender": "male",
+   "nation": "중국",
+   "age": 38,
+   "android": false,
+   "job": "bodyguard",
+   "role": "guard",
+   "trait": "tough",
+   "background": "guard",
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "무역 회사 경호 팀장. 팀은 흩어졌고 그 혼자 남았다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, fair skin, black hair, short hair, light armored vest over a dark suit, earpiece, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r042",
+   "name": "린",
+   "gender": "female",
+   "nation": "중국",
+   "age": 41,
+   "android": false,
+   "job": "fungus",
+   "role": "farmer",
+   "trait": "tough",
+   "background": "farmer",
+   "skill": 1.1,
+   "look": {
+    "skin": 0,
+    "hair": 2,
+    "style": "bob"
+   },
+   "story": "약초와 버섯을 함께 키운다. 둘 다 약이 된다고 믿는다.",
+   "prompt": "1girl, solo, adult woman, middle-aged, East Asian, light tan skin, gray hair, bob cut, patched field coat, cloth mask around the neck, spore jars on belt, mint scarf, mint armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r043",
+   "name": "즈하오",
+   "gender": "male",
+   "nation": "중국",
+   "age": 27,
+   "android": false,
+   "job": "drone",
+   "role": "engineer",
+   "trait": "handy",
+   "background": "engineer",
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "swept"
+   },
+   "story": "드론 경주 선수 출신. 고치는 것보다 부수는 게 먼저였다.",
+   "prompt": "1boy, solo, adult man, adult, East Asian, fair skin, brown hair, swept-back hair, workshop jacket with drone parts, small drone perched on shoulder, red headphones around the neck, red armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r044",
+   "name": "춘화",
+   "gender": "female",
+   "nation": "중국",
+   "age": 52,
+   "android": false,
+   "job": "cook",
+   "role": "farmer",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 0,
+    "hair": 2,
+    "style": "long"
+   },
+   "story": "국숫집을 사십 년 했다. 면발만큼은 무너지지 않았다.",
+   "prompt": "1girl, solo, adult woman, middle-aged, East Asian, light tan skin, gray hair, long hair, rolled-up sleeves, stained cook jacket, ladle tucked in belt, purple backpack straps, purple armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r045",
+   "name": "응우옌 린",
+   "gender": "female",
+   "nation": "베트남",
+   "age": 26,
+   "android": false,
+   "job": "guide",
+   "role": "scavenger",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "물에 잠긴 구역을 배로 오가던 길잡이.",
+   "prompt": "1girl, solo, adult woman, adult, Southeast Asian, tan skin, black hair, long hair, weathered long coat, map case, flashlight on strap, yellow small flower pin, yellow armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r046",
+   "name": "쩐 바오",
+   "gender": "male",
+   "nation": "베트남",
+   "age": 31,
+   "android": false,
+   "job": "solder",
+   "role": "engineer",
+   "trait": "handy",
+   "background": "engineer",
+   "skill": 1.0,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "오토바이 부품으로 발전기를 만든다.",
+   "prompt": "1boy, solo, adult man, adult, Southeast Asian, tan skin, black hair, cropped hair, magnifier headband, tool vest full of wires, soldering iron, lime bandana, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r047",
+   "name": "마이",
+   "gender": "female",
+   "nation": "베트남",
+   "age": 24,
+   "android": false,
+   "job": "hydro",
+   "role": "farmer",
+   "trait": "cheerful",
+   "background": "farmer",
+   "skill": 1.0,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "ponytail"
+   },
+   "story": "논 대신 수조에 벼를 심어 보려는 중.",
+   "prompt": "1girl, solo, adult woman, young adult, Southeast Asian, tan skin, black hair, ponytail, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, sky blue bandage on the cheek, sky blue armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r048",
+   "name": "마리솔",
+   "gender": "female",
+   "nation": "필리핀",
+   "age": 34,
+   "android": false,
+   "job": "limb",
+   "role": "engineer",
+   "trait": "tough",
+   "background": null,
+   "skill": 1.4,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "bob"
+   },
+   "story": "배 위의 수리공이었다. 파도 위에서도 나사를 떨어뜨리지 않는다.",
+   "prompt": "1girl, solo, adult woman, adult, Southeast Asian, tan skin, black hair, bob cut, mechanic coveralls, articulated tool brace on one forearm, orange goggles around the neck, orange armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r049",
+   "name": "파올로",
+   "gender": "male",
+   "nation": "필리핀",
+   "age": 28,
+   "android": false,
+   "job": "brawler",
+   "role": "guard",
+   "trait": "cheerful",
+   "background": "guard",
+   "skill": 0.9,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "노래를 부르며 싸운다. 상대가 먼저 웃는다.",
+   "prompt": "1boy, solo, adult man, adult, Southeast Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, pink scarf, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r050",
+   "name": "제니",
+   "gender": "female",
+   "nation": "필리핀",
+   "age": 22,
+   "android": false,
+   "job": "data",
+   "role": "scavenger",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 1,
+    "hair": 4,
+    "style": "ponytail"
+   },
+   "story": "콜센터 시스템을 통째로 외운다. 목소리만 듣고 사람을 찾는다.",
+   "prompt": "1girl, solo, adult woman, young adult, Southeast Asian, tan skin, chestnut hair, ponytail, hooded jacket, data cables, old drives clipped to belt, pink goggles around the neck, pink armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r051",
+   "name": "레이철",
+   "gender": "female",
+   "nation": "미국",
+   "age": 32,
+   "android": false,
+   "job": "pilot",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": "guard",
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 6,
+    "style": "ponytail"
+   },
+   "story": "치안 드론 편대장이었다. 하늘이 조용해지자 땅으로 내려왔다.",
+   "prompt": "1girl, solo, adult woman, adult, fair skin, blonde hair, ponytail, old patrol uniform jacket, control gauntlet on one hand, mint scarf, mint armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r052",
+   "name": "마커스",
+   "gender": "male",
+   "nation": "미국",
+   "age": 36,
+   "android": false,
+   "job": "grid",
+   "role": "engineer",
+   "trait": "tough",
+   "background": "engineer",
+   "skill": 1.2,
+   "look": {
+    "skin": 3,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "정전된 도시에서 가장 먼저 불을 켠 사람.",
+   "prompt": "1boy, solo, adult man, adult, dark brown skin, black hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, red headphones around the neck, red armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r053",
+   "name": "데이지",
+   "gender": "female",
+   "nation": "미국",
+   "age": 25,
+   "android": false,
+   "job": "scrap",
+   "role": "scavenger",
+   "trait": "cheerful",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 5,
+    "style": "bob"
+   },
+   "story": "고철로 만든 장신구를 판다. 다들 하나씩 갖고 있다.",
+   "prompt": "1girl, solo, adult woman, young adult, fair skin, auburn hair, bob cut, layered scavenger gear, utility belt, scratched goggles pushed up, purple backpack straps, purple armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r054",
+   "name": "조던",
+   "gender": "male",
+   "nation": "미국",
+   "age": 29,
+   "android": false,
+   "job": "signal",
+   "role": "scavenger",
+   "trait": "handy",
+   "background": null,
+   "skill": 1.2,
+   "look": {
+    "skin": 3,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "위성 접시를 주워 와 옥상에 단다. 아직 응답은 없다.",
+   "prompt": "1boy, solo, adult man, adult, dark brown skin, black hair, short hair, hoodie, portable antenna on back, glowing wrist display, yellow small flower pin, yellow armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r055",
+   "name": "에밀리",
+   "gender": "female",
+   "nation": "미국",
+   "age": 40,
+   "android": false,
+   "job": "hydro",
+   "role": "farmer",
+   "trait": "diligent",
+   "background": "farmer",
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "long"
+   },
+   "story": "식물학 교수였다. 지금은 학생 대신 상추를 가르친다.",
+   "prompt": "1girl, solo, adult woman, middle-aged, fair skin, brown hair, long hair, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, lime bandana, lime armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r056",
+   "name": "타일러",
+   "gender": "male",
+   "nation": "미국",
+   "age": 23,
+   "android": false,
+   "job": "brawler",
+   "role": "guard",
+   "trait": "glutton",
+   "background": "guard",
+   "skill": 1.3,
+   "look": {
+    "skin": 2,
+    "hair": 6,
+    "style": "crop"
+   },
+   "story": "덩치만큼 먹는다. 덩치만큼 지킨다.",
+   "prompt": "1boy, solo, adult man, young adult, fair skin, blonde hair, cropped hair, taped knuckles, sleeveless jacket, small scar, sky blue bandage on the cheek, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r057",
+   "name": "루시아",
+   "gender": "female",
+   "nation": "멕시코",
+   "age": 30,
+   "android": false,
+   "job": "cook",
+   "role": "farmer",
+   "trait": "cheerful",
+   "background": "farmer",
+   "skill": 1.3,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "어떤 재료로도 소스를 만든다. 매운맛은 기본.",
+   "prompt": "1girl, solo, adult woman, adult, Latin American, tan skin, black hair, long hair, rolled-up sleeves, stained cook jacket, ladle tucked in belt, orange goggles around the neck, orange armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r058",
+   "name": "마테오",
+   "gender": "male",
+   "nation": "멕시코",
+   "age": 34,
+   "android": false,
+   "job": "drone",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": "engineer",
+   "skill": 0.9,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "swept"
+   },
+   "story": "농약 살포 드론을 정찰기로 고쳐 쓴다.",
+   "prompt": "1boy, solo, adult man, adult, Latin American, tan skin, black hair, swept-back hair, workshop jacket with drone parts, small drone perched on shoulder, pink scarf, pink armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r059",
+   "name": "이사벨",
+   "gender": "female",
+   "nation": "멕시코",
+   "age": 27,
+   "android": false,
+   "job": "guide",
+   "role": "scavenger",
+   "trait": "tough",
+   "background": null,
+   "skill": 1.4,
+   "look": {
+    "skin": 1,
+    "hair": 1,
+    "style": "ponytail"
+   },
+   "story": "사막 국경을 몇 번이나 넘었다. 폐허는 쉬운 편이다.",
+   "prompt": "1girl, solo, adult woman, adult, Latin American, tan skin, brown hair, ponytail, weathered long coat, map case, flashlight on strap, mint headphones around the neck, mint armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r060",
+   "name": "디에고",
+   "gender": "male",
+   "nation": "멕시코",
+   "age": 45,
+   "android": false,
+   "job": "bodyguard",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": "guard",
+   "skill": 1.2,
+   "look": {
+    "skin": 1,
+    "hair": 2,
+    "style": "short"
+   },
+   "story": "시장 경비대장이었다. 소매치기를 이백 명 넘게 잡았다.",
+   "prompt": "1boy, solo, adult man, middle-aged, Latin American, tan skin, gray hair, short hair, light armored vest over a dark suit, earpiece, mint scarf, mint armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r061",
+   "name": "카밀라",
+   "gender": "female",
+   "nation": "브라질",
+   "age": 24,
+   "android": false,
+   "job": "signal",
+   "role": "scavenger",
+   "trait": "cheerful",
+   "background": null,
+   "skill": 1.3,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "해적 라디오 진행자. 듣는 사람이 있든 없든 매일 밤 방송한다.",
+   "prompt": "1girl, solo, adult woman, young adult, Brazilian, tan skin, black hair, long hair, hoodie, portable antenna on back, glowing wrist display, red headphones around the neck, red armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r062",
+   "name": "하파엘",
+   "gender": "male",
+   "nation": "브라질",
+   "age": 31,
+   "android": false,
+   "job": "scrap",
+   "role": "scavenger",
+   "trait": "tough",
+   "background": null,
+   "skill": 1.3,
+   "look": {
+    "skin": 3,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "언덕 마을 지붕을 뛰어다니며 자랐다. 무너진 건물도 겁내지 않는다.",
+   "prompt": "1boy, solo, adult man, adult, Brazilian, dark brown skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r063",
+   "name": "베아트리스",
+   "gender": "female",
+   "nation": "브라질",
+   "age": 37,
+   "android": false,
+   "job": "fungus",
+   "role": "farmer",
+   "trait": "diligent",
+   "background": "farmer",
+   "skill": 1.3,
+   "look": {
+    "skin": 1,
+    "hair": 1,
+    "style": "bob"
+   },
+   "story": "열대 균류 연구원. 이 도시의 습기를 반긴다.",
+   "prompt": "1girl, solo, adult woman, adult, Brazilian, tan skin, brown hair, bob cut, patched field coat, cloth mask around the neck, spore jars on belt, yellow small flower pin, yellow armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r064",
+   "name": "노아",
+   "gender": "male",
+   "nation": "캐나다",
+   "age": 28,
+   "android": false,
+   "job": "solder",
+   "role": "engineer",
+   "trait": "handy",
+   "background": "engineer",
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "short"
+   },
+   "story": "북쪽 송전소에서 혼자 겨울을 났다.",
+   "prompt": "1boy, solo, adult man, adult, fair skin, brown hair, short hair, magnifier headband, tool vest full of wires, soldering iron, lime bandana, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r065",
+   "name": "클로이",
+   "gender": "female",
+   "nation": "캐나다",
+   "age": 33,
+   "android": false,
+   "job": "limb",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 6,
+    "style": "bob"
+   },
+   "story": "재활 병원 의체 기사. 환자 이름을 다 기억한다.",
+   "prompt": "1girl, solo, adult woman, adult, fair skin, blonde hair, bob cut, mechanic coveralls, articulated tool brace on one forearm, sky blue bandage on the cheek, sky blue armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r066",
+   "name": "엘로디",
+   "gender": "female",
+   "nation": "프랑스",
+   "age": 29,
+   "android": false,
+   "job": "cook",
+   "role": "farmer",
+   "trait": "glutton",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "long"
+   },
+   "story": "제빵사였다. 밀가루가 없어도 빵 이야기는 멈추지 않는다.",
+   "prompt": "1girl, solo, adult woman, adult, European, fair skin, brown hair, long hair, rolled-up sleeves, stained cook jacket, ladle tucked in belt, orange goggles around the neck, orange armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r067",
+   "name": "바티스트",
+   "gender": "male",
+   "nation": "프랑스",
+   "age": 35,
+   "android": false,
+   "job": "data",
+   "role": "scavenger",
+   "trait": "timid",
+   "background": null,
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 5,
+    "style": "swept"
+   },
+   "story": "기록 보관소 사서. 종이책 한 권을 목숨처럼 지닌다.",
+   "prompt": "1boy, solo, adult man, adult, European, fair skin, auburn hair, swept-back hair, hooded jacket, data cables, old drives clipped to belt, pink scarf, pink armband, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r068",
+   "name": "마농",
+   "gender": "female",
+   "nation": "프랑스",
+   "age": 26,
+   "android": false,
+   "job": "sniper",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": "guard",
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "ponytail"
+   },
+   "story": "산악 구조대 출신. 높은 곳에서 멀리 본다.",
+   "prompt": "1girl, solo, adult woman, adult, European, fair skin, black hair, ponytail, long coat, rifle strap across the chest, fingerless gloves, mint headphones around the neck, mint armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r069",
+   "name": "루카스",
+   "gender": "male",
+   "nation": "독일",
+   "age": 39,
+   "android": false,
+   "job": "grid",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": "engineer",
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 6,
+    "style": "crop"
+   },
+   "story": "발전소 정비 반장. 고장 보고서를 아직도 꼼꼼히 쓴다.",
+   "prompt": "1boy, solo, adult man, adult, European, fair skin, blonde hair, cropped hair, insulated jacket, climbing harness straps, cable coil on shoulder, red backpack straps, red armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r070",
+   "name": "한나",
+   "gender": "female",
+   "nation": "독일",
+   "age": 31,
+   "android": false,
+   "job": "drone",
+   "role": "engineer",
+   "trait": "handy",
+   "background": "engineer",
+   "skill": 1.4,
+   "look": {
+    "skin": 2,
+    "hair": 6,
+    "style": "bob"
+   },
+   "story": "자동차 공장 로봇 팔을 프로그래밍했다.",
+   "prompt": "1girl, solo, adult woman, adult, European, fair skin, blonde hair, bob cut, workshop jacket with drone parts, small drone perched on shoulder, red headphones around the neck, red armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r071",
+   "name": "펠릭스",
+   "gender": "male",
+   "nation": "독일",
+   "age": 27,
+   "android": false,
+   "job": "brawler",
+   "role": "guard",
+   "trait": "tough",
+   "background": "guard",
+   "skill": 1.3,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "short"
+   },
+   "story": "클럽 문지기. 들여보낼 사람과 아닌 사람을 한눈에 안다.",
+   "prompt": "1boy, solo, adult man, adult, European, fair skin, brown hair, short hair, taped knuckles, sleeveless jacket, small scar, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r072",
+   "name": "아냐",
+   "gender": "female",
+   "nation": "러시아",
+   "age": 28,
+   "android": false,
+   "job": "guide",
+   "role": "scavenger",
+   "trait": "tough",
+   "background": null,
+   "skill": 1.3,
+   "look": {
+    "skin": 2,
+    "hair": 6,
+    "style": "long"
+   },
+   "story": "얼어붙은 도시를 걸어서 건넜다. 이곳 겨울은 따뜻하다고 한다.",
+   "prompt": "1girl, solo, adult woman, adult, Eastern European, fair skin, blonde hair, long hair, weathered long coat, map case, flashlight on strap, yellow small flower pin, yellow armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r073",
+   "name": "드미트리",
+   "gender": "male",
+   "nation": "러시아",
+   "age": 46,
+   "android": false,
+   "job": "bodyguard",
+   "role": "guard",
+   "trait": "tough",
+   "background": "guard",
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 2,
+    "style": "crop"
+   },
+   "story": "전직 군인. 체스를 두며 경계를 선다.",
+   "prompt": "1boy, solo, adult man, middle-aged, Eastern European, fair skin, gray hair, cropped hair, light armored vest over a dark suit, earpiece, lime bandana, lime armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r074",
+   "name": "올가",
+   "gender": "female",
+   "nation": "러시아",
+   "age": 34,
+   "android": false,
+   "job": "solder",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 5,
+    "style": "bob"
+   },
+   "story": "라디오 수리점 주인. 잡음 속에서 목소리를 골라낸다.",
+   "prompt": "1girl, solo, adult woman, adult, Eastern European, fair skin, auburn hair, bob cut, magnifier headband, tool vest full of wires, soldering iron, sky blue bandage on the cheek, sky blue armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r075",
+   "name": "올리버",
+   "gender": "male",
+   "nation": "영국",
+   "age": 30,
+   "android": false,
+   "job": "signal",
+   "role": "scavenger",
+   "trait": "cheerful",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "swept"
+   },
+   "story": "지하 통신망의 유령이라고 불렸다.",
+   "prompt": "1boy, solo, adult man, adult, British, fair skin, brown hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, orange goggles around the neck, orange armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r076",
+   "name": "에이미",
+   "gender": "female",
+   "nation": "영국",
+   "age": 42,
+   "android": false,
+   "job": "hydro",
+   "role": "farmer",
+   "trait": "diligent",
+   "background": "farmer",
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 5,
+    "style": "long"
+   },
+   "story": "정원사였다. 콘크리트 틈에도 꽃을 심는다.",
+   "prompt": "1girl, solo, adult woman, middle-aged, British, fair skin, auburn hair, long hair, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, pink scarf, pink armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r077",
+   "name": "줄리아",
+   "gender": "female",
+   "nation": "이탈리아",
+   "age": 27,
+   "android": false,
+   "job": "limb",
+   "role": "engineer",
+   "trait": "handy",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "시계 장인의 딸. 의체 관절을 시계처럼 맞춘다.",
+   "prompt": "1girl, solo, adult woman, adult, Italian, fair skin, black hair, long hair, mechanic coveralls, articulated tool brace on one forearm, mint headphones around the neck, mint armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r078",
+   "name": "마르코",
+   "gender": "male",
+   "nation": "이탈리아",
+   "age": 33,
+   "android": false,
+   "job": "scrap",
+   "role": "scavenger",
+   "trait": "cheerful",
+   "background": "merchant",
+   "skill": 1.2,
+   "look": {
+    "skin": 0,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "물에 잠긴 골목에서 고물을 건져 팔았다.",
+   "prompt": "1boy, solo, adult man, adult, Italian, light tan skin, black hair, short hair, layered scavenger gear, utility belt, scratched goggles pushed up, red backpack straps, red armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r079",
+   "name": "카롤리나",
+   "gender": "female",
+   "nation": "폴란드",
+   "age": 25,
+   "android": false,
+   "job": "data",
+   "role": "scavenger",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 6,
+    "style": "ponytail"
+   },
+   "story": "암호학 대학원생. 풀지 못한 암호 하나를 계속 붙들고 있다.",
+   "prompt": "1girl, solo, adult woman, young adult, Eastern European, fair skin, blonde hair, ponytail, hooded jacket, data cables, old drives clipped to belt, purple small flower pin, purple armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r080",
+   "name": "토마시",
+   "gender": "male",
+   "nation": "폴란드",
+   "age": 38,
+   "android": false,
+   "job": "fungus",
+   "role": "farmer",
+   "trait": "tough",
+   "background": "farmer",
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "crop"
+   },
+   "story": "숲에서 버섯을 따던 사람. 독버섯을 냄새로 안다.",
+   "prompt": "1boy, solo, adult man, adult, Eastern European, fair skin, brown hair, cropped hair, patched field coat, cloth mask around the neck, spore jars on belt, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r081",
+   "name": "프리야",
+   "gender": "female",
+   "nation": "인도",
+   "age": 30,
+   "android": false,
+   "job": "solder",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": "engineer",
+   "skill": 1.0,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "회로 공장 출신. 납땜 연기 속에서 자랐다.",
+   "prompt": "1girl, solo, adult woman, adult, South Asian, tan skin, black hair, long hair, magnifier headband, tool vest full of wires, soldering iron, yellow small flower pin, yellow armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r082",
+   "name": "아르준",
+   "gender": "male",
+   "nation": "인도",
+   "age": 34,
+   "android": false,
+   "job": "hydro",
+   "role": "farmer",
+   "trait": "handy",
+   "background": "farmer",
+   "skill": 1.4,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "물 한 방울로 작물을 키우는 법을 안다.",
+   "prompt": "1boy, solo, adult man, adult, South Asian, tan skin, black hair, short hair, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, lime bandana, lime armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r083",
+   "name": "아난야",
+   "gender": "female",
+   "nation": "인도",
+   "age": 23,
+   "android": false,
+   "job": "signal",
+   "role": "scavenger",
+   "trait": "cheerful",
+   "background": null,
+   "skill": 0.9,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "ponytail"
+   },
+   "story": "다섯 개 언어로 수다를 떤다. 회선도 다섯 가지 방식으로 연다.",
+   "prompt": "1girl, solo, adult woman, young adult, South Asian, tan skin, black hair, ponytail, hoodie, portable antenna on back, glowing wrist display, sky blue bandage on the cheek, sky blue armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r084",
+   "name": "치네두",
+   "gender": "male",
+   "nation": "나이지리아",
+   "age": 32,
+   "android": false,
+   "job": "drone",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": "engineer",
+   "skill": 1.1,
+   "look": {
+    "skin": 3,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "전자 시장에서 못 고치는 게 없었다.",
+   "prompt": "1boy, solo, adult man, adult, West African, dark brown skin, black hair, cropped hair, workshop jacket with drone parts, small drone perched on shoulder, orange goggles around the neck, orange armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r085",
+   "name": "아다에제",
+   "gender": "female",
+   "nation": "나이지리아",
+   "age": 28,
+   "android": false,
+   "job": "bodyguard",
+   "role": "guard",
+   "trait": "tough",
+   "background": "guard",
+   "skill": 1.2,
+   "look": {
+    "skin": 3,
+    "hair": 3,
+    "style": "bob"
+   },
+   "story": "격투 교관이었다. 제자들이 그녀를 '벽'이라 불렀다.",
+   "prompt": "1girl, solo, adult woman, adult, West African, dark brown skin, black hair, bob cut, light armored vest over a dark suit, earpiece, pink scarf, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r086",
+   "name": "야스민",
+   "gender": "female",
+   "nation": "이집트",
+   "age": 36,
+   "android": false,
+   "job": "guide",
+   "role": "scavenger",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "고고학자였다. 무너진 도시도 결국 유적이라고 말한다.",
+   "prompt": "1girl, solo, adult woman, adult, Middle Eastern, tan skin, black hair, long hair, weathered long coat, map case, flashlight on strap, mint headphones around the neck, mint armband, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r087",
+   "name": "오마르",
+   "gender": "male",
+   "nation": "이집트",
+   "age": 41,
+   "android": false,
+   "job": "cook",
+   "role": "farmer",
+   "trait": "cheerful",
+   "background": "merchant",
+   "skill": 1.1,
+   "look": {
+    "skin": 1,
+    "hair": 2,
+    "style": "short"
+   },
+   "story": "향신료 상인. 냄새만으로 사람을 모은다.",
+   "prompt": "1boy, solo, adult man, middle-aged, Middle Eastern, tan skin, gray hair, short hair, rolled-up sleeves, stained cook jacket, ladle tucked in belt, red backpack straps, red armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r088",
+   "name": "다리우스",
+   "gender": "male",
+   "nation": "이란",
+   "age": 29,
+   "android": false,
+   "job": "sniper",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": "guard",
+   "skill": 1.2,
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "swept"
+   },
+   "story": "산악 경비대 출신. 바람을 읽고 쏜다.",
+   "prompt": "1boy, solo, adult man, adult, Persian, tan skin, black hair, swept-back hair, long coat, rifle strap across the chest, fingerless gloves, purple small flower pin, purple armband, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r089",
+   "name": "엘리프",
+   "gender": "female",
+   "nation": "튀르키예",
+   "age": 33,
+   "android": false,
+   "job": "limb",
+   "role": "engineer",
+   "trait": "handy",
+   "background": "engineer",
+   "skill": 1.2,
+   "look": {
+    "skin": 0,
+    "hair": 1,
+    "style": "long"
+   },
+   "story": "의체 공방에서 일했다. 손님에게 차부터 내준다.",
+   "prompt": "1girl, solo, adult woman, adult, Turkish, light tan skin, brown hair, long hair, mechanic coveralls, articulated tool brace on one forearm, yellow bandana, yellow armband, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r090",
+   "name": "키마니",
+   "gender": "male",
+   "nation": "케냐",
+   "age": 27,
+   "android": false,
+   "job": "scrap",
+   "role": "scavenger",
+   "trait": "tough",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 3,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "마라톤 선수였다. 폐허를 누구보다 빨리 가로지른다.",
+   "prompt": "1boy, solo, adult man, adult, East African, dark brown skin, black hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, yellow small flower pin, yellow armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r091",
+   "name": "에코",
+   "gender": "female",
+   "nation": "안드로이드",
+   "age": 9,
+   "android": true,
+   "job": "cook",
+   "role": "farmer",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.1,
+   "look": {
+    "skin": 2,
+    "hair": 2,
+    "style": "bob"
+   },
+   "story": "가사 보조 모델. 주인 가족을 기다리다 혼자 남았고, 지금은 공동체 전체를 가족으로 등록했다.",
+   "prompt": "1girl, solo, adult woman, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing lime circuit lines along the neck, mechanical ear unit, fair skin, gray hair, bob cut, rolled-up sleeves, stained cook jacket, ladle tucked in belt, lime bandana, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r092",
+   "name": "루멘",
+   "gender": "male",
+   "nation": "안드로이드",
+   "age": 6,
+   "android": true,
+   "job": "grid",
+   "role": "engineer",
+   "trait": "handy",
+   "background": null,
+   "skill": 1.2,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "short"
+   },
+   "story": "지하 송전망 점검 모델. 어둠 속에서 눈이 빛난다.",
+   "prompt": "1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing sky blue circuit lines along the neck, mechanical ear unit, fair skin, black hair, short hair, insulated jacket, climbing harness straps, cable coil on shoulder, sky blue bandage on the cheek, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r093",
+   "name": "카야",
+   "gender": "female",
+   "nation": "안드로이드",
+   "age": 4,
+   "android": true,
+   "job": "hydro",
+   "role": "farmer",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.2,
+   "look": {
+    "skin": 0,
+    "hair": 6,
+    "style": "long"
+   },
+   "story": "수직 농장 관리 모델. 식물에게 말을 거는 기능은 원래 없었다.",
+   "prompt": "1girl, solo, adult woman, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing orange circuit lines along the neck, mechanical ear unit, light tan skin, blonde hair, long hair, work apron over a navy jumpsuit, rubber gloves in pocket, small sprout badge, orange goggles around the neck, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r094",
+   "name": "볼트",
+   "gender": "male",
+   "nation": "안드로이드",
+   "age": 11,
+   "android": true,
+   "job": "bodyguard",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "crop"
+   },
+   "story": "경호 모델. 지켜야 할 사람을 잃고 새로 지킬 사람을 찾고 있다.",
+   "prompt": "1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing pink circuit lines along the neck, mechanical ear unit, fair skin, black hair, cropped hair, light armored vest over a dark suit, earpiece, pink scarf, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r095",
+   "name": "미라",
+   "gender": "female",
+   "nation": "안드로이드",
+   "age": 7,
+   "android": true,
+   "job": "data",
+   "role": "scavenger",
+   "trait": "diligent",
+   "background": null,
+   "skill": 0.9,
+   "look": {
+    "skin": 2,
+    "hair": 5,
+    "style": "long"
+   },
+   "story": "도서관 안내 모델. 무너진 책장의 목록을 아직 기억한다.",
+   "prompt": "1girl, solo, adult woman, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing mint circuit lines along the neck, mechanical ear unit, fair skin, auburn hair, long hair, hooded jacket, data cables, old drives clipped to belt, mint headphones around the neck, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r096",
+   "name": "노드",
+   "gender": "male",
+   "nation": "안드로이드",
+   "age": 5,
+   "android": true,
+   "job": "signal",
+   "role": "scavenger",
+   "trait": "handy",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 1,
+    "hair": 2,
+    "style": "swept"
+   },
+   "story": "통신 중계 모델. 머릿속에서 늘 잡음이 들린다고 한다.",
+   "prompt": "1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing red circuit lines along the neck, mechanical ear unit, tan skin, gray hair, swept-back hair, hoodie, portable antenna on back, glowing wrist display, red backpack straps, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r097",
+   "name": "시엘",
+   "gender": "female",
+   "nation": "안드로이드",
+   "age": 3,
+   "android": true,
+   "job": "limb",
+   "role": "engineer",
+   "trait": "handy",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "ponytail"
+   },
+   "story": "의료 보조 모델. 사람의 상처도, 기계의 상처도 꿰맨다.",
+   "prompt": "1girl, solo, adult woman, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing purple circuit lines along the neck, mechanical ear unit, fair skin, black hair, ponytail, mechanic coveralls, articulated tool brace on one forearm, purple small flower pin, confident small smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r098",
+   "name": "타로스",
+   "gender": "male",
+   "nation": "안드로이드",
+   "age": 14,
+   "android": true,
+   "job": "scrap",
+   "role": "scavenger",
+   "trait": "timid",
+   "background": null,
+   "skill": 1.3,
+   "look": {
+    "skin": 3,
+    "hair": 2,
+    "style": "crop"
+   },
+   "story": "철거 현장 모델. 덩치와 달리 소심하다.",
+   "prompt": "1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing yellow circuit lines along the neck, mechanical ear unit, dark brown skin, gray hair, cropped hair, layered scavenger gear, utility belt, scratched goggles pushed up, yellow bandana, shy nervous expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r099",
+   "name": "아이리",
+   "gender": "female",
+   "nation": "안드로이드",
+   "age": 8,
+   "android": true,
+   "job": "pilot",
+   "role": "guard",
+   "trait": "sharpshooter",
+   "background": null,
+   "skill": 1.3,
+   "look": {
+    "skin": 2,
+    "hair": 1,
+    "style": "bob"
+   },
+   "story": "치안 드론 관제 모델. 드론 없이도 하늘을 본다.",
+   "prompt": "1girl, solo, adult woman, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing lime circuit lines along the neck, mechanical ear unit, fair skin, brown hair, bob cut, old patrol uniform jacket, control gauntlet on one hand, lime bandage on the cheek, sharp calm eyes, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r100",
+   "name": "오토",
+   "gender": "male",
+   "nation": "안드로이드",
+   "age": 12,
+   "android": true,
+   "job": "drone",
+   "role": "engineer",
+   "trait": "diligent",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 0,
+    "hair": 2,
+    "style": "short"
+   },
+   "story": "공장 조립 라인 모델. 쉬는 법을 아직 배우는 중이다.",
+   "prompt": "1boy, solo, adult man, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing yellow circuit lines along the neck, mechanical ear unit, light tan skin, gray hair, short hair, workshop jacket with drone parts, small drone perched on shoulder, yellow backpack straps, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  }
+ ],
+ "negative": "lowres, bad anatomy, bad hands, extra fingers, text, watermark, logo, nsfw, cleavage, child, multiple people, olive green, khaki, horror"
+}

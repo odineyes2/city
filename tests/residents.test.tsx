@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { rosterById } from "../src/roster";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { advance, deserialize, dispatch, newGame, serialize } from "../src/engine";
@@ -11,7 +12,7 @@ import { presentGame } from "../src/game/presentation/GamePresentation";
 afterEach(cleanup);
 
 describe("주민 성별과 외모", () => {
-  it("처음 주민은 정해 둔 성별(5:5)이고, 방문자는 이름 목록의 성별로 합류한다", () => {
+  it("처음 주민은 정해 둔 성별(5:5)이고, 방문자는 명부 사람 그대로(이름·성별·외모·직업) 합류한다", () => {
     const s = newGame();
     expect(s.people.map((p) => p.gender)).toEqual(STARTING_GENDERS);
     expect(s.people.filter((p) => p.gender === "female")).toHaveLength(5);
@@ -22,10 +23,11 @@ describe("주민 성별과 외모", () => {
     for (let h = 0; h < 120 && !t.visitors.length; h++) t = advance(t);
     const v = t.visitors[0];
     expect(v).toBeTruthy();
-    expect(VISITOR_NAMES).toContainEqual([v.name, v.gender]);
+    const entry = rosterById(v.id)!;
+    expect(entry).toMatchObject({ name: v.name, gender: v.gender, role: v.role, job: v.job });
     t = dispatch(t, { type: "visitor", visitor: v.id, accept: true }).state;
     const joined = t.people.find((p) => p.id === v.id)!;
-    expect(joined).toMatchObject({ name: v.name, gender: v.gender, role: v.role });
+    expect(joined).toMatchObject({ name: v.name, gender: v.gender, role: v.role, job: entry.job, nation: entry.nation, look: entry.look });
     expect(presentGame(t).interior.residents.every((r) => r.gender)).toBe(true);
   });
 

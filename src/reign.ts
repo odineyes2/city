@@ -42,6 +42,7 @@ export const DEATH_NAMES: Record<DeathCause, string> = {
 
 /** 지금 몸을 해치는 결핍(굶주림·갈증). 둘 다면 훨씬 빨리 해치는 갈증, 없으면 null */
 export function needHarm(p: Person): "hunger" | "thirst" | null {
+  if (p.android) return null;
   return p.thirst >= LIFE.criticalNeed ? "thirst" : p.hunger >= LIFE.criticalNeed ? "hunger" : null;
 }
 

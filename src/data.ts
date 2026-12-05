@@ -193,7 +193,8 @@ export function createCampaign(options: {
       },
       "p0",
     ),
-    ...options.followers.slice(0, 2).map((f, i) => personFrom(f, `p${i + 1}`)),
+    // 명부 사람은 명부 번호를 아이디로 써서 소품·개인 색이 초상화 프롬프트와 같게 한다
+    ...options.followers.slice(0, 2).map((f, i) => personFrom(f, f.rosterId ?? `p${i + 1}`)),
   ];
   g.mapId = options.mapId ?? DEFAULT_MAP;
   g.background = null;

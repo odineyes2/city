@@ -40,8 +40,10 @@ import {
   VISIT,
   CONSTRUCTION,
   LIBERATION,
+  ANDROID,
 } from "./config";
 import { siteById } from "./sites";
+import { pickRoster } from "./roster";
 import { homeComfort } from "./adjacency";
 import { blankReign, DEATH_NAMES, needHarm, tally } from "./reign";
 import { needChange, needDamage } from "./needs";
@@ -145,6 +147,29 @@ function log(
 }
 /** 새 방문자: 아직 없는 이름 중에서 시드로 고르고, 역할·숙련·사연을 정한다 */
 function makeVisitor(s: GameState): Visitor {
+  // 명부에서 이번 판에 아직 나오지 않은 사람(주민·기다리는 방문자와 겹치지 않게)
+  const entry = pickRoster(
+    { ids: [...s.people.map((p) => p.id), ...s.visitors.map((v) => v.id)], names: [...s.people, ...s.visitors].map((p) => p.name) },
+    () => random(s),
+  );
+  if (entry)
+    return {
+      id: entry.id,
+      name: entry.name,
+      gender: entry.gender,
+      role: entry.role,
+      skill: entry.skill,
+      background: entry.background,
+      construction: startingConstruction(entry.role, entry.background === "engineer"),
+      story: entry.story,
+      trait: entry.trait,
+      arrived: s.hour,
+      leaves: s.hour + VISIT.stay,
+      look: { ...entry.look },
+      job: entry.job,
+      nation: entry.nation,
+      ...(entry.android ? { android: true } : {}),
+    };
   const used = new Set(s.people.map((p) => p.name)),
     pool = VISITOR_NAMES.filter(
       ([n]) => !used.has(n) && !s.visitors.some((v) => v.name === n),
@@ -203,7 +228,7 @@ function tickLocals(s: GameState, offline: boolean) {
       continue;
     const v = makeVisitor(s);
     v.from = b.id;
-    v.story = `${b.name}에 살던 주민. 갱단이 물러난 뒤 공동체를 지켜봐 왔고, 함께하고 싶어 합니다.`;
+    v.story = `${b.name}에서 갱단 밑에 살아왔다. ${v.story}`;
     v.leaves = s.hour + LIBERATION.stay;
     s.visitors.push(v);
     log(s, `${b.name}의 원래 주민 ${v.name}이(가) 공동체에 합류하고 싶어 합니다.`, "system", true);
@@ -437,16 +462,20 @@ export function advance(
       p.assignment = flow.assignments[p.id];
       // 모자란 식량·식수는 사람마다 나눠 받는다(needs.ts). 덜 받은 사람만 굶주리고 목마르다.
       const fed = flow.fed[p.id] ?? { food: 1, water: 1 },
-        hungry = fed.food < 1 - 1e-9 || fed.water < 1 - 1e-9;
+        hungry = !p.android && (fed.food < 1 - 1e-9 || fed.water < 1 - 1e-9);
+      // 안드로이드: hunger 칸이 방전 정도다(전력을 덜 받으면 오르고, 받으면 내려간다). 목마르지 않다.
       p.hunger = Math.max(
         0,
-        Math.min(100, p.hunger + needChange(LIFE.hungerGain, LIFE.hungerRecovery, fed.food)),
+        Math.min(100, p.hunger + needChange(LIFE.hungerGain, LIFE.hungerRecovery, p.android ? fed.power ?? 1 : fed.food)),
       );
-      p.thirst = Math.max(
-        0,
-        Math.min(100, p.thirst + needChange(LIFE.thirstGain, LIFE.thirstRecovery, fed.water)),
-      );
-      p.morale = Math.min(
+      p.thirst = p.android
+        ? 0
+        : Math.max(
+            0,
+            Math.min(100, p.thirst + needChange(LIFE.thirstGain, LIFE.thirstRecovery, fed.water)),
+          );
+      if (p.android) p.morale = ANDROID.morale;
+      else p.morale = Math.min(
         100,
         Math.max(
           offline ? LIFE.offlineMoraleFloor : 0,
@@ -474,15 +503,22 @@ export function advance(
         if (up !== null)
           log(s, `${p.name} ${MASTERY_NAMES[work.area as keyof typeof MASTERY_NAMES]} 숙련 ${up} 달성. 이 분야 생산 +${Math.round(up * 8)}%.`, "work", true);
       }
-      p.injury = Math.max(
-        0,
-        p.injury -
-          (hungry
-            ? LIFE.injuryRecoveryShortage
-            : (LIFE.injuryRecovery +
-                operating(s).reduce((n, b) => n + b.effects.healing, 0)) *
-              injuryFactor(p)),
-      );
+      if (p.android) {
+        // 안드로이드는 저절로 낫지 않는다: 자재로 수리한다(자재가 없으면 그대로)
+        if (p.injury > 0 && s.resources.materials >= ANDROID.repairMaterials) {
+          s.resources.materials -= ANDROID.repairMaterials;
+          p.injury = Math.max(0, p.injury - ANDROID.repairRate);
+        }
+      } else
+        p.injury = Math.max(
+          0,
+          p.injury -
+            (hungry
+              ? LIFE.injuryRecoveryShortage
+              : (LIFE.injuryRecovery +
+                  operating(s).reduce((n, b) => n + b.effects.healing, 0)) *
+                injuryFactor(p)),
+        );
       const before = p.health,
         harm = needDamage(s, p);
       p.health = Math.min(
@@ -956,14 +992,16 @@ function execute(source: GameState, command: Command): Result {
     const v = s.visitors.find((x) => x.id === command.visitor);
     if (!v) return fail("기다리는 방문자가 없습니다.");
     const home = v.from !== undefined ? s.buildings[v.from] : undefined,
-      local = !!home?.locals && home.locals.count > 0;
+      local = !!home?.locals && home.locals.count > 0,
+      // 원래 주민은 이미 이 도시 사람이고, 안드로이드는 먹지 않으니 합류 준비 보급이 없다
+      free = local || !!v.android;
     if (command.accept) {
       if (living(s).length >= capacity(s))
         return fail(`수용 인원(${capacity(s)}명)이 찼습니다. 주거 칸을 더 지으세요.`);
       // 원래 주민은 이미 이 도시에 살던 사람이라 합류 준비 보급이 들지 않는다
-      if (!local && (s.resources.food < LIFE.migrationCost || s.resources.water < LIFE.migrationCost))
+      if (!free && (s.resources.food < LIFE.migrationCost || s.resources.water < LIFE.migrationCost))
         return fail(`합류 준비에 식량·식수 각 ${LIFE.migrationCost} 필요`);
-      if (!local) {
+      if (!free) {
         s.resources.food -= LIFE.migrationCost;
         s.resources.water -= LIFE.migrationCost;
       }
@@ -977,7 +1015,10 @@ function execute(source: GameState, command: Command): Result {
             trait: v.trait,
             background: v.background ?? null,
             skill: v.skill,
-            look: null,
+            look: v.look ?? null,
+            job: v.job,
+            nation: v.nation,
+            android: v.android,
           },
           v.id,
           { construction: v.construction, morale: 70, task: "정착" },

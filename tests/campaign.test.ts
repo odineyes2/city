@@ -37,7 +37,9 @@ describe("새 게임(시작 화면)", () => {
     // 지도자도 같은 틀: 고른 특성·배경을 개인 항목으로 가진다
     expect(g.people[0]).toMatchObject({ id: "p0", name: "한별", role: "engineer", trait: "handy", background: "merchant", skill: 1.2, look: leader.look });
     expect(g.leader).toBe("p0");
-    expect(g.successor).toBe("p1");
+    // 부하는 명부 사람이라 명부 번호를 아이디로 쓴다(소품·개인 색이 초상화 프롬프트와 같게)
+    expect(g.successor).toBe(g.people[1].id);
+    expect(g.people.slice(1).every((p) => /^r\d{3}$/.test(p.id) && p.job && p.nation)).toBe(true);
     expect(g.mapId).toBe("basic-1");
     expect(MAPS[g.mapId as keyof typeof MAPS].name).toBe("기본맵 1");
     expect(g.background).toBeNull();

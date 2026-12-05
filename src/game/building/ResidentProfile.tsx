@@ -12,6 +12,7 @@ import {
 } from "../presentation/GamePresentation";
 import ResidentPortrait, { BACKDROP } from "./ResidentPortrait";
 import AssignmentControls from "./AssignmentControls";
+import RosterLine from "./RosterLine";
 import { affinity, MASTERY_AREAS, MASTERY_NAMES, masteryLevel } from "../../residents";
 import "./building.css";
 
@@ -69,6 +70,7 @@ export default function ResidentProfile({
         {ROLE_TITLES[p.role]} · {p.gender === "female" ? "여성" : "남성"} · 숙련{" "}
         {p.skill.toFixed(1)} · {constructionText(p)} · 사기 {Math.round(p.morale)}
       </p>
+      <RosterLine person={p} />
       {p.trait && (
         <p className={`resident-trait ${TRAITS[p.trait].good ? "good" : "bad"}`}>
           특성 <b>{TRAITS[p.trait].name}</b> · {TRAITS[p.trait].description}
@@ -139,7 +141,7 @@ export default function ResidentProfile({
       <AssignmentControls game={game} act={act} person={p.id} />
       <p>
         건강 {Math.round(p.health)} · 부상 {Math.round(p.injury)}
-        {` · 허기 ${Math.round(p.hunger)} · 갈증 ${Math.round(p.thirst)}`}
+        {p.android ? ` · 방전 ${Math.round(p.hunger)}` : ` · 허기 ${Math.round(p.hunger)} · 갈증 ${Math.round(p.thirst)}`}
       </p>
       <p>{flow.jobs[p.id] ?? p.task}</p>
     </>
