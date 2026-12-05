@@ -31,3 +31,21 @@ describe("정복 전투 창", () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+import DistrictInfo from "../src/game/city/DistrictInfo";
+describe("구역 사정", () => {
+  it("되찾기 전에는 쥐고 있는 쪽·원래 주민·낡은 시설을, 되찾은 뒤에는 효율·신뢰를 보여 준다", () => {
+    const s = newGame(131);
+    const { rerender } = render(<DistrictInfo game={s} building={s.buildings[1]} />);
+    const n = s.buildings[1].locals!.count;
+    expect(document.body.textContent).toContain(`토착 갱단이 원래 주민 ${n}명을 쥐고 있어요`);
+    expect(document.body.textContent).toContain("낡은 버섯 재배 상자가 돌고 있어요");
+    s.buildings[7].status = "discovered";
+    rerender(<DistrictInfo game={s} building={s.buildings[7]} />);
+    expect(document.body.textContent).toContain("교각 연맹이");
+    const won = dispatch(s, { type: "secure", building: 1 }).state;
+    rerender(<DistrictInfo game={won} building={won.buildings[1]} />);
+    expect(document.body.textContent).toContain("효율 25%");
+    expect(document.body.textContent).toContain(`원래 주민 ${n}명 · 신뢰 30/70`);
+  });
+});

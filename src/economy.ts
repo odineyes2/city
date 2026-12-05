@@ -41,6 +41,18 @@ export const emptyStock = (): Stock => ({
   power: 0,
   materials: 0,
 });
+/** 되찾은 구역의 첫 칸(낡은 시설)은 원래 주민이 남아 있는 동안 그들이 돌린다. 전력·유지 자재 없이 손으로. */
+export function localsWork(b: Building, room: number) {
+  const facility = b.rooms[room]?.facility;
+  return (
+    room === 0 &&
+    b.id !== 0 &&
+    b.owner === "player" &&
+    (b.locals?.count ?? 0) > 0 &&
+    !!facility &&
+    !!FACILITIES[facility].resource
+  );
+}
 export function workerEfficiency(p: Person) {
   if (!p.alive || p.health < WORK.minHealth || p.injury >= WORK.maxInjury)
     return 0;
@@ -72,6 +84,8 @@ export interface RoomFlow {
   materialDemand?: number;
   /** 화학 창고의 시간당 합성 알코올 */
   alcohol?: number;
+  /** 우리 일꾼 대신 원래 주민이 돌리는 칸이면 그 건물 원래 주민 수 */
+  locals?: number;
   output: Stock;
   efficiency: number;
   powerDemand: number;
@@ -171,6 +185,11 @@ export function economy(s: GameState): EconomyFlow {
         roomByKey[roomKey(m.id, index)] = flow;
         mainOf[m.id] = main;
         const f = FACILITIES[room.facility];
+        // 되찾은 구역의 첫 칸은 원래 주민이 합류하기 전까지 그들이 돌린다(우리 일꾼 자리 없음)
+        if (localsWork(m, index)) {
+          flow.locals = m.locals!.count;
+          return;
+        }
         // 생산 칸은 1명, 방위 초소는 칸 단계만큼 경비 자리(1·2·3명)
         const seats = room.facility === "barracks" ? guardSeats(room) : 1;
         if (f.resource || room.facility === "barracks" || room.facility === "chemlab")
@@ -272,7 +291,7 @@ export function economy(s: GameState): EconomyFlow {
                 ? "굴착"
                 : {
                     room: "칸 공사",
-                    restore: "건물 복구",
+                    restore: "건물 수리",
                     convert: "시설 전환",
                     expand: "증축",
                     merge: "연결동 공사",
@@ -381,6 +400,8 @@ export function economy(s: GameState): EconomyFlow {
             (r.facility === "barracks" ? 1 : levelOutput(roomLevel(building.rooms[r.room])))),
       growth = growthOutput(s, mainOf[r.building]),
       worker = r.worker ? s.people.find((p) => p.id === r.worker)! : null,
+      // 수리 전 낡은 시설 효율(수리했거나 처음부터 온전하면 1)
+      condition = building.condition ?? 1,
       // 운영 중 사건: 고장·침수면 0, 임시 수리면 70%
       trouble = incidentFactor(s, r.building, r.room),
       // 한 사람의 몫: 건강 × 역할(다르면 줄어듦) × 그 분야 작업 숙련 × 같은 건물 동료와의 궁합
@@ -398,12 +419,20 @@ export function economy(s: GameState): EconomyFlow {
             return n + (q ? share(q) : 0);
           }, 0)
         : 0;
+    // 원래 주민 칸: 한 사람 몫(숙련 1)으로 돌고, 낡은 시설 효율(condition)을 받는다
+    const locals = r.locals ? trouble : 0;
     r.efficiency =
       fit *
+      condition *
       growth *
       funded.get(r)! *
       powerFactor *
-      (r.facility === "housing" ? trouble : health);
+      (r.facility === "housing" ? trouble : worker ? health : locals);
+    if (f.resource && !worker && locals) {
+      const output = f.amount * locals * fit * condition * growth * funded.get(r)! * powerFactor;
+      production[f.resource] += output;
+      r.output[f.resource] += output;
+    }
     if (f.resource && worker) {
       const output =
         f.amount *
@@ -411,6 +440,7 @@ export function economy(s: GameState): EconomyFlow {
         outputFactor(worker, f.resource === "food") *
         health *
         fit *
+        condition *
         growth *
         funded.get(r)! *
         powerFactor *
@@ -428,6 +458,7 @@ export function economy(s: GameState): EconomyFlow {
     const incident = incidentAt(s, r.building, r.room);
     if (incident && incident.kind !== "patched")
       r.reason = `${INCIDENT_NAMES[incident.kind]} · ${r.facility === "housing" ? "사용 불가" : "생산 중단"}`;
+    else if (!worker && r.locals) r.reason = condition < 1 ? `원래 주민이 낡은 시설로 돌림 · 효율 ${Math.round(condition * 100)}%` : "원래 주민이 돌림";
     else if (!worker && (f.resource || r.facility === "chemlab")) r.reason = "인력 부족 · 생산 중단";
     else if (funded.get(r)! < 1) r.reason = "유지 자재 부족 · 효율 저하";
   }
@@ -455,7 +486,7 @@ export function economy(s: GameState): EconomyFlow {
   // 단지 합계: 산출·자재·전력은 더하고, 효율은 일하는 칸(주거는 항상)의 평균.
   for (const main of mains) {
     const info = facilities[main.id],
-      counted = info.rooms.filter((r) => r.worker || r.facility === "housing");
+      counted = info.rooms.filter((r) => r.worker || r.locals || r.facility === "housing");
     for (const r of info.rooms) {
       for (const k of RESOURCES) info.output[k] += r.output[k];
       info.powerDemand += r.powerDemand;

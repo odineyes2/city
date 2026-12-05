@@ -141,7 +141,7 @@ describe("시간과 재개", () => {
     expect(restored.offlineSummary).toContain("식량");
     expect(restored.offlineSummary).toContain("주민");
     expect(
-      restored.logs.some((l) => l.important && l.text.includes("복구 완료")),
+      restored.logs.some((l) => l.important && l.text.includes("수리 완료")),
     ).toBe(true);
   });
   it("저장소 쓰기 실패 시 재개 상태를 적용하지 않고 명확히 실패한다", () => {

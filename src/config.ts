@@ -152,6 +152,33 @@ export const CONSTRUCTION = {
   visitorChance: 0.35,
 };
 // 찾아오는 방문자: 12시간마다 확률로 오고, 12시간 안에 답하지 않으면 떠난다.
+/** 갱단·세력에게서 되찾은 구역(docs/design/LIBERATED_DISTRICTS.md) */
+export const LIBERATION = {
+  /** 협상으로 넘겨받으면 낡은 시설 효율 */
+  negotiateCondition: 0.4,
+  /** 싸워서 되찾으면 시설이 상해 이만큼 */
+  battleCondition: 0.25,
+  negotiateTrust: 60,
+  battleTrust: 30,
+  /** 협상은 회수 자재의 이만큼만(나머지는 주민 몫) */
+  negotiateLoot: 0.5,
+  /** 전투로 상한 시설은 수리 자재가 이만큼 더 든다 */
+  battleRepair: 1.25,
+  /** 하루 신뢰 변화 */
+  trustDaily: 6,
+  stableAt: 60,
+  stableBonus: 4,
+  repairedBonus: 4,
+  shortagePenalty: 8,
+  /** 이만큼 믿으면 한 명이 합류를 청한다 */
+  joinAt: 70,
+  /** 한 명 합류하면 남은 사람들 신뢰가 이만큼 내려간다(다음 사람은 다시 쌓여야) */
+  joinTrustCost: 15,
+  /** 합류를 거절하거나 답하지 않으면 */
+  declinePenalty: 10,
+  /** 합류를 청하고 기다리는 시간 */
+  stay: 24,
+};
 export const VISIT = {
   every: 12,
   chance: 0.6,

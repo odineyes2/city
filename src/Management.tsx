@@ -265,7 +265,7 @@ export function BuildingReport({
         <p>
           {
             {
-              restore: "복구",
+              restore: "수리",
               convert: "시설 전환",
               expand: "증축",
               merge: "연결동 공사",
@@ -296,7 +296,7 @@ export function RoomControls({
   if (building.status === "secured")
     return (
       <p className="action-help">
-        복구를 마치면 빈 칸 2개가 생기고, 칸마다 지을 시설을 고릅니다.
+        수리를 마치면 빈 칸이 생기고, 칸마다 지을 시설을 고릅니다.
       </p>
     );
   const main = complexMain(game, building),

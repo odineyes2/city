@@ -1,6 +1,6 @@
 // 도시 구조물의 적합성과 복구/용도 전환 견적. 의료·연구는 향후 확장용 특성만 둔다.
 import type { Building, Facility, GameState, Room } from "./model";
-import { ECONOMY, GROWTH, JOBS, ROOMS, WORK } from "./config";
+import { ECONOMY, GROWTH, JOBS, LIBERATION, ROOMS, WORK } from "./config";
 import { jobDuration } from "./jobs";
 export const emptyRoom = (): Room => ({ facility: null, build: null });
 const all: Facility[] = [
@@ -190,6 +190,29 @@ export function buildingTraits(
     rooms: id === 0 ? Array.from({ length: ROOMS.base }, emptyRoom) : [],
   };
 }
+/** 원래 주민이 돌리던 낡은 시설은 자원을 내는 시설 중에서 고른다(주거·초소·술집·화학은 아님) */
+const OLD_FACILITIES: Facility[] = ["farm", "pump", "generator", "workshop"];
+/** 그 건물에 가장 잘 맞는 생산 시설(낡은 시설 후보) */
+export function bestOldFacility(
+  b: Pick<Building, "allowedFacilities" | "suitability">,
+): Facility | null {
+  let best: Facility | null = null;
+  for (const f of OLD_FACILITIES)
+    if (b.allowedFacilities.includes(f) && (!best || b.suitability[f] > b.suitability[best]))
+      best = f;
+  return best;
+}
+/** 발견 전 건물에 들어 있는 것: 원래 주민 1~3명과 낡은 시설. 쉘터는 없음. */
+export function originalDistrict(
+  id: number,
+  b: Pick<Building, "allowedFacilities" | "suitability">,
+): Pick<Building, "locals" | "oldFacility"> {
+  if (id === 0) return {};
+  return { locals: { count: 1 + ((id * 7) % 3), trust: 0 }, oldFacility: bestOldFacility(b) };
+}
+/** 낡은 시설로 돌고 있어 수리가 필요한 건물 */
+export const needsRepair = (b: Building) =>
+  b.condition !== undefined && b.condition < 1;
 export const isOperating = (b: Building) =>
   b.owner === "player" && b.status === "operating";
 export const storageCapacity = (s: GameState) =>
@@ -462,7 +485,9 @@ export const mergeNeighbors = (s: GameState, b: Building) => {
 /** 확보한 건물 복구 견적. 복구가 끝나면 빈 칸만 생긴다. */
 export function restoreQuote(b: Building) {
   const condition = 1 + (100 - b.structure) / 500;
-  const materials = Math.ceil(b.cost * b.repairDifficulty * condition);
+  // 싸워서 되찾아 시설이 상한 건물은 자재가 더 든다
+  const damaged = b.condition !== undefined && b.condition < LIBERATION.negotiateCondition ? LIBERATION.battleRepair : 1;
+  const materials = Math.ceil(b.cost * b.repairDifficulty * condition * damaged);
   const work = WORK.repairWork * b.repairDifficulty;
   const crew = JOBS.restoreCrew,
     ms = jobDuration(JOBS.restoreMs * b.repairDifficulty * condition, crew);

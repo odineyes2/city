@@ -14,21 +14,30 @@ import { ECONOMY, ROOMS } from "../src/config";
 import { develop, finishWork, operate, run, withPump } from "./rooms-helpers";
 
 describe("건물 칸", () => {
-  it("확보한 건물은 시설 지정 없이 복구하고, 끝나면 빈 칸 2개만 생긴다", () => {
+  it("되찾은 건물은 낡은 시설이 바로 돌고, 수리하면 그 칸은 남고 나머지 칸이 열린다", () => {
     let s = run(newGame(), { type: "negotiate", building: 1 });
-    expect(s.buildings[1].rooms).toEqual([]);
-    expect(actionInfo(s, { type: "restore", building: 1 }).cost).toContain(
-      "빈 칸 2개",
-    );
+    const b = s.buildings[1];
+    expect(b.status).toBe("operating");
+    expect(b.rooms).toEqual([{ facility: "farm", build: null }]);
+    expect(b.condition).toBe(0.4);
+    expect(b.locals!.count).toBeGreaterThan(0);
+    // 원래 주민이 돌리므로 우리 일꾼 없이도 조금 생산한다
+    const before = economy(s).facilities[1].rooms[0];
+    expect(before.locals).toBe(b.locals!.count);
+    expect(before.worker).toBeNull();
+    expect(before.output.food).toBeGreaterThan(0);
+    expect(actionInfo(s, { type: "restore", building: 1 }).cost).toContain("빈 칸 1개");
     s = run(s, { type: "restore", building: 1 });
+    expect(s.buildings[1].status).toBe("restoring");
     s = finishWork(s);
     expect(s.buildings[1].status).toBe("operating");
+    expect(s.buildings[1].condition).toBeUndefined();
     expect(s.buildings[1].rooms).toEqual([
-      { facility: null, build: null },
+      { facility: "farm", build: null },
       { facility: null, build: null },
     ]);
-    expect(s.buildings[1].facility).toBeNull();
-    expect(economy(s).facilities[1].rooms).toEqual([]);
+    // 수리 뒤에는 같은 원래 주민이 제 효율로 더 많이 생산한다
+    expect(economy(s).facilities[1].rooms[0].output.food).toBeGreaterThan(before.output.food * 2);
   });
 
   it("칸마다 시설을 정하고 인원을 배정해 동시에 짓는다", () => {
@@ -63,7 +72,7 @@ describe("건물 칸", () => {
     expect(
       dispatch(secured, { type: "room", building: 1, room: 0, facility: "farm" })
         .error,
-    ).toMatch(/복구해야/);
+    ).toMatch(/수리해야/);
     // 굴착·증축 공사 중에는 그 이유를 알려 준다
     const digging = operate(newGame(), 1, [null, null]);
     digging.buildings[1].status = "restoring";
@@ -160,7 +169,8 @@ describe("칸 저장 이관과 검증", () => {
     let s = run(newGame(), { type: "negotiate", building: 1 });
     s = run(s, { type: "restore", building: 1 });
     const raw = JSON.parse(serialize(s));
-    for (const b of raw.buildings) delete b.rooms;
+    // 칸·되찾은 구역 이전의 저장에는 칸도, 원래 주민·낡은 시설도 없다
+    for (const b of raw.buildings) for (const k of ["rooms", "locals", "condition", "oldFacility"]) delete b[k];
     raw.buildings[1].facility = "farm";
     raw.buildings[1].project.target = "farm";
     for (const key of ["crew", "durationMs", "tickedAt"]) delete raw.buildings[1].project[key];

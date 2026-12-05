@@ -48,7 +48,7 @@ export const genderFor = (id: string, index: number): Gender =>
       ? "male"
       : "female";
 import { ECONOMY, DEFAULT_PRIORITIES } from "./config";
-import { buildingTraits } from "./buildings";
+import { buildingTraits, originalDistrict } from "./buildings";
 import { blankReign } from "./reign";
 export const RESOURCE_NAMES: Record<Resource, string> = {
   food: "식량",
@@ -152,7 +152,7 @@ export const STATUS_NAMES = {
   unknown: "미발견",
   discovered: "발견",
   secured: "확보",
-  restoring: "복구 중",
+  restoring: "공사 중",
   operating: "운영 중",
 };
 /** 첫 지도자: 시작 화면에서 직접 고른다는 것만 다르고, 항목은 다른 주민과 같은 틀(PersonDraft) */
@@ -290,6 +290,7 @@ export function newGame(
     buildings: labels.map((name, i) => ({
       id: i,
       ...buildingTraits(i),
+      ...originalDistrict(i, buildingTraits(i)),
       name,
       x: i % 5,
       y: Math.floor(i / 5),

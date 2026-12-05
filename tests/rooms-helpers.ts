@@ -20,6 +20,9 @@ export function operate(
   b.status = "operating";
   b.structure = 100;
   b.project = null;
+  // 수리를 마치고 원래 주민도 다 합류한(또는 없던) 건물로 본다
+  b.locals = { count: 0, trust: 0 };
+  delete b.condition;
   b.progress = 0;
   b.rooms = Array.from({ length: roomSlots(b) }, (_, i) => ({
     facility: facilities[i] ?? null,

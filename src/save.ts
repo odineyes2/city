@@ -11,8 +11,11 @@ import {
   restoreQuote,
   roomQuote,
   roomSlots,
+  bestOldFacility,
+  originalDistrict,
+  syncFacility,
 } from "./buildings";
-import { CONSTRUCTION, GROWTH, ROOMS } from "./config";
+import { CONSTRUCTION, GROWTH, LIBERATION, ROOMS } from "./config";
 import { SITES } from "./sites";
 import { genderFor } from "./data";
 import { BACKGROUNDS, MAPS, TRAITS } from "./origins";
@@ -351,7 +354,8 @@ export function decodeSave(raw: string): GameState {
           traitOk(v.trait) &&
           text(v.story, 500) &&
           num(v.arrived, 0, 1e9) &&
-          num(v.leaves, 0, 1e9),
+          num(v.leaves, 0, 1e9) &&
+          (v.from === undefined || integer(v.from, 1, 19)),
       ),
   );
   valid(
@@ -468,7 +472,11 @@ export function decodeSave(raw: string): GameState {
         num(b.terrain, 0.1, 10) &&
         num(b.cost, 0, 1e6) &&
         num(b.loot, 0, 1e6) &&
-        num(b.progress, 0, 100),
+        num(b.progress, 0, 100) &&
+        (b.locals === undefined ||
+          (!!b.locals && integer(b.locals.count, 0, 20) && num(b.locals.trust, 0, 100))) &&
+        (b.condition === undefined || num(b.condition, 0, 1)) &&
+        (b.oldFacility === undefined || b.oldFacility === null || facilities.includes(b.oldFacility)),
     ),
   );
   valid(
@@ -591,6 +599,24 @@ export function decodeSave(raw: string): GameState {
         p.assignment = null;
     });
   }
+  // 되찾은 구역(원래 주민·낡은 시설) 이전의 저장: 발견 전·발견만 한 건물은 원래 주민과 낡은 시설을 정해 넣고,
+  // 확보만 하고 복구 전이던 건물은 낡은 시설(협상 효율)로 돌린다. 원래 주민은 이미 지나간 일로 보고 0명.
+  for (const b of s.buildings) {
+    if (b.id === 0 || b.locals !== undefined) continue;
+    if (b.status === "unknown" || b.status === "discovered") Object.assign(b, originalDistrict(b.id, b));
+    else {
+      if (b.status === "secured" && b.owner === "player" && Array.isArray(b.rooms) && !b.rooms.length) {
+        const old = bestOldFacility(b);
+        if (old) {
+          b.status = "operating";
+          b.rooms = [{ facility: old, build: null }];
+          b.condition = LIBERATION.negotiateCondition;
+          syncFacility(b);
+        }
+      }
+      b.locals = { count: 0, trust: 0 };
+    }
+  }
   // 쉘터가 고정 내부(칸 없음)이던 저장: 지금 단계만큼 빈 칸을 준다. 기존 기초 작업은 그대로다.
   const shelter = s.buildings[0];
   if (shelter && Array.isArray(shelter.rooms) && integer(shelter.level, 1, 50))
@@ -710,9 +736,12 @@ export function decodeSave(raw: string): GameState {
       b.owner === "player" &&
       (b.status === "operating" ||
         (b.status === "restoring" && b.project?.kind !== "restore"));
+    // 되찾고 아직 수리하지 않은 건물(수리 중 포함)은 낡은 시설 칸 하나만 가진다.
+    const oldOnly = b.owner === "player" && b.condition !== undefined && b.condition < 1 &&
+      (b.status === "operating" || (b.status === "restoring" && b.project?.kind === "restore"));
     valid(
       Array.isArray(b.rooms) &&
-        b.rooms.length === (hasRooms ? roomSlots(b) : 0) &&
+        b.rooms.length === (oldOnly ? 1 : hasRooms ? roomSlots(b) : 0) &&
         b.rooms.every(
           (r) =>
             r &&

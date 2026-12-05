@@ -53,7 +53,7 @@ function Fanfare({ big }: { big: boolean }) {
 }
 
 /** 받침에 따라 조사를 고른다(을/를, 이/가, 과/와) */
-function josa(word: string, withFinal: string, without: string) {
+export function josa(word: string, withFinal: string, without: string) {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
   if (code < 0 || code > 11171) return word + withFinal;
   return word + (code % 28 ? withFinal : without);
@@ -216,16 +216,23 @@ export function ClaimCheckDialog({
   const need = odds.need;
   const chance = Math.round(((21 - need) / 20) * 100);
   const secure = kind === "secure";
+  // 되찾은 뒤 남은 원래 주민(싸워서 되찾으면 겁을 먹어 신뢰가 낮다)
+  const stayed = b.locals?.count ?? 0;
+  const stayNote = stayed
+    ? secure
+      ? ` 원래 주민 ${stayed}명이 남았지만 아직 겁을 먹고 있습니다.`
+      : ` 원래 주민 ${stayed}명이 남아 우리를 지켜봅니다.`
+    : "";
   const won = phase === "done" && result?.won;
   const lost = phase === "done" && result && !result.won;
   const message =
     phase === "done" && result
       ? won
         ? secure
-          ? owner
+          ? (owner
             ? `${josa(b.name, "을", "를")} 무력으로 확보했습니다.`
-            : `${josa(LOCAL_GANG, "을", "를")} 몰아내고 ${josa(b.name, "을", "를")} 되찾았습니다.`
-          : `${josa(theirName, "이", "가")} 조건을 받아들여 ${josa(b.name, "을", "를")} 넘겨주었습니다.`
+            : `${josa(LOCAL_GANG, "을", "를")} 몰아내고 ${josa(b.name, "을", "를")} 되찾았습니다.`) + stayNote
+          : `${josa(theirName, "이", "가")} 조건을 받아들여 ${josa(b.name, "을", "를")} 넘겨주었습니다.` + stayNote
         : secure
           ? "공격이 막혔습니다. 탐사대가 부상을 입고 물러났습니다."
           : "협상이 결렬되었습니다. 성의 표시로 보급 절반을 썼습니다."

@@ -18,6 +18,7 @@ import {
   complexMain,
   complexMaxLevel,
   atMaxLevel,
+  needsRepair,
   complexMembers,
   currentProject,
   growthStage,
@@ -458,6 +459,13 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
             ...b.rooms
               .slice(f * ROOMS.base, (f + 1) * ROOMS.base)
               .map((r, k) => slotCell(r, f * ROOMS.base + k)),
+            // 되찾고 아직 수리하지 않은 건물: 낡은 시설 칸 옆 나머지는 수리하면 열리는 칸
+            ...(!home && f === 0 && b.rooms.length < Math.min(ROOMS.base, roomSlots(b))
+              ? Array.from({ length: Math.min(ROOMS.base, roomSlots(b)) - b.rooms.length }, () => ({
+                  kind: "repair" as RoomKind,
+                  label: "수리하면 열리는 칸",
+                }))
+              : []),
             // 쉘터는 한 칸씩 판다: 반만 연 층의 나머지는 암반
             ...(home && f === Math.floor((b.rooms.length - 1) / ROOMS.base)
               ? Array.from({ length: (ROOMS.base - (b.rooms.length % ROOMS.base)) % ROOMS.base }, () => ({
@@ -467,7 +475,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
               : []),
           ],
         })),
-        ...(!atMaxLevel(s, main) && !(home && b.rooms.length % ROOMS.base)
+        ...(!atMaxLevel(s, main) && !(home && b.rooms.length % ROOMS.base) && !needsRepair(main)
           ? [
               {
                 label: home
@@ -483,7 +491,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       ]
     : [
         {
-          label: "1F · 미복구",
+          label: "1F · 수리 전",
           cells: [
             { kind: "entry" as RoomKind },
             ...Array.from({ length: Math.max(ROOMS.base, roomSlots(b)) }, () => ({
@@ -673,8 +681,10 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       job = active ? roomJob(s, findJob(s, b.id)) : null;
       warning = active && !workers.length ? "공사 인원 없음 · 멈춤" : "";
       output = active
-        ? `복구 ${Math.round(b.progress)}% · 끝나면 빈 칸 ${roomSlots(b)}개`
-        : "미복구 공간 · 확보 후 복구하세요";
+        ? `수리 ${Math.round(b.progress)}% · 끝나면 칸이 열려요`
+        : needsRepair(b) || b.status === "secured"
+          ? "수리하면 열리는 칸"
+          : "미복구 공간 · 되찾은 뒤 수리하세요";
       activity = active && workers.length ? 1 : 0;
     } else if (room.kind === "stores") output = "공용 보관 공간 · 추가 생산 없음";
     else if (room.kind === "entry") output = "건물 출입구";

@@ -74,6 +74,8 @@ export interface Visitor {
   story: string;
   arrived: number;
   leaves: number;
+  /** 되찾은 구역의 원래 주민이면 그 건물 id(받으면 그 건물 시설 일꾼이 된다) */
+  from?: number;
 }
 export interface Person {
   id: string;
@@ -248,6 +250,15 @@ export interface Building {
   rooms: Room[];
   /** 쉘터만: 굴착으로 연 칸 수(굴착은 한 번에 한 칸). 없으면 층마다 2칸 × 층수 */
   openRooms?: number;
+  /**
+   * 원래 주민(갱단·세력 아래 살던 사람들). count는 아직 합류하지 않은 수, trust는 우리 공동체를 믿는 정도(0~100).
+   * 되찾은 뒤에는 낡은 시설에서 일하고, 신뢰가 쌓이면 한 명씩 합류를 청한다. 쉘터·옛 저장의 운영 건물은 없음.
+   */
+  locals?: { count: number; trust: number };
+  /** 갱단·세력 아래에서 돌던 낡은 시설. 확보하면 이 시설 1칸이 낮은 효율로 바로 돈다 */
+  oldFacility?: Facility | null;
+  /** 수리 전 시설 효율(0~1). 없으면 수리됐거나 처음부터 온전한 건물(1) */
+  condition?: number;
 }
 export interface Faction {
   id: string;

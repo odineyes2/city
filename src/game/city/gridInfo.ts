@@ -57,9 +57,9 @@ export function tileLines(
         : annexName
           ? `${annexName} 별관 · ${b.level}층`
           : b.status === "secured"
-            ? "확보 · 복구 전"
+            ? "확보 · 수리 전"
             : b.status === "restoring" && b.roomsTotal === 0
-              ? `복구 ${Math.round(b.progress)}%`
+              ? `수리 ${Math.round(b.progress)}%`
               : `${b.level}층 · 칸 ${b.roomsBuilt}/${b.roomsTotal}${b.roomsBuilding ? ` · 공사 ${b.roomsBuilding}` : ""}`;
     return [title, second, b.complexSize > 1 ? `${b.complexSize}동 단지` : ""];
   }

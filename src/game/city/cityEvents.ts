@@ -81,7 +81,7 @@ export function diffEvents(prev: GameState, next: GameState): CityEvent[] {
             ? "단지 병합 완료"
             : kind === "convert"
               ? "시설 전환 완료"
-              : "복구 완료";
+              : "수리 완료";
       events.push({ kind: "complete", building: b.id, label });
       // 도시 첫 마천루·메가빌딩(엔진의 관계 보너스와 같은 기준)
       if (kind === "expand")

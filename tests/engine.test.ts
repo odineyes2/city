@@ -69,12 +69,15 @@ describe("정착지 시뮬레이션", () => {
       s = advance(finishWork(s), 5);
       for (let h = 0; h < 72 && s.resources.materials < 30; h++) s = advance(s);
       expect(s.buildings[id].status).toBe("operating");
-      expect(s.buildings[id].rooms.map((r) => r.facility)).toEqual([null, null]);
+      // 수리하면 원래 주민이 돌리던 낡은 시설 칸은 남고 나머지 칸이 열린다
+      const old = s.buildings[id].oldFacility;
+      expect(s.buildings[id].rooms.map((r) => r.facility)).toEqual([old, null]);
       s = develop(s, id, facility);
-      expect(s.buildings[id].facility).toBe(facility);
+      expect(s.buildings[id].rooms.map((r) => r.facility)).toEqual([old, facility]);
     }
     // 찾아오는 방문자를 자리가 있을 때마다 받아들인다(자동 이주는 없다).
-    expect(capacity(s)).toBe(15);
+    // 주거 건물의 첫 칸은 낡은 시설이라 주거 칸은 1개(수용 12명)
+    expect(capacity(s)).toBe(12);
     for (let h = 0; h < 120 && living(s).length < 12; h++) {
       s = advance(s);
       if (s.visitors.length && living(s).length < capacity(s))

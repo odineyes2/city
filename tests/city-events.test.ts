@@ -54,8 +54,8 @@ describe("지도 순간 사건", () => {
     let before = s;
     s = finish(s, 1);
     // 공사는 실제 시간으로 끝난다: 완공 전후를 비교한다
-    expect(diffEvents(before, s)).toContainEqual({ kind: "complete", building: 1, label: "복구 완료" });
-    s = run(withPump(s), { type: "room", building: 1, room: 0, facility: "farm" });
+    expect(diffEvents(before, s)).toContainEqual({ kind: "complete", building: 1, label: "수리 완료" });
+    s = run(withPump(s), { type: "room", building: 1, room: 1, facility: "farm" });
     before = s;
     const n = finishWork(before);
     expect(

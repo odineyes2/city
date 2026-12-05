@@ -10,7 +10,7 @@ import "./guide.css";
 const INTRO_OBJECTIVES = [
   "도시 둘러보기",
   "첫 쉘터 살펴보기",
-  "시설 확보와 복구",
+  "구역 되찾기와 수리",
   "주민과 자원 확인",
   "공동체의 다음 목표",
 ] as const;

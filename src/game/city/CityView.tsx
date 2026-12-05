@@ -34,8 +34,9 @@ import type { CameraAction, CameraIntent } from "./CityCamera";
 import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
 import { ClaimButtons } from "./ClaimCheck";
+import DistrictInfo from "./DistrictInfo";
 import { JobButton, JobProgress } from "../../JobControls";
-import { complexMain } from "../../buildings";
+import { complexMain, needsRepair } from "../../buildings";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import RendererStats from "../hud/RendererStats";
 import { openTavern } from "../hud/Tavern";
@@ -512,6 +513,7 @@ export default function CityView({
             ? `${b.owner} · ${b.workerCount}명 배정`
             : "내부와 소유권을 아직 확인하지 못했습니다."}
         </p>
+        {raw && <DistrictInfo game={game} building={raw} />}
         {b.owned && b.roomsTotal > 0 && (
           <div className="selection-stats">
             <b>{b.level}층</b>
@@ -579,14 +581,14 @@ export default function CityView({
           building={b.id}
           className="city-quick-actions"
         />
-        {b.status === "secured" && (
+        {raw && (raw.status === "secured" || (raw.status === "operating" && needsRepair(raw))) && (
           <JobButton
             compact
             game={game}
             act={act}
             command={{ type: "restore", building: b.id }}
           >
-            복구 시작
+            수리 시작
           </JobButton>
         )}
         {b.owned && (complexMain(game, raw).status === "restoring" || complexMain(game, raw).project?.kind === "expand") && (

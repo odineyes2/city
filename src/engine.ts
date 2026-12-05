@@ -39,6 +39,7 @@ import {
   WORK_NAMES,
   VISIT,
   CONSTRUCTION,
+  LIBERATION,
 } from "./config";
 import { siteById } from "./sites";
 import { homeComfort } from "./adjacency";
@@ -70,6 +71,8 @@ import {
 } from "./construction";
 import {
   adjacent,
+  bestOldFacility,
+  needsRepair,
   complexMain,
   complexMaxLevel,
   complexMembers,
@@ -170,6 +173,41 @@ function makeVisitor(s: GameState): Visitor {
     arrived: s.hour,
     leaves: s.hour + VISIT.stay,
   };
+}
+/** 원래 주민의 하루: 신뢰 변화, 신뢰가 차면 한 명이 합류를 청한다(방문자 대기열을 같이 쓴다). */
+function tickLocals(s: GameState, offline: boolean) {
+  const shortage = s.resources.food <= 0 || s.resources.water <= 0,
+    stable = stability(s) >= LIBERATION.stableAt;
+  for (const b of s.buildings) {
+    const l = b.locals;
+    if (!l || l.count <= 0 || b.owner !== "player" || b.id === 0) continue;
+    if (b.status !== "operating" && b.status !== "restoring") continue;
+    l.trust = Math.min(
+      100,
+      Math.max(
+        0,
+        l.trust +
+          LIBERATION.trustDaily +
+          (stable ? LIBERATION.stableBonus : 0) +
+          (needsRepair(b) || b.status === "restoring" ? 0 : LIBERATION.repairedBonus) -
+          (shortage ? LIBERATION.shortagePenalty : 0),
+      ),
+    );
+    if (
+      offline ||
+      l.trust < LIBERATION.joinAt ||
+      s.visitors.length >= VISIT.maxQueue ||
+      s.visitors.some((v) => v.from === b.id) ||
+      living(s).length >= capacity(s)
+    )
+      continue;
+    const v = makeVisitor(s);
+    v.from = b.id;
+    v.story = `${b.name}에 살던 주민. 갱단이 물러난 뒤 공동체를 지켜봐 왔고, 함께하고 싶어 합니다.`;
+    v.leaves = s.hour + LIBERATION.stay;
+    s.visitors.push(v);
+    log(s, `${b.name}의 원래 주민 ${v.name}이(가) 공동체에 합류하고 싶어 합니다.`, "system", true);
+  }
 }
 function random(s: GameState) {
   s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0;
@@ -481,9 +519,15 @@ export function advance(
     // 답을 기다리다 시간이 지난 방문자는 자연히 돌려보낸 것으로 처리한다.
     s.visitors = s.visitors.filter((v) => {
       if (s.hour < v.leaves) return true;
-      log(s, `답이 없어 ${v.name}을(를) 돌려보냈습니다. 다른 곳을 찾아 떠났습니다.`, "system");
+      const home = v.from !== undefined ? s.buildings[v.from] : undefined;
+      if (home?.locals) {
+        home.locals.trust = Math.max(0, home.locals.trust - LIBERATION.declinePenalty);
+        log(s, `답이 없어 ${v.name}은(는) ${home.name}으로 돌아갔습니다. 원래 주민들의 신뢰가 조금 내려갔습니다.`, "system");
+      } else log(s, `답이 없어 ${v.name}을(를) 돌려보냈습니다. 다른 곳을 찾아 떠났습니다.`, "system");
       return false;
     });
+    // 되찾은 구역의 원래 주민: 하루마다 신뢰가 오르내리고, 충분히 믿으면 한 명이 합류를 청한다.
+    if (s.hour > 0 && s.hour % 24 === 0) tickLocals(s, offline);
     if (
       !offline &&
       s.visitors.length < VISIT.maxQueue &&
@@ -599,8 +643,11 @@ function finishJob(s: GameState, ref: JobRef) {
         project.status = "operating";
         project.structure = 100;
         if (kind === "restore") {
-          // 복구가 끝나면 빈 칸만 남는다. 이전 저장에서 시설을 미리 정해 둔 건물은 그 시설로 첫 칸들을 채운다.
-          project.rooms = Array.from({ length: roomSlots(project) }, emptyRoom);
+          // 수리가 끝나면 낡은 시설 칸은 그대로 두고(이제 제 효율) 나머지 칸이 빈 칸으로 열린다.
+          // 이전 저장에서 시설을 미리 정해 둔 건물은 그 시설로 첫 칸들을 채운다.
+          const kept = project.rooms;
+          project.rooms = Array.from({ length: roomSlots(project) }, (_, i) => kept[i] ?? emptyRoom());
+          delete project.condition;
           if (done?.target)
             project.rooms
               .slice(0, ROOMS.base)
@@ -662,7 +709,7 @@ function finishJob(s: GameState, ref: JobRef) {
               ? `${project.name} 단지 병합 완료. ${s.buildings[done!.annex!].name}이(가) 연결동으로 이어져 ${complexMembers(s, project).length}동 단지가 되었습니다.`
               : kind === "convert"
                 ? `${project.name} 시설 전환 완료.`
-                : `${project.name} 복구 완료. 빈 칸 ${project.rooms.filter((r) => !r.facility).length}개에 시설을 개발하세요.`;
+                : `${project.name} 수리 완료. 시설이 제 효율로 돌아갑니다. 빈 칸 ${project.rooms.filter((r) => !r.facility).length}개에 시설을 개발하세요.`;
         log(s, text, "work", true);
   }
 }
@@ -908,13 +955,18 @@ function execute(source: GameState, command: Command): Result {
   if (command.type === "visitor") {
     const v = s.visitors.find((x) => x.id === command.visitor);
     if (!v) return fail("기다리는 방문자가 없습니다.");
+    const home = v.from !== undefined ? s.buildings[v.from] : undefined,
+      local = !!home?.locals && home.locals.count > 0;
     if (command.accept) {
       if (living(s).length >= capacity(s))
         return fail(`수용 인원(${capacity(s)}명)이 찼습니다. 주거 칸을 더 지으세요.`);
-      if (s.resources.food < LIFE.migrationCost || s.resources.water < LIFE.migrationCost)
+      // 원래 주민은 이미 이 도시에 살던 사람이라 합류 준비 보급이 들지 않는다
+      if (!local && (s.resources.food < LIFE.migrationCost || s.resources.water < LIFE.migrationCost))
         return fail(`합류 준비에 식량·식수 각 ${LIFE.migrationCost} 필요`);
-      s.resources.food -= LIFE.migrationCost;
-      s.resources.water -= LIFE.migrationCost;
+      if (!local) {
+        s.resources.food -= LIFE.migrationCost;
+        s.resources.water -= LIFE.migrationCost;
+      }
       // 방문자도 다른 주민과 같은 틀로(시공 숙련은 방문자가 갖고 온 값)
       s.people.push(
         personFrom(
@@ -932,8 +984,17 @@ function execute(source: GameState, command: Command): Result {
         ),
       );
       tally(s, "joined");
-      log(s, `${v.name} 합류. 새벽 공동체가 ${living(s).length}명이 되었습니다.`, "work", true);
-    } else log(s, `${v.name}을(를) 돌려보냈습니다.`, "system");
+      if (local && home?.locals) {
+        // 자기가 살던 건물의 낡은 시설에서 계속 일한다(남은 원래 주민이 있으면 그동안은 다른 일)
+        s.people[s.people.length - 1].workplace = { building: home.id, room: 0 };
+        home.locals.count -= 1;
+        home.locals.trust = Math.max(0, home.locals.trust - LIBERATION.joinTrustCost);
+      }
+      log(s, `${v.name} 합류${local ? `(${home!.name} 원래 주민)` : ""}. 새벽 공동체가 ${living(s).length}명이 되었습니다.`, "work", true);
+    } else {
+      if (local && home?.locals) home.locals.trust = Math.max(0, home.locals.trust - LIBERATION.declinePenalty);
+      log(s, `${v.name}을(를) 돌려보냈습니다.${local ? " 원래 주민들의 신뢰가 조금 내려갔습니다." : ""}`, "system");
+    }
     s.visitors = s.visitors.filter((x) => x.id !== v.id);
     return { state: s };
   }
@@ -1256,15 +1317,34 @@ function execute(source: GameState, command: Command): Result {
       }
       b.owner = "player";
       tally(s, "secured");
-      b.status = "secured";
+      // 되찾은 구역: 원래 주민이 돌리던 낡은 시설이 바로 낮은 효율로 돈다. 수리하면 제 효율과 칸이 열린다.
+      const battle = command.type === "secure",
+        old = b.oldFacility ?? bestOldFacility(b),
+        locals = b.locals?.count ?? 0,
+        loot = battle ? b.loot : Math.floor(b.loot * LIBERATION.negotiateLoot);
+      if (old) {
+        b.status = "operating";
+        b.rooms = [{ facility: old, build: null }];
+        b.condition = battle ? LIBERATION.battleCondition : LIBERATION.negotiateCondition;
+        syncFacility(b);
+      } else b.status = "secured";
+      b.locals = {
+        count: locals,
+        trust: locals ? (battle ? LIBERATION.battleTrust : LIBERATION.negotiateTrust) : 0,
+      };
       const beforeLoot = s.resources.materials;
       s.resources.materials += Math.max(
         0,
-        Math.min(b.loot, storage(s) - s.resources.materials),
+        Math.min(loot, storage(s) - s.resources.materials),
       );
+      const got = s.resources.materials - beforeLoot;
       log(
         s,
-        `${b.name} 확보. 회수 자재 +${s.resources.materials - beforeLoot}${s.resources.materials - beforeLoot < b.loot ? ` (저장 초과 ${b.loot - (s.resources.materials - beforeLoot)} 손실)` : ""}. 시설 용도를 지정한 후 복구하세요.`,
+        `${b.name} 확보. 회수 자재 +${got}${got < loot ? ` (저장 초과 ${loot - got} 손실)` : ""}${battle ? "" : " (절반은 주민 몫으로 남김)"}.${
+          old
+            ? ` 낡은 ${facilityName(old)} 가동 · 효율 ${Math.round(b.condition! * 100)}%. 수리하면 제 효율로 돌아가고 칸이 열립니다.`
+            : " 수리하면 칸이 열립니다."
+        }${locals ? ` 원래 주민 ${locals}명이 남아 일합니다.` : ""}`,
         "work",
       );
     }
@@ -1342,6 +1422,7 @@ function execute(source: GameState, command: Command): Result {
         return fail("확보한 건물만 증축할 수 있습니다.");
       if (main.status !== "operating")
         return fail("운영 중인 건물만 증축할 수 있습니다.");
+      if (needsRepair(main)) return fail("낡은 시설을 먼저 수리하세요.");
       const shelter = main.id === 0;
       if (main.project) return fail("이미 굴착 중입니다.");
       // 쉘터 굴착은 아래층 암반만 파므로 위층 칸 공사·운영과 상관없다
@@ -1402,6 +1483,7 @@ function execute(source: GameState, command: Command): Result {
       if (t.owner !== "player") return fail("확보한 건물만 병합할 수 있습니다.");
       if (main.status !== "operating" || t.status !== "operating")
         return fail("두 건물 모두 운영 중이어야 합니다.");
+      if (needsRepair(main) || needsRepair(t)) return fail("두 건물 모두 수리를 마쳐야 병합할 수 있습니다.");
       if (!members.some((m) => adjacent(m, t)))
         return fail("단지에 맞닿은 건물만 병합할 수 있습니다.");
       if (t.annexOf !== null || s.buildings.some((x) => x.annexOf === t.id))
@@ -1439,11 +1521,11 @@ function execute(source: GameState, command: Command): Result {
       );
     }
     if (command.type === "restore") {
-      if (b.owner !== "player" || b.status !== "secured")
-        return fail("확보한 건물만 복구할 수 있습니다.");
+      if (b.owner !== "player" || !(b.status === "secured" || (b.status === "operating" && needsRepair(b))))
+        return fail("되찾은 뒤 아직 수리하지 않은 건물만 수리할 수 있습니다.");
       const quote = restoreQuote(b);
       if (s.resources.materials < quote.materials)
-        return fail(`복구 자재 ${quote.materials} 필요`);
+        return fail(`수리 자재 ${quote.materials} 필요`);
       const crew = pickCrew(s, command.crew, quote.crew);
       if (typeof crew === "string") return fail(crew);
       if (!crew.length) return fail("작업 인원을 1명 이상 배정하세요.");
@@ -1459,7 +1541,7 @@ function execute(source: GameState, command: Command): Result {
       startJob(s, b.project, crew, quote.ms, now);
       log(
         s,
-        `${b.name} 복구 착수. 자재 -${quote.materials}.${crewNote(crew, quote.ms)}`,
+        `${b.name} 수리 착수. 자재 -${quote.materials}. 수리하는 동안 시설이 멈춥니다.${crewNote(crew, quote.ms)}`,
         "work",
         true,
       );
@@ -1521,9 +1603,10 @@ export function roomWorkBlocker(s: GameState, b: Building): string | null {
     if (kind === "expand")
       return `${main.id === 0 ? "굴착" : "증축"} 공사 중에는 칸을 개발할 수 없습니다. 공사가 끝나면 다시 할 수 있습니다.`;
     if (kind === "merge") return "병합 공사 중에는 칸을 개발할 수 없습니다. 공사가 끝나면 다시 할 수 있습니다.";
-    return "건물 복구가 끝나야 칸을 개발할 수 있습니다.";
+    return "건물 수리가 끝나야 칸을 개발할 수 있습니다.";
   }
-  if (b.status !== "operating") return "건물을 확보하고 복구해야 칸을 개발할 수 있습니다.";
+  if (b.status !== "operating") return "건물을 확보하고 수리해야 칸을 개발할 수 있습니다.";
+  if (needsRepair(main)) return "낡은 시설을 수리해야 칸을 개발할 수 있습니다.";
   return null;
 }
 /**
@@ -1594,7 +1677,8 @@ export function actionInfo(s: GameState, command: Command) {
     const b = s.buildings[command.building];
     if (b) {
       const q = restoreQuote(b);
-      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)} · 완료 후 빈 칸 ${roomSlots(b)}개`;
+      const open = roomSlots(b) - b.rooms.filter((r) => r.facility).length;
+      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)} · ${needsRepair(b) ? "수리 중 시설 멈춤 · 완료 후 효율 100%, " : "완료 후 "}빈 칸 ${open}개`;
     }
   }
   if (command.type === "room") {

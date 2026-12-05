@@ -3,7 +3,8 @@ import PersonName from "./PersonName";
 import MessageDialog from "./MessageDialog";
 import { CrisisDialog, EndedDialog, SuccessionDialog } from "./LeaderDialogs";
 import GameShell from "./game/GameShell";
-import { restoreQuote } from "./buildings";
+import { needsRepair, restoreQuote } from "./buildings";
+import DistrictInfo from "./game/city/DistrictInfo";
 import { formatClock } from "./daytime";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -1228,7 +1229,7 @@ export default function App({
                       </dd>
                     </div>
                     <div>
-                      <dt>회수 자재 / 복구 비용</dt>
+                      <dt>회수 자재 / 수리 비용</dt>
                       <dd>
                         {b.status === "unknown"
                           ? "미확인"
@@ -1237,6 +1238,7 @@ export default function App({
                     </div>
                   </dl>
                   <BuildingReport game={game} building={b} />
+                  <DistrictInfo game={game} building={b} />
                   {b.status === "unknown" && (
                     <ActionButton
                       game={game}
@@ -1269,14 +1271,14 @@ export default function App({
                     act={act}
                   />
                   <GrowthControls game={game} building={b} act={act} />
-                  {b.status === "secured" && (
+                  {(b.status === "secured" || (b.status === "operating" && needsRepair(b))) && (
                     <JobButton
                       game={game}
                       act={act}
                       primary
                       command={{ type: "restore", building: b.id }}
                     >
-                      복구 시작 · 인원 정하기
+                      수리 시작 · 인원 정하기
                     </JobButton>
                   )}
                   {b.status === "operating" && (

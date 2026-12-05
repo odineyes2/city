@@ -40,7 +40,7 @@ export function useNow(ms = 1000) {
 
 const JOB_NAMES = {
   room: "칸 공사",
-  restore: "건물 복구",
+  restore: "건물 수리",
   convert: "시설 전환",
   expand: "증축",
   merge: "연결동 공사",

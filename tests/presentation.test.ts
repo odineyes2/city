@@ -33,19 +33,17 @@ describe("시각화 투영", () => {
     s = dispatch(s, { type: "negotiate", building: 1 }).state;
     s = dispatch(s, { type: "restore", building: 1 }).state;
     expect(presentGame(s, 1).city[1].status).toBe("restoring");
-    // 복구 중 내부: 미복구 구획만 있다.
+    // 수리 중 내부: 원래 주민이 돌리던 낡은 시설 칸(1번)과 수리하면 열리는 칸
     expect(presentGame(s, 1).interior.rooms.map((r) => r.kind)).toEqual([
       "entry",
-      "repair",
+      "hydro",
       "repair",
     ]);
     s = finishWork(s);
     expect(presentGame(s, 1).city[1].active).toBe(true);
-    // 복구 직후: 개척 가능한 빈 칸 2개(+ 증축하면 열릴 칸 하나)
+    // 수리 직후: 낡은 시설은 그대로, 개척 가능한 빈 칸 1개(+ 증축하면 열릴 칸)
     const fresh = presentGame(s, 1).interior;
-    expect(fresh.rooms.filter((r) => r.kind === "empty").map((r) => r.slot)).toEqual([
-      0, 1,
-    ]);
+    expect(fresh.rooms.filter((r) => r.kind === "empty").map((r) => r.slot)).toEqual([1]);
     expect(fresh.rooms.some((r) => r.kind === "locked")).toBe(true);
     s = develop(withPump(s), 1, "farm");
     const built = presentGame(s, 1).interior;

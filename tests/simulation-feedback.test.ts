@@ -63,11 +63,12 @@ describe("실제 원장 기반 시각 피드백", () => {
     expect(p.city[1].condition).toBe(100);
     expect(p.city[1].status).toBe("operating");
     expect(p.interior.rooms.some((r) => r.kind === "repair")).toBe(false);
-    expect(empty).toHaveLength(2);
+    // 1번 칸은 원래 주민이 돌리던 낡은 시설(이제 제 효율), 2번 칸이 새로 열린다
+    expect(empty).toHaveLength(1);
     expect(empty.every((r) => r.restored && !r.active && r.activity === 0)).toBe(
       true,
     );
-    expect(empty[0].label).toBe("1번 칸 · 잔해 더미 · 개척 가능");
+    expect(empty[0].label).toBe("2번 칸 · 잔해 더미 · 개척 가능");
   });
   it("무인 시설·부상자·미점령 건물을 가동 노동으로 꾸미지 않는다", () => {
     const s = farm();
