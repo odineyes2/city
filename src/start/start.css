@@ -757,3 +757,72 @@
   border-color: var(--gold);
   color: #f0e6c2;
 }
+
+/* 지도자 고르기: 명부 100명 초상화 격자 */
+.wizard-leader-roster .wizard-preview {
+  text-align: center;
+}
+.wizard-story {
+  margin: 4px 0 2px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #c9cfdd;
+  word-break: keep-all;
+}
+.wizard-roster-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wizard-roster-head .start-link {
+  margin-left: auto;
+}
+.wizard-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+  max-height: min(52dvh, 460px);
+  overflow-y: auto;
+  padding: 2px 4px 2px 0;
+}
+.wizard-roster-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 4px 6px;
+  border-radius: 10px;
+  border: 1px solid #ffffff1a;
+  background: #ffffff08;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.wizard-roster-item img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: 50% 15%;
+  border-radius: 7px;
+  background: #222838;
+}
+.wizard-roster-item b {
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.wizard-roster-item[aria-selected="true"] {
+  border-color: #f0c862;
+  background: #f0c86222;
+  box-shadow: 0 0 0 1px #f0c862;
+}
+@media (max-width: 700px) {
+  .wizard-roster {
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    max-height: 44dvh;
+  }
+}

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import StartRoot from "../src/start/StartRoot";
 import NewGameWizard from "../src/start/NewGameWizard";
 import type { GameState } from "../src/model";
-import { LEADER_NAMES } from "../src/origins";
+import { ROSTER } from "../src/roster";
 import { newGame, serialize } from "../src/engine";
 
 afterEach(() => {
@@ -16,24 +16,22 @@ const json = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
 describe("시작 화면", () => {
-  it("지도자 주사위 버튼은 이름·성별·외모·역할·출신을 한꺼번에 무작위로 정한다", () => {
+  it("지도자는 명부 100명 중에서 고르고, 역할·안드로이드로 거르며, 무작위 버튼은 다른 사람을 고른다", () => {
     render(<NewGameWizard onCancel={() => {}} onStart={async () => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "다음 →" }));
-    const input = screen.getByPlaceholderText("지도자 이름") as HTMLInputElement;
-    const pressed = () =>
-      screen
-        .getAllByRole("button")
-        .filter((b) => b.getAttribute("aria-pressed") === "true")
-        .map((b) => b.textContent)
-        .join("|");
-    const seen = new Set<string>();
-    for (let i = 0; i < 12; i++) {
+    const options = () => screen.getAllByRole("option");
+    const selected = () => options().find((o) => o.getAttribute("aria-selected") === "true")?.getAttribute("aria-label");
+    expect(options()).toHaveLength(100);
+    const seen = new Set<string | null | undefined>();
+    for (let i = 0; i < 6; i++) {
       fireEvent.click(screen.getByRole("button", { name: "지도자 무작위로 정하기" }));
-      const gender = screen.getByRole("button", { name: "남성" }).getAttribute("aria-pressed") === "true" ? "male" : "female";
-      expect(LEADER_NAMES[gender]).toContain(input.value);
-      seen.add(pressed());
+      seen.add(selected());
     }
     expect(seen.size).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole("button", { name: "안드로이드" }));
+    expect(options()).toHaveLength(10);
+    fireEvent.click(screen.getByRole("button", { name: /^경비/ }));
+    expect(options().length).toBe(ROSTER.filter((e) => e.role === "guard").length);
   });
 
   it("저장이 있을 때 새 게임·지우기는 게임 전용 안내 창으로 묻는다", async () => {
@@ -116,7 +114,7 @@ describe("시작 화면", () => {
     expect(calls).toContain("GET /api/save");
   });
 
-  it("마법사: 지도자 프로필을 쓰고 부하를 다시 뽑은 뒤 3명으로 시작한다", async () => {
+  it("마법사: 명부에서 지도자를 고르고 부하를 다시 뽑은 뒤 3명으로 시작한다", async () => {
     let started: GameState | null = null;
     render(
       <NewGameWizard
@@ -127,10 +125,8 @@ describe("시작 화면", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "다음 →" }));
-    fireEvent.change(screen.getByPlaceholderText("지도자 이름"), { target: { value: "한별" } });
-    fireEvent.click(screen.getByRole("button", { name: "남성" }));
-    fireEvent.click(screen.getByRole("button", { name: "머리색 3" }));
-    fireEvent.click(screen.getByRole("button", { name: /떠돌이 상인/ }));
+    fireEvent.click(screen.getByRole("option", { name: "윤서 지도자로 고르기" }));
+    expect(screen.getByText("옥상 온실을 혼자 지켜 온 재배사. 마지막 상추 씨앗을 주머니에 넣고 다닌다.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "다음 →" }));
     expect(screen.getAllByRole("button", { name: "↻ 다시 뽑기" })).toHaveLength(2);
     for (let i = 0; i < 5; i++) fireEvent.click(screen.getAllByRole("button", { name: "↻ 다시 뽑기" })[0]);
@@ -139,10 +135,9 @@ describe("시작 화면", () => {
     await waitFor(() => expect(started).not.toBeNull());
     const g = started as unknown as GameState;
     expect(g.people).toHaveLength(3);
-    expect(g.people[0]).toMatchObject({ name: "한별", gender: "male", look: { hair: 2, style: "short" } });
-    // 출신 배경은 지도자 개인 항목, 특성도 같은 틀로 하나 가진다
-    expect(g.people[0].background).toBe("merchant");
-    expect(g.people[0].trait).toBeTruthy();
+    // 지도자도 명부 번호를 아이디로 쓴다(초상화·소품이 맞게)
+    expect(g.people[0]).toMatchObject({ id: "r001", name: "윤서", gender: "female", job: "hydro", nation: "한국", trait: "diligent" });
+    expect(g.leader).toBe("r001");
     expect(g.background).toBeNull();
     expect(new Set(g.people.map((p) => p.name)).size).toBe(3);
   });

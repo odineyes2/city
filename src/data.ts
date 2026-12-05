@@ -1,4 +1,4 @@
-import type { BackgroundId, Facility, GameState, Gender, Resource, ResidentLookChoice, Role, TraitId } from "./model";
+import type { BackgroundId, Facility, GameState, Gender, Resource, ResidentLookChoice, Role, RosterInfo, TraitId } from "./model";
 import { DEFAULT_MAP, personFrom, rollSkill, type FollowerDraft, type MapId } from "./origins";
 /** 처음 주민 10명의 성별(p0–p9 순서). 바꾸려면 이 목록만 고친다. */
 export const STARTING_GENDERS: Gender[] = [
@@ -156,7 +156,9 @@ export const STATUS_NAMES = {
   operating: "운영 중",
 };
 /** 첫 지도자: 시작 화면에서 직접 고른다는 것만 다르고, 항목은 다른 주민과 같은 틀(PersonDraft) */
-export interface LeaderProfile {
+export interface LeaderProfile extends RosterInfo {
+  /** 명부 사람이면 그 번호(주민 아이디로 써서 초상화·소품이 맞는다) */
+  rosterId?: string;
   name: string;
   gender: Gender;
   role: Role;
@@ -190,12 +192,16 @@ export function createCampaign(options: {
         background: l.background,
         skill: l.skill ?? rollSkill(),
         look: l.look,
+        job: l.job,
+        nation: l.nation,
+        android: l.android,
       },
-      "p0",
+      l.rosterId ?? "p0",
     ),
     // 명부 사람은 명부 번호를 아이디로 써서 소품·개인 색이 초상화 프롬프트와 같게 한다
     ...options.followers.slice(0, 2).map((f, i) => personFrom(f, f.rosterId ?? `p${i + 1}`)),
   ];
+  g.leader = g.people[0].id;
   g.mapId = options.mapId ?? DEFAULT_MAP;
   g.background = null;
   g.successor = g.people[1]?.id ?? null;

@@ -1,34 +1,13 @@
-// 새 게임 마법사: ① 맵 고르기 → ② 지도자 프로필(이름·성별·외모·역할·출신) → ③ 부하 2명 무작위 뽑기 → 시작.
+// 새 게임 마법사: ① 맵 고르기 → ② 지도자 고르기(등장인물 명부 100명 중 한 사람) → ③ 부하 2명 무작위 뽑기 → 시작.
 import RosterLine from "../game/building/RosterLine";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Gender, GameState, ResidentLookChoice, Role } from "../model";
 import { createCampaign, ROLE_NAMES } from "../data";
-import {
-  BACKGROUNDS,
-  DEFAULT_MAP,
-  HAIR_STYLES,
-  MAPS,
-  randomLeaderName,
-  rollFollower,
-  rollSkill,
-  TRAIT_IDS,
-  TRAITS,
-  type FollowerDraft,
-  type MapId,
-} from "../origins";
-import type { BackgroundId, TraitId } from "../model";
+import { BACKGROUNDS, DEFAULT_MAP, MAPS, rollFollower, TRAITS, type FollowerDraft, type MapId } from "../origins";
+import { ROSTER, rosterById, type RosterEntry } from "../roster";
 import ResidentPortrait, { BACKDROP } from "../game/building/ResidentPortrait";
-import { css, HAIRS, SKINS } from "../game/building/residentLook";
 import { startingConstruction } from "../construction";
 
-const STYLE_NAMES = {
-  long: "긴 머리",
-  ponytail: "묶은 머리",
-  bob: "단발",
-  short: "짧은 머리",
-  crop: "스포츠",
-  swept: "넘긴 머리",
-} as const;
 const ROLE_HINTS: Record<Role, string> = {
   farmer: "농장·식량",
   engineer: "복구·공사·발전 · 시공 0.5",
@@ -36,6 +15,8 @@ const ROLE_HINTS: Record<Role, string> = {
   guard: "전투·방어",
 };
 const ROLES = Object.keys(ROLE_NAMES) as Role[];
+type Filter = Role | "android" | "all";
+const pickOne = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 const STEPS = ["맵", "지도자", "부하"];
 
 function rollTwo(leaderName: string): FollowerDraft[] {
@@ -75,34 +56,36 @@ export default function NewGameWizard({
 }) {
   const [step, setStep] = useState(0);
   const [mapId, setMapId] = useState<MapId>(DEFAULT_MAP);
-  const [name, setName] = useState("");
-  const [gender, setGender] = useState<Gender>("female");
-  const [role, setRole] = useState<Role>("engineer");
-  const [look, setLook] = useState<ResidentLookChoice>({ skin: 0, hair: 0, style: "long" });
-  const [background, setBackground] = useState<BackgroundId>("engineer");
-  // 지도자도 부하와 같은 틀: 특성 하나(직접 고름), 숙련은 같은 범위에서 뽑는다
-  const [trait, setTrait] = useState<TraitId>("diligent");
-  const [skill, setSkill] = useState(() => rollSkill());
-  const [followers, setFollowers] = useState<FollowerDraft[]>(() => rollTwo(""));
+  // 지도자: 명부에서 한 사람(처음엔 무작위). 부하는 지도자와 겹치지 않게 뽑는다.
+  const [leaderId, setLeaderId] = useState(() => pickOne(ROSTER).id);
+  const leader = rosterById(leaderId) as RosterEntry;
+  const [filter, setFilter] = useState<Filter>("all");
+  const [followers, setFollowers] = useState<FollowerDraft[]>(() => rollTwo(leader.name));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const leaderName = name.trim() || "지도자";
-
-  const pickGender = (g: Gender) => {
-    setGender(g);
-    setLook((l) => ({ ...l, style: HAIR_STYLES[g].includes(l.style as never) ? l.style : HAIR_STYLES[g][0] }));
+  const leaderName = leader.name;
+  const shown = useMemo(
+    () => ROSTER.filter((e) => (filter === "all" ? true : filter === "android" ? e.android : e.role === filter)),
+    [filter],
+  );
+  /** 지도자를 고르면, 같은 사람이 부하로 뽑혀 있던 자리만 다시 뽑는다 */
+  const chooseLeader = (id: string) => {
+    const e = rosterById(id)!;
+    setLeaderId(id);
+    setFollowers((list) => {
+      const out = [...list];
+      out.forEach((f, i) => {
+        if (f.name === e.name) out[i] = rollFollower([e.name, ...out.filter((_, j) => j !== i).map((x) => x.name)]);
+      });
+      return out;
+    });
   };
-  /** 지도자를 한꺼번에 무작위로: 성별·이름·머리 모양·피부·머리색·역할·출신 배경 */
   const randomizeLeader = () => {
-    const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
-    const g = pick(["female", "male"] as const);
-    setGender(g);
-    setName(randomLeaderName(g, [name.trim(), ...followers.map((f) => f.name)]));
-    setLook({ skin: Math.floor(Math.random() * SKINS.length), hair: Math.floor(Math.random() * HAIRS.length), style: pick(HAIR_STYLES[g]) });
-    setRole(pick(ROLES));
-    setBackground(pick(Object.keys(BACKGROUNDS) as BackgroundId[]));
-    setTrait(pick(TRAIT_IDS));
-    setSkill(rollSkill());
+    const id = pickOne(ROSTER.filter((e) => e.id !== leaderId && !followers.some((f) => f.name === e.name))).id;
+    setFilter("all");
+    chooseLeader(id);
+    // 고른 사람이 격자에서 보이게(격자 안에서만 스크롤)
+    requestAnimationFrame(() => document.querySelector(`[data-roster="${id}"]`)?.scrollIntoView?.({ block: "nearest" }));
   };
   const reroll = (i: number) =>
     setFollowers((list) =>
@@ -114,7 +97,19 @@ export default function NewGameWizard({
     try {
       await onStart(
         createCampaign({
-          leader: { name: leaderName, gender, role, look, background, trait, skill },
+          leader: {
+            name: leader.name,
+            gender: leader.gender,
+            role: leader.role,
+            look: leader.look,
+            background: leader.background,
+            trait: leader.trait,
+            skill: leader.skill,
+            job: leader.job,
+            nation: leader.nation,
+            android: leader.android || undefined,
+            rosterId: leader.id,
+          },
           followers,
           mapId,
           campaignId: `city-${crypto.randomUUID()}`,
@@ -159,139 +154,67 @@ export default function NewGameWizard({
         )}
 
         {step === 1 && (
-          <section className="wizard-leader">
+          <section className="wizard-leader wizard-leader-roster">
             <div className="wizard-preview">
-              <Hero id="p0" name={leaderName} gender={gender} role={role} look={look} size={150} />
-              <b>{leaderName}</b>
+              <Hero id={leader.id} name={leader.name} gender={leader.gender} role={leader.role} look={leader.look} size={150} />
+              <b>{leader.name}</b>
+              <RosterLine person={leader} />
               <small>
-                지도자 · {ROLE_NAMES[role]} · {BACKGROUNDS[background].name}
+                지도자 · {ROLE_NAMES[leader.role]} · {leader.gender === "female" ? "여성" : "남성"} ·{" "}
+                {leader.android ? `가동 ${leader.age}년` : `${leader.age}세`} · 숙련 {leader.skill.toFixed(1)}
               </small>
-            </div>
-            <div className="wizard-form">
-              <div className="wizard-field">
-                <label htmlFor="leader-name">이름</label>
-                <div className="wizard-name-row">
-                  <input
-                    id="leader-name"
-                    value={name}
-                    maxLength={12}
-                    placeholder="지도자 이름"
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="wizard-random-name"
-                    aria-label="지도자 무작위로 정하기"
-                    title="이름·성별·외모·역할·출신 배경을 한꺼번에 무작위로 정합니다"
-                    onClick={randomizeLeader}
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
-                      <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-                      <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
-                      <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
-                      <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
-                      <circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
-                      <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <div className="wizard-field">
-                성별
-                <div className="wizard-chips">
-                  {(["female", "male"] as Gender[]).map((g) => (
-                    <button key={g} aria-pressed={gender === g} onClick={() => pickGender(g)}>
-                      {g === "female" ? "여성" : "남성"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="wizard-field">
-                머리 모양
-                <div className="wizard-chips">
-                  {HAIR_STYLES[gender].map((st) => (
-                    <button key={st} aria-pressed={look.style === st} onClick={() => setLook({ ...look, style: st })}>
-                      {STYLE_NAMES[st]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="wizard-field">
-                피부
-                <div className="wizard-swatches">
-                  {SKINS.map((c, i) => (
-                    <button
-                      key={c}
-                      aria-label={`피부 ${i + 1}`}
-                      aria-pressed={look.skin === i}
-                      style={{ background: css(c) }}
-                      onClick={() => setLook({ ...look, skin: i })}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div className="wizard-field">
-                머리색
-                <div className="wizard-swatches">
-                  {HAIRS.map((c, i) => (
-                    <button
-                      key={c}
-                      aria-label={`머리색 ${i + 1}`}
-                      aria-pressed={look.hair === i}
-                      style={{ background: css(c) }}
-                      onClick={() => setLook({ ...look, hair: i })}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div className="wizard-field">
-                역할
-                <div className="wizard-chips">
-                  {ROLES.map((r) => (
-                    <button key={r} aria-pressed={role === r} onClick={() => setRole(r)} title={ROLE_HINTS[r]}>
-                      {ROLE_NAMES[r]}
-                      <small>{ROLE_HINTS[r]}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="wizard-field">
-                출신 배경
-                <div className="wizard-backgrounds">
-                  {(Object.keys(BACKGROUNDS) as BackgroundId[]).map((id) => (
-                    <button key={id} aria-pressed={background === id} onClick={() => setBackground(id)}>
-                      <b>{BACKGROUNDS[id].name}</b>
-                      <small>{BACKGROUNDS[id].description}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="wizard-field">
-                특성 <small className="wizard-sub">부하와 같은 특성 중 하나 · 숙련 {skill.toFixed(1)}{" "}
-                  <button className="start-link" onClick={() => setSkill(rollSkill())}>↻ 숙련 다시 뽑기</button>
-                </small>
-                <div className="wizard-backgrounds">
-                  {TRAIT_IDS.map((id) => (
-                    <button key={id} aria-pressed={trait === id} onClick={() => setTrait(id)}>
-                      <b className={TRAITS[id].good ? "" : "bad"}>{TRAITS[id].name}</b>
-                      <small>{TRAITS[id].description}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <p className="wizard-story">{leader.story}</p>
+              <p className={`resident-trait ${TRAITS[leader.trait].good ? "good" : "bad"}`}>
+                특성 <b>{TRAITS[leader.trait].name}</b> · {TRAITS[leader.trait].description}
+              </p>
+              {leader.background && (
+                <p className="resident-trait good">
+                  출신 <b>{BACKGROUNDS[leader.background].name}</b> · {BACKGROUNDS[leader.background].description}
+                </p>
+              )}
               {/* 시공 숙련: 쉘터 굴착은 시공 1 이상인 주민만 할 수 있다 */}
               {(() => {
-                const c = startingConstruction(role, background === "engineer");
+                const c = startingConstruction(leader.role, leader.background === "engineer");
                 return (
                   <p className={`wizard-construction ${c >= 1 ? "good" : ""}`}>
-                    지도자 시공 숙련 <b>{Math.floor(c)}</b>
-                    {c % 1 ? ` (다음 단계까지 ${Math.round((c % 1) * 100)}%)` : ""} ·{" "}
-                    {c >= 1
-                      ? "바로 쉘터 굴착을 할 수 있어요."
-                      : "굴착하려면 시공 1이 필요해요. 기술자를 칸 공사·복구에 넣으면 오릅니다(기술자 집안이면 처음부터 1)."}
+                    시공 숙련 <b>{Math.floor(c)}</b> ·{" "}
+                    {c >= 1 ? "바로 쉘터 굴착을 할 수 있어요." : "굴착하려면 시공 1이 필요해요(기술자를 공사에 넣으면 오릅니다)."}
                   </p>
                 );
               })()}
+            </div>
+            <div className="wizard-form">
+              <div className="wizard-field">
+                <span className="wizard-roster-head">
+                  지도자 고르기 <small className="wizard-sub">명부 100명 중 한 사람</small>
+                  <button type="button" className="start-link" aria-label="지도자 무작위로 정하기" onClick={randomizeLeader}>
+                    🎲 무작위
+                  </button>
+                </span>
+                <div className="wizard-chips">
+                  {(["all", ...ROLES, "android"] as Filter[]).map((f) => (
+                    <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)} title={f in ROLE_HINTS ? ROLE_HINTS[f as Role] : undefined}>
+                      {f === "all" ? "전체" : f === "android" ? "안드로이드" : ROLE_NAMES[f as Role]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="wizard-roster" role="listbox" aria-label="지도자 후보">
+                {shown.map((e) => (
+                  <button
+                    key={e.id}
+                    data-roster={e.id}
+                    role="option"
+                    aria-selected={e.id === leaderId}
+                    aria-label={`${e.name} 지도자로 고르기`}
+                    className="wizard-roster-item"
+                    onClick={() => chooseLeader(e.id)}
+                  >
+                    <img src={`/portraits/${e.id}.webp`} alt="" loading="lazy" draggable={false} />
+                    <b>{e.name}</b>
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
         )}
