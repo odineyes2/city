@@ -16,56 +16,54 @@
 .guide-host :focus-visible{outline:2px solid #cbd7ab;outline-offset:2px}
 @media(max-width:700px){.guide-host{right:12px;bottom:74px;width:calc(100vw - 24px)}.guide-portrait{width:88px}.guide-scene{max-height:30dvh;min-height:128px}.guide-speech{padding:10px}.guide-speech p{font-size:12px}.guide-actions,.guide-topics{padding:8px}.guide-dialogue button{font-size:11px}}
 
-/* A안: 첫 안내만 넓은 무대를 사용한다. 대화 진행과 저장은 기존 안내를 공유한다. */
-.guide-host--stage{inset-inline:0;margin-inline:auto;width:min(1000px,calc(100% - 48px));}
-.guide-dialogue--stage{
-  --stage-panel:#151e2b;--stage-border:#536177;--stage-ink:#f0f2f3;
-  --stage-dim:#b7c5d4;--stage-accent:#f0c862;
-  display:flex;flex-direction:column;max-height:calc(100dvh - 118px);
-  overflow:auto;background:var(--stage-panel);color:var(--stage-ink);border-color:var(--stage-border);
+/* 첫 안내: 지도를 가리지 않는 하단 대사창(비주얼 노벨식). 서린 상반신이 창 위로 솟는다. */
+.world-shell.ui-a .guide-host.guide-host--strip,.guide-host--strip{
+  left:0;right:0;margin-inline:auto;bottom:92px;width:min(800px,calc(100% - 48px));
 }
-.guide-dialogue--stage > header{padding-block:4px;flex:none}
-.guide-stage-grid{
-  display:grid;grid-template-columns:minmax(0,2.15fr) minmax(160px,1fr);
-  gap:10px;padding:10px 10px 0;min-width:0;flex:none;
+.guide-dialogue--strip{
+  --strip-ink:#f0f2f3;--strip-dim:#b7c5d4;--strip-acc:#f0c862;--strip-portrait:220px;
+  position:relative;overflow:visible!important;background:#141c2bf0!important;color:var(--strip-ink);
+  border-color:#536177!important;backdrop-filter:blur(6px);
 }
-.guide-stage-art{
-  position:relative;isolation:isolate;height:clamp(150px,36dvh,380px);
-  overflow:hidden;display:grid;place-items:end center;
-  background:#242c47;border-radius:6px 6px 0 0;
+.guide-strip-portrait{
+  position:absolute;left:4px;bottom:0;width:var(--strip-portrait);height:calc(100% + 96px);
+  display:flex;align-items:flex-end;justify-content:center;pointer-events:none;overflow:hidden;
+  border-bottom-left-radius:inherit;
 }
-.guide-stage-art::after{
-  content:"";position:absolute;inset:0;z-index:-1;
-  background:linear-gradient(180deg,#17213a0a 25%,#17213a80 100%);
-}
-.guide-stage-location{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.guide-stage-portrait{display:block;height:100%;max-width:100%;min-height:0;object-fit:contain;object-position:center bottom}
-.guide-stage-portrait-fallback{align-self:end;padding:10px 18px;background:var(--stage-panel)}
-.guide-stage-location-label{
-  position:absolute;inset-block-start:10px;inset-inline-start:10px;
-  padding:4px 8px;border:1px solid #858098;border-radius:4px;
-  background:#182337eb;color:var(--stage-accent);font-size:11px
-}
-.guide-stage-context{
-  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
-  gap:9px;min-width:0;padding:clamp(12px,2vw,28px);border:1px solid var(--stage-border);
-  border-radius:6px;background:#1c293a;word-break:keep-all;
-}
-.guide-stage-kicker{color:var(--stage-accent);font-size:12px;font-weight:700}
-.guide-stage-context-label{color:var(--stage-dim);font-size:12px;margin-top:12px}
-.guide-stage-context strong{font-size:clamp(15px,2vw,23px);overflow-wrap:anywhere}
-.guide-stage-speech{padding:14px 18px;flex:none}
-.guide-stage-speech h2{color:var(--stage-accent);font-size:clamp(16px,2vw,21px)}
-.guide-stage-speech p{color:var(--stage-ink);font-size:clamp(13px,1.5vw,16px)}
-.guide-dialogue--stage .guide-actions,.guide-dialogue--stage .guide-destination{flex:none}
-.guide-dialogue--stage .guide-actions button:last-child{background:var(--stage-accent);color:#1a2331;font-weight:750}
+.guide-strip-body{padding-left:calc(var(--strip-portrait) + 6px);min-width:0}
+.guide-dialogue--strip header{border-bottom:0!important;padding:10px 10px 0 14px!important}
+.guide-dialogue--strip header span{flex-wrap:wrap;gap:6px 10px!important;min-width:0}
+.guide-dialogue--strip header b{font-size:16px;color:var(--strip-acc)}
+.guide-strip-goal{font-style:normal;font-size:11px;padding:2px 8px;border:1px solid #858098;border-radius:999px;color:var(--strip-dim)}
+.guide-strip-speech{padding:6px 14px 4px!important}
+.guide-strip-speech h2{color:var(--strip-ink)!important;font-size:15px!important;margin-bottom:4px!important}
+.guide-strip-speech p{color:var(--strip-ink);font-size:14px!important;line-height:1.7!important}
+.guide-strip-actions{border-top:0!important;padding:6px 12px 12px!important}
+.guide-strip-actions small{display:flex;align-items:center;gap:5px}
+.guide-strip-actions small i{width:7px;height:7px;border-radius:50%;background:#55607a}
+.guide-strip-actions small i[data-on]{background:var(--strip-acc)}
+.guide-strip-actions small span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.guide-dialogue--strip .guide-strip-next{background:var(--strip-acc)!important;color:#1a2331!important;font-weight:750}
+.guide-dialogue--strip .guide-strip-go{background:transparent!important;border-color:var(--strip-acc)!important;color:var(--strip-acc)!important}
+
+/* 숨쉬기: 아래를 축으로 아주 조금 부풀었다 가라앉는다. */
+.seorin-portrait img{display:block;height:100%;width:100%;object-fit:contain;object-position:center bottom;
+  transform-origin:50% 100%;animation:seorin-breathe 4.2s ease-in-out infinite;user-select:none}
+@keyframes seorin-breathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-1.5px) scale(1.006,1.014)}}
+
+/* 안내가 짚는 화면 요소 */
+.guide-spot{outline:2px solid #f0c862!important;outline-offset:-2px;animation:guide-spot-pulse 1.6s ease-in-out infinite}
+@keyframes guide-spot-pulse{0%,100%{box-shadow:0 0 0 0 #f0c86266}50%{box-shadow:0 0 0 8px #f0c86200}}
+
+@media(prefers-reduced-motion:reduce){.seorin-portrait img,.guide-spot{animation:none}}
 @media(max-width:700px){
-  .guide-host--stage{width:calc(100% - 24px)}
-  .guide-dialogue--stage{max-height:calc(100dvh - 108px)}
-  .guide-stage-grid{grid-template-columns:minmax(0,1fr);gap:0;padding:8px 8px 0}
-  .guide-stage-art{height:clamp(110px,29dvh,240px)}
-  .guide-stage-context{flex-direction:row;justify-content:flex-start;align-items:baseline;flex-wrap:wrap;gap:6px 12px;padding:7px 10px;border-radius:0 0 6px 6px}
-  .guide-stage-context-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
-  .guide-stage-context strong{font-size:13px}
-  .guide-stage-speech{padding:10px 12px}
+  .world-shell.ui-a .guide-host.guide-host--strip,.guide-host--strip{bottom:calc(var(--a-tabbar,64px) + 8px);width:calc(100vw - 16px)}
+  .guide-dialogue--strip{--strip-portrait:112px}
+  .guide-strip-portrait{height:150px;bottom:auto;top:-104px;border-radius:0}
+  .guide-strip-body{padding-left:0}
+  .guide-dialogue--strip header{padding-left:calc(var(--strip-portrait) + 10px)!important;min-height:46px;align-items:flex-start!important}
+  .guide-strip-speech{padding:8px 12px 2px!important}
+  .guide-strip-speech h2{font-size:14px!important}
+  .guide-strip-speech p{font-size:13px!important}
+  .guide-strip-actions{padding:6px 10px 10px!important}
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
-import {cleanup,fireEvent,render,screen} from "@testing-library/react";
+import {act,cleanup,fireEvent,render,screen} from "@testing-library/react";
 import {newGame} from "../src/engine";
 import {presentGame} from "../src/game/presentation/GamePresentation";
 import {guideMessage,LESSON_COUNT} from "../src/game/guide/guide";
@@ -44,19 +44,38 @@ describe("서린의 상태 안내",()=>{
     fireEvent.click(screen.getByRole("button",{name:"처음 안내 다시 보기"}));
     expect(screen.getByText(`처음 안내 1 / ${LESSON_COUNT}`)).toBeTruthy();
   });
-  it("첫 안내에서만 무대와 투명 초상화를 표시하고 로드 실패에도 대화를 유지한다",()=>{
-    const game=newGame(80), props={game,presentation:presentGame(game,0),active:true,onNavigate:vi.fn()};
-    render(<GuideDialogue {...props}/>);
-    expect(screen.getByRole("complementary",{name:"개척 기록"})).toBeTruthy();
-    const portrait=screen.getByRole("img",{name:"서린"});
-    expect(portrait.getAttribute("src")).toBe("/mascot/seorin-stage.webp");
-    fireEvent.error(portrait);
-    expect(screen.getByRole("heading",{name:"다시 불을 켜는 도시"})).toBeTruthy();
-    fireEvent.click(screen.getByRole("button",{name:"다음"}));
-    expect(screen.getByText("첫 쉘터 살펴보기")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button",{name:"안내 건너뛰기"}));
-    expect(screen.queryByRole("complementary",{name:"개척 기록"})).toBeNull();
-    expect(screen.getByRole("navigation",{name:"서린에게 물어보기"})).toBeTruthy();
+  it("첫 안내는 지도 위 하단 대사창으로, 짚는 요소를 빛내고 지도를 움직이면 다음으로 넘어간다",()=>{
+    vi.useFakeTimers();
+    try {
+      document.body.insertAdjacentHTML("beforeend",'<div class="city-foundation"><canvas id="map"></canvas></div><div class="world-stock">자원</div><details class="city-index"><summary>구역 건물</summary></details>');
+      const game=newGame(80), props={game,presentation:presentGame(game,0),active:true,onNavigate:vi.fn()};
+      const {container}=render(<GuideDialogue {...props}/>);
+      expect(container.querySelector(".guide-dialogue--strip")).toBeTruthy();
+      const portrait=screen.getByRole("img",{name:"서린"});
+      expect(portrait.getAttribute("src")).toBe("/mascot/seorin-stage.webp");
+      expect(screen.getByLabelText("현재 안내").textContent).toBe("도시 둘러보기");
+      const map=document.getElementById("map")!;
+      fireEvent.pointerDown(map); fireEvent.pointerUp(map);
+      act(()=>{vi.advanceTimersByTime(1000);});
+      expect(screen.getByText("첫 쉘터 살펴보기")).toBeTruthy();
+      expect(document.querySelector(".city-index > summary")!.classList.contains("guide-spot")).toBe(true);
+      fireEvent.click(screen.getByRole("button",{name:"다음"}));
+      fireEvent.click(screen.getByRole("button",{name:"다음"}));
+      expect(document.querySelector(".world-stock")!.classList.contains("guide-spot")).toBe(true);
+      expect(document.querySelector(".city-index > summary")!.classList.contains("guide-spot")).toBe(false);
+      fireEvent.error(screen.getByRole("img",{name:"서린"}));
+      expect(screen.getByRole("heading",{name:"주민과 자원의 균형"})).toBeTruthy();
+      fireEvent.click(screen.getByRole("button",{name:"안내 건너뛰기"}));
+      expect(container.querySelector(".guide-dialogue--strip")).toBeNull();
+      expect(document.querySelector(".guide-spot")).toBeNull();
+      expect(screen.getByRole("navigation",{name:"서린에게 물어보기"})).toBeTruthy();
+    } finally { vi.useRealTimers(); document.querySelectorAll(".city-foundation,.world-stock,.city-index").forEach(e=>e.remove()); }
+  });
+  it("손가락 화면이면 첫 안내가 손가락 조작을 알려 준다",()=>{
+    const game=newGame(81), p=presentGame(game,0);
+    expect(guideMessage(game,p,"intro",0).text).toContain("휠");
+    expect(guideMessage(game,p,"intro",0,true).text).toContain("두 손가락");
+    expect(guideMessage(game,p,"intro",1,true).text).not.toContain("손가락");
   });
   it("다른 오버레이에서는 숨기고 손상된 UI 저장을 게임 저장과 분리한다",()=>{
     window.localStorage.setItem("ashen-city-guide-v1",'{broken');
