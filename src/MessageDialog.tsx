@@ -5,6 +5,7 @@
 // 위험한 일(되돌릴 수 없음)은 tone="danger": 붉은색, 처음 초점은 왼쪽 버튼. 모양은 src/dialog.css.
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import "./dialog.css";
 
 export type DialogIcon =
@@ -131,7 +132,8 @@ export default function MessageDialog({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [tone]);
-  return (
+  // body 바로 아래에 그린다: 건물 카드처럼 blur·transform이 있는 부모 안에서는 position:fixed가 그 부모에 갇혀 잘린다(모바일 전투 창).
+  return createPortal(
     <div
       className="ac-dialog-backdrop"
       onClick={(e) => e.target === e.currentTarget && onDismiss?.()}
@@ -189,6 +191,7 @@ export default function MessageDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
