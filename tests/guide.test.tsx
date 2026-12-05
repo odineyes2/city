@@ -52,7 +52,7 @@ describe("서린의 상태 안내",()=>{
       const {container}=render(<GuideDialogue {...props}/>);
       expect(container.querySelector(".guide-dialogue--strip")).toBeTruthy();
       const portrait=screen.getByRole("img",{name:"서린"});
-      expect(portrait.getAttribute("src")).toBe("/mascot/seorin-guide.webp");
+      expect(portrait.getAttribute("src")).toBe("/mascot/seorin/neutral.webp");
       expect(screen.getByLabelText("현재 안내").textContent).toBe("도시 둘러보기");
       const map=document.getElementById("map")!;
       fireEvent.pointerDown(map); fireEvent.pointerUp(map);
@@ -76,6 +76,22 @@ describe("서린의 상태 안내",()=>{
     expect(guideMessage(game,p,"intro",0).text).toContain("휠");
     expect(guideMessage(game,p,"intro",0,true).text).toContain("두 손가락");
     expect(guideMessage(game,p,"intro",1,true).text).not.toContain("손가락");
+  });
+  it("대사는 한 글자씩 나오고, 누르면 바로 끝까지 보이며 화면 낭독용 전체 문장은 늘 있다",()=>{
+    vi.useFakeTimers();
+    try {
+      const game=newGame(82), p=presentGame(game,0), props={game,presentation:p,active:true,onNavigate:vi.fn()};
+      const full=guideMessage(game,p,"intro",0).text;
+      const {container}=render(<GuideDialogue {...props}/>);
+      const typed=()=>container.querySelector(".guide-typed")!.textContent!;
+      expect(container.querySelector(".guide-sr")!.textContent).toBe(full);
+      act(()=>{vi.advanceTimersByTime(300);});
+      expect(typed().length).toBeGreaterThan(0);
+      expect(typed().length).toBeLessThan(full.length);
+      fireEvent.click(container.querySelector(".guide-typed")!);
+      expect(typed()).toBe(full);
+      expect(container.querySelector(".guide-speech[data-typing]")).toBeNull();
+    } finally { vi.useRealTimers(); }
   });
   it("다른 오버레이에서는 숨기고 손상된 UI 저장을 게임 저장과 분리한다",()=>{
     window.localStorage.setItem("ashen-city-guide-v1",'{broken');

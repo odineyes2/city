@@ -1,0 +1,21 @@
+{
+ "neutral": {
+  "base": "/mascot/seorin/neutral.webp",
+  "eyes": {
+   "half": {
+    "src": "/mascot/seorin/neutral-eyes-half.webp",
+    "x": 34.7656,
+    "y": 28.125,
+    "w": 39.0625,
+    "h": 17.5781
+   },
+   "closed": {
+    "src": "/mascot/seorin/neutral-eyes-closed.webp",
+    "x": 34.7656,
+    "y": 26.5625,
+    "w": 39.0625,
+    "h": 19.1406
+   }
+  }
+ }
+}

@@ -16,6 +16,22 @@ const INTRO_OBJECTIVES = [
 ] as const;
 
 const KEY = "ashen-city-guide-v1";
+const TYPE_MS = 30;
+/** 대사를 한 글자씩 보여 준다. 누르면 바로 끝까지. 동작 줄이기 설정이면 처음부터 전부. */
+function useTyping(text: string) {
+  const instant = (() => { try { return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false; } catch { return false; } })();
+  const [count, setCount] = useState(instant ? text.length : 0);
+  useEffect(() => {
+    if (instant) { setCount(text.length); return; }
+    setCount(0);
+    // 타이머가 늦게 와도(3D 화면이 바쁠 때) 흐른 시간만큼 따라잡는다
+    const start = Date.now();
+    const id = window.setInterval(() => { const n = Math.floor((Date.now() - start) / TYPE_MS); setCount(n); if (n >= text.length) window.clearInterval(id); }, TYPE_MS);
+    return () => window.clearInterval(id);
+  }, [text, instant]);
+  const typing = count < text.length;
+  return { shown: typing ? text.slice(0, count) : text, typing, skip: () => setCount(text.length) };
+}
 interface GuideSession { campaign: string; open: boolean; topic: GuideTopic; step: number }
 function restore(campaign: string): GuideSession {
   const fallback: GuideSession = {campaign,open:true,topic:"intro",step:0};
@@ -36,6 +52,7 @@ export default function GuideDialogue({game,presentation,active,onNavigate}: {ga
   useEffect(() => {if(active && openedByUser.current) { (session.open ? closeButton : launcher).current?.focus(); openedByUser.current=false;}},[session.open,active]);
   const message = guideMessage(game,presentation,session.topic,session.step,touch);
   const staged = session.open && session.topic === "intro";
+  const typed = useTyping(session.open && active ? message.text : "");
   const close = () => {openedByUser.current=true;setSession(s=>({...s,open:false}));};
   const next = () => setSession(s=>s.step+1<LESSON_COUNT?{...s,step:s.step+1}:{...s,topic:"status"});
   // 첫 안내: 설명하는 화면 요소에 빛나는 테두리를 두른다(지도는 가리지 않는다).
@@ -63,14 +80,15 @@ export default function GuideDialogue({game,presentation,active,onNavigate}: {ga
   return <aside className={staged ? "guide-host guide-host--strip" : "guide-host"} hidden={!active} aria-label="서린의 안내">
     {!session.open ? <button className="guide-launcher" ref={launcher} onClick={()=>{openedByUser.current=true;setSession(s=>({...s,open:true}));}}><MessageCircle size={18}/> 서린의 안내</button> :
     staged ? <section className="guide-dialogue guide-dialogue--strip" aria-labelledby="seorin-name" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();close();}}}>
-      {!stagePortraitFailed && <SeorinPortrait className="guide-strip-portrait" onFail={()=>setStagePortraitFailed(true)}/>}
+      {!stagePortraitFailed && <SeorinPortrait className="guide-strip-portrait" expression={message.expression} talking={typed.typing} onFail={()=>setStagePortraitFailed(true)}/>}
       <div className="guide-strip-body">
         <header>
           <span><b id="seorin-name">서린</b><small>공동체 안내자</small><em className="guide-strip-goal" aria-label="현재 안내">{INTRO_OBJECTIVES[session.step]}</em></span>
           <button ref={closeButton} onClick={close} aria-label="서린 안내 접기" title="안내 접기"><X size={18}/></button>
         </header>
-        <div className="guide-speech guide-strip-speech" aria-live="polite" aria-atomic="true">
-          <h2>{message.title}</h2><p>{message.text}</p>
+        <div className="guide-speech guide-strip-speech" data-typing={typed.typing||undefined} onClick={typed.skip}>
+          <h2>{message.title}</h2><p aria-hidden="true" className="guide-typed">{typed.shown}</p>
+          <p className="guide-sr" aria-live="polite" aria-atomic="true">{message.text}</p>
         </div>
         <div className="guide-actions guide-strip-actions">
           <small aria-label={`처음 안내 ${session.step+1} / ${LESSON_COUNT}`} title={`처음 안내 ${session.step+1} / ${LESSON_COUNT}`}>
@@ -86,8 +104,8 @@ export default function GuideDialogue({game,presentation,active,onNavigate}: {ga
     <section className="guide-dialogue" aria-labelledby="seorin-name" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();close();}}}>
       <header><span><b id="seorin-name">서린</b><small>공동체 안내자</small></span><button ref={closeButton} onClick={close} aria-label="서린 안내 접기" title="안내 접기"><X size={18}/></button></header>
       <div className="guide-scene">
-        {!portraitFailed ? <img className="guide-portrait" src={`/mascot/seorin-${message.expression}.webp`} alt="캐릭터 스튜디오의 서린" onError={()=>setPortraitFailed(true)}/> : <div className="guide-portrait-unavailable">서린<br/><small>초상화를 불러오지 못했어요</small></div>}
-        <div className="guide-speech" aria-live="polite" aria-atomic="true"><h2>{message.title}</h2><p>{message.text}</p></div>
+        {!portraitFailed ? <SeorinPortrait className="guide-portrait" expression={message.expression} talking={typed.typing} onFail={()=>setPortraitFailed(true)}/> : <div className="guide-portrait-unavailable">서린<br/><small>초상화를 불러오지 못했어요</small></div>}
+        <div className="guide-speech" data-typing={typed.typing||undefined} onClick={typed.skip}><h2>{message.title}</h2><p aria-hidden="true" className="guide-typed">{typed.shown}</p><p className="guide-sr" aria-live="polite" aria-atomic="true">{message.text}</p></div>
       </div>
       <nav className="guide-topics" aria-label="서린에게 물어보기">{([['status','현재 상황'],['economy','자원'],['people','주민'],['diplomacy','남작 조건']] as const).map(([topic,label])=><button key={topic} aria-pressed={session.topic===topic} onClick={()=>setSession(s=>({...s,topic}))}>{label}</button>)}<button title="처음 안내 다시 보기" aria-label="처음 안내 다시 보기" onClick={()=>setSession(s=>({...s,topic:"intro",step:0}))}><RotateCcw size={15}/></button></nav>
       {message.destination && <button className="guide-destination" onClick={()=>onNavigate(message.destination!)}>{message.destination==="building"?"거점 내부 살펴보기":"운영실 열기"}</button>}
