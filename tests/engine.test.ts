@@ -61,7 +61,8 @@ describe("정착지 시뮬레이션", () => {
     ] as const) {
       if (s.buildings[id].status === "unknown")
         s = run(s, { type: "explore", building: id });
-      s = run(s, { type: "negotiate", building: id });
+      for (let i = 0; i < 10 && s.buildings[id].status === "discovered"; i++)
+        s = run(s, { type: "negotiate", building: id });
       s = run(s, { type: "restore", building: id });
       expect(economy(s).builders.length).toBe(2);
       // 공사는 실제 시간으로 끝나고, 그동안 흐른 게임 시간만큼 자원이 쌓인다.
@@ -114,8 +115,10 @@ describe("정착지 시뮬레이션", () => {
   });
   it("복구 작업은 배정한 인원만 차지하고 여러 현장을 동시에 진행한다", () => {
     let s = newGame();
-    s = run(s, { type: "negotiate", building: 1 });
-    s = run(s, { type: "negotiate", building: 5 });
+    // 평화 협상은 주사위 판정이라 결렬되면 다시 시도한다.
+    for (const id of [1, 5])
+      for (let i = 0; i < 10 && s.buildings[id].status === "discovered"; i++)
+        s = run(s, { type: "negotiate", building: id });
     const before = economy(s);
     s = run(s, { type: "restore", building: 1 });
     s = run(s, { type: "restore", building: 5 });
@@ -337,9 +340,11 @@ describe("외교와 저장", () => {
     expect(dispatch(s, { type: "negotiate", building: 1 }).error).toBeDefined();
     s.factions[1].relation = 25;
     const next = run(s, { type: "negotiate", building: 1 });
-    expect(next.buildings[1].owner).toBe("player");
-    expect(next.factions[1].relation).toBe(30);
-    expect(next.resources.food).toBe(s.resources.food - 30);
+    // 주사위 판정: 성공하면 양도·관계 +5, 결렬되면 보급 절반·관계 -3
+    const won = next.lastCheck!.won;
+    expect(next.buildings[1].owner).toBe(won ? "player" : "tower");
+    expect(next.factions[1].relation).toBe(won ? 30 : 22);
+    expect(next.resources.food).toBe(s.resources.food - (won ? 30 : 15));
   });
   it("작위와 봉신 계약을 구별하고 의무는 정기적으로 정산한다", () => {
     expect(requiredRelation(false, false, false)).toBe(65);

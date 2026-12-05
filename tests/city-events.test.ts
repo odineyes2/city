@@ -26,7 +26,7 @@ describe("지도 순간 사건", () => {
     ]);
   });
 
-  it("자동 전투는 승패와 함께 전투 사건이 되고, 이긴 확보를 협상으로 또 세지 않는다", () => {
+  it("정복 전투는 승패와 함께 전투 사건이 되고, 이긴 확보를 협상으로 또 세지 않는다", () => {
     const s = newGame(131);
     const won = run(s, { type: "secure", building: 1 });
     const events = diffEvents(s, won);
@@ -40,7 +40,7 @@ describe("지도 순간 사건", () => {
     expect(diffEvents(hard, lost)[0]).toMatchObject({ kind: "battle", won: false, label: "전투 패배" });
   });
 
-  it("보급 협상으로 넘겨받으면 협상 사건이 된다", () => {
+  it("평화 협상으로 넘겨받으면 협상 사건이 된다", () => {
     const s = newGame();
     const next = run(s, { type: "negotiate", building: 1 });
     expect(diffEvents(s, next)).toEqual([

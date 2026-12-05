@@ -7,7 +7,16 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import "./dialog.css";
 
-export type DialogIcon = "restart" | "trash" | "warning" | "info" | "flag" | "crown" | "door";
+export type DialogIcon =
+  | "restart"
+  | "trash"
+  | "warning"
+  | "info"
+  | "flag"
+  | "crown"
+  | "door"
+  | "swords"
+  | "handshake";
 
 const ICONS: Record<DialogIcon, ReactNode> = {
   restart: (
@@ -46,6 +55,21 @@ const ICONS: Record<DialogIcon, ReactNode> = {
   crown: (
     <>
       <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" />
+    </>
+  ),
+  swords: (
+    <>
+      <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
+      <path d="m13 19 6-6M16 16l4 4M19 21l2-2" />
+      <path d="M14.5 6.5 18 3h3v3l-3.5 3.5" />
+      <path d="m5 14 4 4M7 17l-3 3M3 19l2 2" />
+    </>
+  ),
+  handshake: (
+    <>
+      <path d="m11 17 2 2a1 1 0 1 0 3-3" />
+      <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
+      <path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8" />
     </>
   ),
   door: (

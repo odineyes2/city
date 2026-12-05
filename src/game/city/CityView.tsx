@@ -33,6 +33,7 @@ import type { PlayingEvent } from "./CityEventEffects";
 import type { CameraAction, CameraIntent } from "./CityCamera";
 import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
+import { ClaimButtons } from "./ClaimCheck";
 import { JobButton, JobProgress } from "../../JobControls";
 import { complexMain } from "../../buildings";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
@@ -570,26 +571,14 @@ export default function CityView({
             구역 탐색
           </ActionButton>
         )}
-        {b.status === "discovered" && (
-          <div className="city-quick-actions">
-            <ActionButton
-              compact
-              game={game}
-              act={act}
-              command={{ type: "secure", building: b.id }}
-            >
-              자동 전투
-            </ActionButton>
-            <ActionButton
-              compact
-              game={game}
-              act={act}
-              command={{ type: "negotiate", building: b.id }}
-            >
-              보급 협상
-            </ActionButton>
-          </div>
-        )}
+        <ClaimButtons
+          key={b.id}
+          compact
+          game={game}
+          act={act}
+          building={b.id}
+          className="city-quick-actions"
+        />
         {b.status === "secured" && (
           <JobButton
             compact

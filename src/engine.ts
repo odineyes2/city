@@ -225,6 +225,61 @@ export function combatPower(s: GameState) {
 }
 export const defense = (b: Building) =>
   Math.round((b.danger + (b.owner ? 12 : 0)) * b.terrain);
+/** TRPG식 d20 한 번(1~20) */
+const d20 = (s: GameState) => 1 + Math.floor(random(s) * 20);
+/** 전투 주사위 눈 → 아군 전력 배율(1 → ×0.8, 20 → ×1.2) */
+export const battleMultiplier = (die: number) => 0.8 + ((die - 1) / 19) * 0.4;
+/** 판정 창에 보여 줄 비교표: 양쪽 수치와 성공에 필요한 주사위 눈(1은 언제나 대실패, 20은 언제나 대성공) */
+export interface CheckOdds {
+  ours: { label: string; value: number }[];
+  theirs: { label: string; value: number }[];
+  oursTotal: number;
+  theirsTotal: number;
+  need: number;
+}
+export function battleOdds(s: GameState, b: Building): CheckOdds {
+  const team = party(s),
+    strength = combatPower(s),
+    enemy = defense(b);
+  let need = 1;
+  while (need <= 20 && strength * battleMultiplier(need) < enemy) need++;
+  return {
+    ours: [
+      { label: "탐사대", value: team.length },
+      { label: "경비 대원", value: team.filter((p) => p.role === "guard").length },
+      { label: "장비 단계", value: s.equipment },
+    ],
+    theirs: [
+      { label: "위험도", value: b.danger },
+      { label: "세력 수비", value: b.owner ? 12 : 0 },
+    ],
+    oursTotal: strength,
+    theirsTotal: enemy,
+    need: Math.max(2, Math.min(20, need)),
+  };
+}
+export function negotiationOdds(s: GameState, b: Building): CheckOdds {
+  const f = s.factions.find((f) => f.id === b.owner);
+  const ours = [
+    { label: "주민", value: Math.min(6, Math.ceil(living(s).length / 2)) },
+    { label: "안정도", value: Math.floor(stability(s) / 20) },
+    { label: "상인 출신", value: living(s).some((p) => p.background === "merchant") ? 3 : 0 },
+    { label: "관계", value: f ? Math.floor(Math.max(0, f.relation) / 10) : 0 },
+  ];
+  const theirs = [
+    { label: "경계심", value: Math.round(defense(b) / 2) },
+    { label: "세력 이해관계", value: f ? 2 : 0 },
+  ];
+  const oursTotal = ours.reduce((n, x) => n + x.value, 0),
+    theirsTotal = theirs.reduce((n, x) => n + x.value, 0);
+  return {
+    ours,
+    theirs,
+    oursTotal,
+    theirsTotal,
+    need: Math.max(2, Math.min(20, theirsTotal + 6 - oursTotal)),
+  };
+}
 export function titleRequirements(s: GameState) {
   return [
     { label: "운영 건물 4곳", current: operating(s).length, target: 4 },
@@ -1112,12 +1167,35 @@ function execute(source: GameState, command: Command): Result {
           return fail("영토 양도 협상에는 관계 25 이상 필요");
         if (s.resources.food < cost || s.resources.water < cost)
           return fail(`식량·식수 각각 ${cost} 필요`);
+        const odds = negotiationOdds(s, b),
+          die = d20(s),
+          won = die >= odds.need;
+        s.lastCheck = {
+          n: (s.lastCheck?.n ?? 0) + 1,
+          kind: "negotiate",
+          building: b.id,
+          die,
+          need: odds.need,
+          won,
+        };
+        if (!won) {
+          const spent = Math.ceil(cost / 2);
+          s.resources.food -= spent;
+          s.resources.water -= spent;
+          if (f) f.relation = Math.max(-100, f.relation - 3);
+          log(
+            s,
+            `${b.name} 평화 협상 결렬 · 주사위 ${die} (필요 ${odds.need}). 성의 표시로 식량·식수 각각 ${spent} 지출${f ? `. ${f.name} 관계 -3` : ""}.`,
+            "diplomacy",
+          );
+          return { state: s };
+        }
         s.resources.food -= cost;
         s.resources.water -= cost;
         if (f) f.relation = Math.min(100, f.relation + 5);
         log(
           s,
-          `${b.name} ${f ? "영토 양도 계약" : "잔류민과 보급 협약"} 체결. 식량·식수 각각 ${cost} 지출.`,
+          `${b.name} ${f ? "영토 양도 계약" : "잔류민과 평화 협약"} 체결 · 주사위 ${die} (필요 ${odds.need}). 식량·식수 각각 ${cost} 지출.`,
           "diplomacy",
         );
       } else {
@@ -1126,10 +1204,20 @@ function execute(source: GameState, command: Command): Result {
         if (s.resources.food < ACTIONS.battleFood)
           return fail("탐사 보급 식량 3 필요");
         s.resources.food -= ACTIONS.battleFood;
-        const strength = combatPower(s),
-          enemy = defense(b),
-          roll = 0.8 + random(s) * 0.4,
-          won = strength * roll >= enemy;
+        const odds = battleOdds(s, b),
+          strength = odds.oursTotal,
+          enemy = odds.theirsTotal,
+          die = d20(s),
+          roll = battleMultiplier(die),
+          won = die >= odds.need;
+        s.lastCheck = {
+          n: (s.lastCheck?.n ?? 0) + 1,
+          kind: "secure",
+          building: b.id,
+          die,
+          need: odds.need,
+          won,
+        };
         const casualties: string[] = [];
         for (const p of team) {
           const damage = Math.round(
@@ -1152,6 +1240,7 @@ function execute(source: GameState, command: Command): Result {
           strength,
           defense: enemy,
           roll,
+          die,
           won,
           casualties,
         });
@@ -1159,7 +1248,7 @@ function execute(source: GameState, command: Command): Result {
         tally(s, won ? "battlesWon" : "battlesLost");
         log(
           s,
-          `${b.name} ${won ? "확보 성공" : "전투 패배"} · 아군 ${strength} × 변수 ${roll.toFixed(2)} / 방어 ${enemy}. ${casualties.join(", ")}${faction ? `. ${faction.name} 관계 -20` : ""}`,
+          `${b.name} ${won ? "확보 성공" : "전투 패배"} · 주사위 ${die} (필요 ${odds.need}) · 아군 ${strength} × ${roll.toFixed(2)} / 방어 ${enemy}. ${casualties.join(", ")}${faction ? `. ${faction.name} 관계 -20` : ""}`,
           "combat",
         );
         deaths(s, { place: b.name });
@@ -1489,10 +1578,10 @@ export function actionInfo(s: GameState, command: Command) {
   let cost = "즉시 · 비용 없음";
   if (command.type === "explore") cost = `즉시 · 전력 ${ACTIONS.explorePower}`;
   if (command.type === "secure")
-    cost = `즉시 · 식량 ${ACTIONS.battleFood}, 패배해도 보급 소모·부상 위험`;
+    cost = `주사위 판정 · 식량 ${ACTIONS.battleFood}, 패배해도 보급 소모·부상 위험`;
   if (command.type === "negotiate") {
     const b = s.buildings[command.building];
-    cost = `즉시 · 식량·식수 각각 ${b?.owner ? ACTIONS.factionSupply : ACTIONS.neutralSupply}`;
+    cost = `주사위 판정 · 식량·식수 각각 ${b?.owner ? ACTIONS.factionSupply : ACTIONS.neutralSupply}, 결렬 시 절반`;
   }
   if (command.type === "gift") cost = `즉시 · 선호 자원 ${ACTIONS.gift}`;
   if (command.type === "trade")

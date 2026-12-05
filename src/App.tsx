@@ -73,6 +73,7 @@ import { TIME } from "./config";
 import { onlineElapsed } from "./time";
 import { fetchSave, openSave, putSave } from "./account";
 import { deserialize } from "./save";
+import { ClaimButtons } from "./game/city/ClaimCheck";
 import {
   ActionButton,
   BuildingReport,
@@ -1199,7 +1200,7 @@ export default function App({
                           ? "우리 공동체가 확보한 공간. 시설과 주민의 손길로 도시가 다시 살아납니다."
                           : faction
                             ? `${faction.name}의 실효 지배 구역. 무력 확보는 관계를 악화시킵니다. 우호 관계라면 양도 협상이 가능합니다.`
-                            : "잔류민과 위험 요소가 남아 있는 무주지. 보급 협상 또는 탐사대 투입으로 확보하세요."}
+                            : "잔류민과 위험 요소가 남아 있는 무주지. 평화 협상 또는 정복 전투로 확보하세요."}
                   </p>
                   <dl className="building-stats">
                     <div>
@@ -1246,26 +1247,18 @@ export default function App({
                       구역 탐색
                     </ActionButton>
                   )}
+                  <ClaimButtons
+                    key={b.id}
+                    game={game}
+                    act={act}
+                    building={b.id}
+                    className="building-actions"
+                  />
                   {b.status === "discovered" && (
                     <div className="building-actions">
-                      <ActionButton
-                        game={game}
-                        command={{ type: "secure", building: b.id }}
-                        act={act}
-                        primary
-                      >
-                        자동 전투로 확보
-                      </ActionButton>
-                      <ActionButton
-                        game={game}
-                        command={{ type: "negotiate", building: b.id }}
-                        act={act}
-                      >
-                        보급·양도 협상
-                      </ActionButton>
                       <p className="action-help">
-                        전투력 {combatPower(game)} × 0.8~1.2 / 방어 {defense(b)}
-                        . 승패와 무관하게 보급을 쓰고 부상을 입습니다.
+                        전투력 {combatPower(game)} / 방어 {defense(b)} · d20 주사위로
+                        판정합니다. 전투는 승패와 무관하게 보급을 쓰고 부상을 입습니다.
                       </p>
                     </div>
                   )}
