@@ -1,4 +1,4 @@
-// 등장인물 명부 100명(원본 scripts/roster.py → src/data/roster.json, 검토용 docs/ROSTER.md).
+// 등장인물 명부(원본 scripts/roster.py → src/data/roster.json, 검토용 docs/ROSTER.md).
 // 시작 부하·방문자·되찾은 구역의 원래 주민은 모두 여기서, 이번 판에 아직 나오지 않은 사람을 뽑는다.
 // 명부 사람의 주민 아이디는 명부 번호(r001…)라서 소품·개인 색이 초상화 프롬프트와 같다.
 import data from "./data/roster.json";

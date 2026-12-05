@@ -74,6 +74,11 @@
    "name": "지하 격투사",
    "role": "guard",
    "description": "맨주먹으로 버텨 온 싸움꾼"
+  },
+  "neon": {
+   "name": "네온 컴패니언",
+   "role": "scavenger",
+   "description": "홍등가 골목에서 일하던 수다쟁이, 말로 정보를 캐낸다"
   }
  },
  "people": [
@@ -2076,6 +2081,46 @@
    },
    "story": "공장 조립 라인 모델. 쉬는 법을 아직 배우는 중이다.",
    "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing yellow circuit lines along the neck, mechanical ear unit, light tan skin, gray hair, short hair, workshop jacket with drone parts, small drone perched on shoulder, yellow backpack straps, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r101",
+   "name": "비올레",
+   "gender": "female",
+   "nation": "안드로이드",
+   "age": 6,
+   "android": true,
+   "job": "neon",
+   "role": "scavenger",
+   "trait": "cheerful",
+   "background": null,
+   "skill": 1.0,
+   "look": {
+    "skin": 2,
+    "hair": 3,
+    "style": "long"
+   },
+   "story": "네온 골목에서 일하던 컴패니언 모델. 옛 손님 얘기를 농담처럼 꺼내고, 누가 정색하면 더 크게 웃는다.",
+   "prompt": "1girl, solo, adult woman, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing lime circuit lines along the neck, mechanical ear unit, fair skin, black hair, long hair, cropped bomber jacket with neon trim over a hoodie, casual street outfit, modest clothing, lime small flower pin, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+  },
+  {
+   "id": "r102",
+   "name": "카시안",
+   "gender": "male",
+   "nation": "안드로이드",
+   "age": 8,
+   "android": true,
+   "job": "neon",
+   "role": "scavenger",
+   "trait": "diligent",
+   "background": null,
+   "skill": 0.9,
+   "look": {
+    "skin": 0,
+    "hair": 2,
+    "style": "swept"
+   },
+   "story": "같은 골목에서 일하던 컴패니언 모델. 사람 기분 맞추는 게 일이었다며, 이제는 공짜로는 안 해 준다고 웃는다.",
+   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing sky blue circuit lines along the neck, mechanical ear unit, light tan skin, gray hair, swept-back hair, cropped bomber jacket with neon trim over a hoodie, casual street outfit, modest clothing, sky blue bandana, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
   }
  ],
  "negative": "lowres, bad anatomy, bad hands, extra fingers, text, watermark, logo, nsfw, cleavage, child, multiple people, olive green, khaki, horror",

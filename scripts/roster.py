@@ -1,4 +1,4 @@
-"""등장인물 명부 100명 — 이 파일이 원본이다.
+"""등장인물 명부(102명) — 이 파일이 원본이다.
 
 python scripts/roster.py 로 src/data/roster.json(게임이 읽음)과 docs/ROSTER.md(검토용 표 + 초상화 프롬프트)를 만든다.
 초상화는 2026-12-05 이 프롬프트로 그려 public/portraits/<번호>.webp(512px)에 넣었다. 사람을 바꾸면 그 사람만 다시 그린다. 세계관은 사이버펑크 '인상'만 빌린 새 설정이다
@@ -26,6 +26,7 @@ JOBS = {
     "sniper": ("옥상 저격수", "guard", "높은 곳에서 동네를 내려다보며 지킨다", "long coat, rifle strap across the chest, fingerless gloves"),
     "pilot": ("드론 관제사", "guard", "치안 드론을 몰던 눈으로 하늘을 지킨다", "old patrol uniform jacket, control gauntlet on one hand"),
     "brawler": ("지하 격투사", "guard", "맨주먹으로 버텨 온 싸움꾼", "taped knuckles, sleeveless jacket, small scar"),
+    "neon": ("네온 컴패니언", "scavenger", "홍등가 골목에서 일하던 수다쟁이, 말로 정보를 캐낸다", "cropped bomber jacket with neon trim over a hoodie, casual street outfit, modest clothing"),
 }
 
 # 피부 4단계·머리색 7가지·머리 모양은 게임 외모 목록(residentLook.ts)과 같은 번호다.
@@ -168,6 +169,9 @@ P = [
     ("타로스", "M", "안드로이드", 14, "scrap", "timid", None, 3, 2, "crop", "철거 현장 모델. 덩치와 달리 소심하다."),
     ("아이리", "F", "안드로이드", 8, "pilot", "sharpshooter", None, 2, 1, "bob", "치안 드론 관제 모델. 드론 없이도 하늘을 본다."),
     ("오토", "M", "안드로이드", 12, "drone", "diligent", None, 0, 2, "short", "공장 조립 라인 모델. 쉬는 법을 아직 배우는 중이다."),
+    # 홍등가 네온 골목에서 일하던 컴패니언 모델(성적인 묘사는 하지 않는다, 겉모습은 분명한 성인)
+    ("비올레", "F", "안드로이드", 6, "neon", "cheerful", None, 2, 3, "long", "네온 골목에서 일하던 컴패니언 모델. 옛 손님 얘기를 농담처럼 꺼내고, 누가 정색하면 더 크게 웃는다."),
+    ("카시안", "M", "안드로이드", 8, "neon", "diligent", None, 0, 2, "swept", "같은 골목에서 일하던 컴패니언 모델. 사람 기분 맞추는 게 일이었다며, 이제는 공짜로는 안 해 준다고 웃는다."),
 ]
 
 
@@ -214,7 +218,7 @@ NEGATIVE_MALE = "1girl, female, feminine, breasts, long eyelashes, makeup"
 
 
 def main():
-    assert len(P) == 100, len(P)
+    assert len(P) == 102, len(P)
     names = [p[0] for p in P]
     assert len(set(names)) == len(names), "이름 중복"
     people = []
@@ -247,7 +251,7 @@ def write_doc(people, jobs):
     rc = Counter(roles[p["role"]] for p in people)
     gc = Counter("여" if p["gender"] == "female" else "남" for p in people)
     lines = [
-        "# 등장인물 명부 (100명)",
+        f"# 등장인물 명부 ({len(people)}명)",
         "",
         "원본은 `scripts/roster.py`. 고치면 `python scripts/roster.py`로 이 문서와 `src/data/roster.json`을 다시 만든다.",
         "공통 네거티브: `" + NEGATIVE + "` · 남자는 여기에 `" + NEGATIVE_MALE + "`를 더한다.",

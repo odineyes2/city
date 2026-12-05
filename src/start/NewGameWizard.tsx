@@ -1,4 +1,4 @@
-// 새 게임 마법사: ① 맵 고르기 → ② 지도자 고르기(등장인물 명부 100명 중 한 사람) → ③ 부하 2명 무작위 뽑기 → 시작.
+// 새 게임 마법사: ① 맵 고르기 → ② 지도자 고르기(등장인물 명부 중 한 사람) → ③ 부하 2명 무작위 뽑기 → 시작.
 import RosterLine from "../game/building/RosterLine";
 import { useMemo, useState } from "react";
 import type { Gender, GameState, ResidentLookChoice, Role } from "../model";
@@ -186,7 +186,7 @@ export default function NewGameWizard({
             <div className="wizard-form">
               <div className="wizard-field">
                 <span className="wizard-roster-head">
-                  지도자 고르기 <small className="wizard-sub">명부 100명 중 한 사람</small>
+                  지도자 고르기 <small className="wizard-sub">명부 {ROSTER.length}명 중 한 사람</small>
                   <button type="button" className="start-link" aria-label="지도자 무작위로 정하기" onClick={randomizeLeader}>
                     🎲 무작위
                   </button>

@@ -16,12 +16,12 @@ const json = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
 describe("시작 화면", () => {
-  it("지도자는 명부 100명 중에서 고르고, 역할·안드로이드로 거르며, 무작위 버튼은 다른 사람을 고른다", () => {
+  it("지도자는 명부 전체 중에서 고르고, 역할·안드로이드로 거르며, 무작위 버튼은 다른 사람을 고른다", () => {
     render(<NewGameWizard onCancel={() => {}} onStart={async () => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "다음 →" }));
     const options = () => screen.getAllByRole("option");
     const selected = () => options().find((o) => o.getAttribute("aria-selected") === "true")?.getAttribute("aria-label");
-    expect(options()).toHaveLength(100);
+    expect(options()).toHaveLength(ROSTER.length);
     const seen = new Set<string | null | undefined>();
     for (let i = 0; i < 6; i++) {
       fireEvent.click(screen.getByRole("button", { name: "지도자 무작위로 정하기" }));
@@ -29,7 +29,7 @@ describe("시작 화면", () => {
     }
     expect(seen.size).toBeGreaterThan(1);
     fireEvent.click(screen.getByRole("button", { name: "안드로이드" }));
-    expect(options()).toHaveLength(10);
+    expect(options()).toHaveLength(ROSTER.filter((e) => e.android).length);
     fireEvent.click(screen.getByRole("button", { name: /^경비/ }));
     expect(options().length).toBe(ROSTER.filter((e) => e.role === "guard").length);
   });

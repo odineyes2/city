@@ -1,11 +1,11 @@
-# 등장인물 명부 (100명)
+# 등장인물 명부 (102명)
 
 원본은 `scripts/roster.py`. 고치면 `python scripts/roster.py`로 이 문서와 `src/data/roster.json`을 다시 만든다.
 공통 네거티브: `lowres, bad anatomy, bad hands, extra fingers, text, watermark, logo, nsfw, cleavage, child, multiple people, olive green, khaki, horror` · 남자는 여기에 `1girl, female, feminine, breasts, long eyelashes, makeup`를 더한다.
 
-- 성별: 여 53 · 남 47
-- 역할: 재배 21 · 기술 28 · 수색 31 · 경비 20
-- 나라: 한국 30 · 안드로이드 10 · 일본 7 · 중국 7 · 미국 6 · 멕시코 4 · 베트남 3 · 필리핀 3 · 브라질 3 · 프랑스 3 · 독일 3 · 러시아 3 · 인도 3 · 캐나다 2 · 영국 2 · 이탈리아 2 · 폴란드 2 · 나이지리아 2 · 이집트 2 · 이란 1 · 튀르키예 1 · 케냐 1
+- 성별: 여 54 · 남 48
+- 역할: 재배 21 · 기술 28 · 수색 33 · 경비 20
+- 나라: 한국 30 · 안드로이드 12 · 일본 7 · 중국 7 · 미국 6 · 멕시코 4 · 베트남 3 · 필리핀 3 · 브라질 3 · 프랑스 3 · 독일 3 · 러시아 3 · 인도 3 · 캐나다 2 · 영국 2 · 이탈리아 2 · 폴란드 2 · 나이지리아 2 · 이집트 2 · 이란 1 · 튀르키예 1 · 케냐 1
 
 ## 직업
 
@@ -26,6 +26,7 @@
 | 옥상 저격수 | 경비 | 높은 곳에서 동네를 내려다보며 지킨다 |
 | 드론 관제사 | 경비 | 치안 드론을 몰던 눈으로 하늘을 지킨다 |
 | 지하 격투사 | 경비 | 맨주먹으로 버텨 온 싸움꾼 |
+| 네온 컴패니언 | 수색 | 홍등가 골목에서 일하던 수다쟁이, 말로 정보를 캐낸다 |
 
 ## 명단
 
@@ -131,6 +132,8 @@
 | r098 | 타로스 | 남 | 안드로이드 | 가동 14년 | 고철 사냥꾼 | 겁쟁이 | — | 1.3 | 철거 현장 모델. 덩치와 달리 소심하다. |
 | r099 | 아이리 | 여 | 안드로이드 | 가동 8년 | 드론 관제사 | 명사수 | — | 1.3 | 치안 드론 관제 모델. 드론 없이도 하늘을 본다. |
 | r100 | 오토 | 남 | 안드로이드 | 가동 12년 | 드론 조립공 | 부지런함 | — | 1.0 | 공장 조립 라인 모델. 쉬는 법을 아직 배우는 중이다. |
+| r101 | 비올레 | 여 | 안드로이드 | 가동 6년 | 네온 컴패니언 | 낙천적 | — | 1.0 | 네온 골목에서 일하던 컴패니언 모델. 옛 손님 얘기를 농담처럼 꺼내고, 누가 정색하면 더 크게 웃는다. |
+| r102 | 카시안 | 남 | 안드로이드 | 가동 8년 | 네온 컴패니언 | 부지런함 | — | 0.9 | 같은 골목에서 일하던 컴패니언 모델. 사람 기분 맞추는 게 일이었다며, 이제는 공짜로는 안 해 준다고 웃는다. |
 
 ## 초상화 프롬프트
 
@@ -732,4 +735,16 @@
 
 ```
 1boy, solo, male focus, adult man, masculine face, defined jawline, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing yellow circuit lines along the neck, mechanical ear unit, light tan skin, gray hair, short hair, workshop jacket with drone parts, small drone perched on shoulder, yellow backpack straps, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+```
+
+**r101 비올레**
+
+```
+1girl, solo, adult woman, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing lime circuit lines along the neck, mechanical ear unit, fair skin, black hair, long hair, cropped bomber jacket with neon trim over a hoodie, casual street outfit, modest clothing, lime small flower pin, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+```
+
+**r102 카시안**
+
+```
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult-looking, android, synthetic humanoid, faint panel seams on cheeks and neck, glowing sky blue circuit lines along the neck, mechanical ear unit, light tan skin, gray hair, swept-back hair, cropped bomber jacket with neon trim over a hoodie, casual street outfit, modest clothing, sky blue bandana, focused expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
