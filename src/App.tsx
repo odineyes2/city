@@ -5,6 +5,7 @@ import { CrisisDialog, EndedDialog, SuccessionDialog } from "./LeaderDialogs";
 import GameShell from "./game/GameShell";
 import { needsRepair, restoreQuote } from "./buildings";
 import DistrictInfo from "./game/city/DistrictInfo";
+import ResidentPortrait from "./game/building/ResidentPortrait";
 import { formatClock } from "./daytime";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -929,7 +930,18 @@ export default function App({
                       className={`person ${!p.alive ? "deceased" : ""}`}
                       key={p.id}
                     >
-                      <div className="person-avatar">{p.name.slice(0, 1)}</div>
+                      <div className="person-avatar">
+                        <ResidentPortrait
+                          id={p.id}
+                          name={p.name}
+                          gender={p.gender}
+                          role={p.role}
+                          look={p.look}
+                          morale={p.morale}
+                          injured={p.injury > 0}
+                          size={44}
+                        />
+                      </div>
                       <div className="person-info">
                         <strong>
                           <PersonName game={game} person={p} />{" "}
@@ -945,7 +957,9 @@ export default function App({
                           건강 {Math.round(p.health)} · 사기{" "}
                           {Math.round(p.morale)} · 부상 {Math.round(p.injury)}
                           <br />
-                          허기 {p.hunger} · 갈증 {p.thirst}
+                          {p.android
+                            ? `방전 ${Math.round(p.hunger)} · 안드로이드`
+                            : `허기 ${Math.round(p.hunger)} · 갈증 ${Math.round(p.thirst)}`}
                         </div>
                       </div>
                       <select

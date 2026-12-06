@@ -1201,14 +1201,21 @@ footer b {
   background: #1a1c2e;
 }
 .person-avatar {
-  width: 39px;
-  height: 43px;
-  display: grid;
-  place-items: center;
+  width: 44px;
+  height: 50px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 8px;
   background: #292e50;
-  color: #a9adc8;
-  border-radius: 4px;
-  font-size: 18px;
+}
+.person-avatar > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 세상을 떠난 주민은 흑백 */
+.person.deceased .person-avatar {
+  filter: grayscale(1) brightness(0.75);
 }
 .person-info {
   flex: 1;
