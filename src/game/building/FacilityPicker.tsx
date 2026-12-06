@@ -94,7 +94,8 @@ function useFacilityArt(selected: Facility | null) {
       })
       .then(async () => {
         if (cancelled) {
-          a.destroy(true, { children: true });
+          // Only tear down the preview; the building renderer still uses shared Pixi resources.
+          a.destroy({ removeView: true, releaseGlobalResources: false }, { children: true });
           return;
         }
         app.current = a;
@@ -125,7 +126,7 @@ function useFacilityArt(selected: Facility | null) {
     return () => {
       cancelled = true;
       if (app.current) {
-        app.current.destroy(true, { children: true });
+        app.current.destroy({ removeView: true, releaseGlobalResources: false }, { children: true });
         app.current = null;
       }
     };
