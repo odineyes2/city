@@ -1,9 +1,9 @@
 // 공사 인원 배정: 시작할 때 인원을 고르고, 진행 중에는 남은 시간을 보며 인원을 바꾼다.
 // 공사는 실제 시간으로 진행한다. 인원이 많을수록 빨라지고, 공사마다 배정 한도가 있다.
 import PersonName from "./PersonName";
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
-import type { Command, GameState, Person } from "./model";
+import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import type { Command, GameState, Person, Resource } from "./model";
 import {
   actionInfo,
   jobCrewLimit,
@@ -14,8 +14,11 @@ import {
 } from "./engine";
 export type CrewRule = NonNullable<ReturnType<typeof jobEligibility>>;
 import { constructionLevel, hasForeman } from "./construction";
-import { workerEfficiency } from "./economy";
-import { ROLE_NAMES } from "./data";
+import { economy, workerEfficiency } from "./economy";
+import { RESOURCE_NAMES, ROLE_NAMES } from "./data";
+import { cutoutOf, jobName } from "./roster";
+import ResidentPortrait from "./game/building/ResidentPortrait";
+import "./crew.css";
 import {
   crewFactor,
   crewPeople,
@@ -70,6 +73,36 @@ export function suggestCrew(
   return picked.map((p) => p.id);
 }
 
+/** 고른 사람 카드: 배경 지운 상반신(없으면 초상), 시공 숙련, 빠지면 생기는 손실 */
+function CrewCard({ p, loss, onRemove }: { p: Person; loss: string | null; onRemove: () => void }) {
+  const [failed, setFailed] = useState(false);
+  const cut = cutoutOf(p.id);
+  return (
+    <div className="crew-card">
+      {cut && !failed ? (
+        <img src={cut} alt="" draggable={false} onError={() => setFailed(true)} />
+      ) : (
+        <span className="crew-card-svg">
+          <ResidentPortrait id={p.id} name={p.name} gender={p.gender} role={p.role} morale={p.morale} injured={p.injury > 0} look={p.look} size={96} bare />
+        </span>
+      )}
+      <span className={`crew-card-lv ${constructionLevel(p) > 0 ? "hi" : ""}`}>시공 {constructionLevel(p)}</span>
+      <button className="crew-card-x" aria-label={`${p.name} 빼기`} onClick={onRemove}>
+        ✕
+      </button>
+      <div className="crew-card-cap">
+        <b>{p.name}</b>
+        {loss && <small>{loss}</small>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 공사 인원 고르기(합친 안): 위에는 고른 사람이 큰 카드로 서고(최대 한도만큼, 빈 자리는 점선),
+ * 오른쪽에 완료 시간과 인원별 비교. 아래는 후보 전원의 정보 목록(초상화·직업·체력·시공 숙련·빠지면 생기는 손실·스위치).
+ * 좁은 곳(칸 정보 창의 인원 조정)에서는 컨테이너 너비에 맞춰 작게 접힌다(crew.css).
+ */
 export function CrewPicker({
   game,
   selected,
@@ -94,10 +127,35 @@ export function CrewPicker({
   rule?: CrewRule | null;
 }) {
   const n = selected.length,
+    people = living(game),
     foremanOk = hasForeman(
-      living(game).filter((p) => selected.includes(p.id)),
+      people.filter((p) => selected.includes(p.id)),
       need,
     );
+  // 사람마다 지금 생산하는 칸의 시간당 산출: 공사에 빠지면 그만큼 줄어든다
+  const losses = useMemo(() => {
+    const out = new Map<string, string>();
+    const flow = economy(game);
+    for (const f of Object.values(flow.facilities))
+      for (const r of f.rooms) {
+        if (!r.worker) continue;
+        const best = (Object.keys(r.output) as Resource[])
+          .filter((k) => r.output[k] > 0.05)
+          .sort((a, b) => r.output[b] - r.output[a])[0];
+        if (best) out.set(r.worker, `${RESOURCE_NAMES[best]} -${r.output[best].toFixed(1)}/h`);
+      }
+    return out;
+  }, [game]);
+  const recommended = useMemo(
+    () => new Set(suggestCrew(game, limit, need, rule?.test)),
+    // 추천은 창을 열 때 정한다(게임이 흐를 때마다 바뀌면 헷갈린다)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [limit, need],
+  );
+  const toggle = (id: string) =>
+    onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  const chosen = selected.map((id) => people.find((p) => p.id === id)).filter((p): p is Person => !!p);
+  const totalLoss = chosen.map((p) => losses.get(p.id)).filter(Boolean);
   return (
     <div className="crew-picker">
       {need > 0 && (
@@ -105,73 +163,100 @@ export function CrewPicker({
           현장 책임자: 시공 숙련 {need} 이상 1명 {foremanOk ? "✓" : "필요"}
         </div>
       )}
-      <div className="crew-picker-head">
-        <span>
-          작업 인원 <b>{n}</b>/{limit}명
-        </span>
-        <strong>{n ? `약 ${formatDuration(ms / crewFactor(n))}` : "인원 없음"}</strong>
-      </div>
-      <div className="crew-scale" aria-label="인원별 예상 시간">
-        {Array.from({ length: limit }, (_, i) => i + 1).map((k) => (
-          <span key={k} className={k === n ? "on" : ""}>
-            {k}명 {formatDuration(ms / crewFactor(k))}
+      <div className="crew-team" style={{ "--slots": limit } as CSSProperties}>
+        <div className="crew-cards">
+          {Array.from({ length: limit }, (_, i) =>
+            chosen[i] ? (
+              <CrewCard key={chosen[i].id} p={chosen[i]} loss={losses.get(chosen[i].id) ?? null} onRemove={() => toggle(chosen[i].id)} />
+            ) : (
+              <div key={`empty${i}`} className="crew-card empty" aria-hidden>
+                + 아래에서 추가
+              </div>
+            ),
+          )}
+        </div>
+        <div className="crew-time" aria-label="인원별 예상 시간">
+          <span>완료까지</span>
+          <b>{n ? formatDuration(ms / crewFactor(n)) : "인원 없음"}</b>
+          <span>
+            {n}/{limit}명
           </span>
-        ))}
+          <div className="crew-scale">
+            {Array.from({ length: limit }, (_, i) => i + 1).map((k) => (
+              <span key={k} className={k === n ? "on" : ""} title={formatDuration(ms / crewFactor(k))}>
+                {k}명 {formatDuration(ms / crewFactor(k))}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
       {rule && <div className="crew-rule">참여 조건: {rule.label}</div>}
-      <ul>
-        {living(game)
+      <div className="crew-list-label">후보 · 스위치로 넣고 빼기</div>
+      <ul className="crew-list">
+        {people
           // 조건에 맞는 주민을 위로
           .sort((a, b) => (rule ? Number(rule.test(b)) - Number(rule.test(a)) : 0))
           .map((p) => {
-          const checked = selected.includes(p.id),
-            other = jobOf(game, p.id),
-            elsewhere =
-              other &&
-              !(
-                self &&
-                other.building.id === self.building &&
-                (other.room ?? null) === (self.room ?? null)
-              ),
-            hurt = workerEfficiency(p) === 0,
-            barred = !!rule && !rule.test(p);
-          return (
-            <li key={p.id}>
-              <label className={`${checked ? "on" : ""} ${barred ? "barred" : ""}`}>
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={(!checked && n >= limit) || (barred && !checked)}
-                  onChange={() =>
-                    onChange(
-                      checked ? selected.filter((id) => id !== p.id) : [...selected, p.id],
-                    )
-                  }
-                />
-                <PersonName game={game} person={p} className="crew-name" />
-                <small>
-                  {ROLE_NAMES[p.role]}
-                  {" · "}
-                  <span className={need > 0 && constructionLevel(p) >= need ? "crew-foreman-ok" : ""}>
-                    시공 {constructionLevel(p)}
-                    {need > 0 && constructionLevel(p) >= need ? " 책임자" : ""}
+            const checked = selected.includes(p.id),
+              other = jobOf(game, p.id),
+              elsewhere =
+                other &&
+                !(
+                  self &&
+                  other.building.id === self.building &&
+                  (other.room ?? null) === (self.room ?? null)
+                ),
+              hurt = workerEfficiency(p) === 0,
+              barred = !!rule && !rule.test(p),
+              level = constructionLevel(p),
+              loss = losses.get(p.id);
+            return (
+              <li key={p.id}>
+                <label className={`crew-row ${checked ? "on" : ""} ${barred ? "barred" : ""}`}>
+                  <ResidentPortrait id={p.id} name={p.name} gender={p.gender} role={p.role} morale={p.morale} injured={p.injury > 0} look={p.look} size={40} />
+                  <span className="crew-who">
+                    <span className="crew-who-name">
+                      <PersonName game={game} person={p} className="crew-name" />
+                      {recommended.has(p.id) && !barred && <em className="crew-rec">추천</em>}
+                    </span>
+                    <small>
+                      {jobName(p.job) ?? ROLE_NAMES[p.role]} · 체력 {Math.round(p.health)}
+                    </small>
                   </span>
-                  {" · "}
-                  {barred
-                    ? rule!.label
-                    : elsewhere
-                    ? `다른 공사 중(${other.building.name}) → 옮김`
-                    : hurt
-                      ? "부상 · 회복 중"
-                      : p.task}
-                </small>
-              </label>
-            </li>
-          );
-        })}
+                  <span className={`crew-skill ${need > 0 && level >= need ? "foreman" : ""}`}>
+                    시공 숙련 Lv{level}
+                    {need > 0 && level >= need ? " · 책임자" : ""}
+                    <i>
+                      <i style={{ width: `${Math.min(100, 15 + level * 28)}%` }} />
+                    </i>
+                  </span>
+                  <span className="crew-loss">
+                    {loss ? <b>빠지면 {loss}</b> : null}
+                    <small>
+                      {barred
+                        ? rule!.label
+                        : elsewhere
+                          ? `다른 공사 중(${other.building.name}) → 옮김`
+                          : hurt
+                            ? "부상 · 회복 중"
+                            : p.task}
+                    </small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="crew-switch"
+                    checked={checked}
+                    disabled={(!checked && n >= limit) || (barred && !checked)}
+                    onChange={() => toggle(p.id)}
+                  />
+                </label>
+              </li>
+            );
+          })}
       </ul>
       <small className="action-help">
-        공사 인원은 생산에서 빠집니다. 한 명 늘 때마다 속도 +70%.
+        공사 인원은 생산에서 빠집니다{totalLoss.length ? ` (${totalLoss.join(" · ")})` : ""}. 한 명 늘 때마다 속도 +70%.
       </small>
     </div>
   );

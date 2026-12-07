@@ -1,0 +1,320 @@
+/* 공사 인원 고르기(JobControls.tsx CrewPicker, 합친 안): 위 고른 사람 카드 + 완료 시간, 아래 후보 정보 목록.
+   넓은 곳(개척 창)과 좁은 곳(칸 정보 창 인원 조정)을 모두 쓰므로 컨테이너 너비로 접는다. */
+.crew-picker {
+  container-type: inline-size;
+}
+.crew-team {
+  display: grid;
+  grid-template-columns: 1fr 150px;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.crew-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--slots, 3), minmax(0, 1fr));
+  gap: 10px;
+}
+.crew-card {
+  position: relative;
+  height: 150px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid #f0c86299;
+  background:
+    radial-gradient(ellipse at 50% 100%, #f0c86224, transparent 70%),
+    linear-gradient(180deg, #2a3150, #161a2c);
+}
+.crew-card > img,
+.crew-card-svg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28px;
+  width: 100%;
+  height: calc(100% - 32px);
+  object-fit: contain;
+  object-position: 50% 100%;
+  display: grid;
+  place-items: end center;
+}
+.crew-card-svg .resident-portrait {
+  width: auto !important;
+  height: 100% !important;
+}
+.crew-card.empty {
+  border: 2px dashed #3a3f5a;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: #5d6180;
+  font-size: 12px;
+}
+.crew-card-lv {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #0009;
+  color: #cfd3e0;
+  font-size: 10px;
+  font-weight: 800;
+}
+.crew-card-lv.hi {
+  background: #8fd18a;
+  color: #0f1d0e;
+}
+.crew-card-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #0009;
+  color: #ddd;
+  font-size: 11px;
+  cursor: pointer;
+}
+.crew-card-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 8px;
+  background: #0e1120;
+  font-size: 12px;
+}
+.crew-card-cap small {
+  font-size: 10px;
+  color: #f0a08c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crew-time {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #1a1e31;
+  border: 1px solid #262b44;
+  font-size: 11px;
+  color: #9ea4b8;
+}
+.crew-time > b {
+  font-size: 22px;
+  color: #f0c862;
+}
+.crew-picker .crew-time .crew-scale {
+  margin: 4px 0 0;
+}
+.crew-picker .crew-time .crew-scale span {
+  font-size: 10px;
+}
+.crew-picker .crew-time .crew-scale span.on {
+  background: #f0c862;
+  color: #1a1406;
+  font-weight: 800;
+}
+.crew-list-label {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #8e94aa;
+}
+.crew-picker .crew-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.crew-picker .crew-list li .crew-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 120px minmax(0, 150px) 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid #262b44;
+  background: #1a1e31;
+  font-size: 12px;
+  cursor: pointer;
+}
+.crew-picker .crew-list li .crew-row.on {
+  border-color: #f0c86288;
+  background: #f0c86212;
+}
+.crew-picker .crew-list li .crew-row.barred {
+  opacity: 0.5;
+}
+.crew-row > .resident-portrait {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  object-fit: cover;
+}
+.crew-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.crew-who-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.crew-rec {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #8fd18a33;
+  color: #8fd18a;
+  white-space: nowrap;
+}
+.crew-skill {
+  font-size: 10px;
+  color: #9ea4b8;
+}
+.crew-skill.foreman {
+  color: #8fd18a;
+}
+.crew-skill > i {
+  display: block;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: #2a2e44;
+  overflow: hidden;
+}
+.crew-skill > i > i {
+  display: block;
+  height: 100%;
+  background: #8fd18a;
+}
+.crew-loss {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.crew-loss b {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f0866c;
+}
+/* 전역 체크박스 크기 규칙을 이겨야 해서 크기는 !important */
+.crew-picker .crew-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  justify-self: end;
+  width: 42px !important;
+  min-width: 42px;
+  height: 24px !important;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #33384f;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.crew-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #aab0c2;
+  transition: left 0.15s;
+}
+.crew-switch:checked {
+  background: #f0c862;
+}
+.crew-switch:checked::after {
+  left: 21px;
+  background: #1a1406;
+}
+.crew-switch:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.crew-switch:focus-visible {
+  outline: 2px solid #f0e6c2;
+  outline-offset: 2px;
+}
+
+/* 중간 폭(휴대폰 개척 창): 시간 칸을 카드 아래 한 줄로, 목록은 숙련 막대를 이름 아래로 */
+@container (max-width: 560px) {
+  .crew-team {
+    grid-template-columns: 1fr;
+  }
+  .crew-card {
+    height: 116px;
+  }
+  .crew-time {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+  .crew-time > b {
+    font-size: 17px;
+  }
+  .crew-picker .crew-time .crew-scale {
+    margin: 0 0 0 auto;
+  }
+  .crew-picker .crew-list li .crew-row {
+    grid-template-columns: 40px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "pic who sw"
+      "pic loss sw";
+    row-gap: 2px;
+  }
+  .crew-row > .resident-portrait {
+    grid-area: pic;
+  }
+  .crew-who {
+    grid-area: who;
+  }
+  .crew-loss {
+    grid-area: loss;
+  }
+  .crew-switch {
+    grid-area: sw;
+  }
+  .crew-skill {
+    display: none;
+  }
+}
+/* 아주 좁은 곳(칸 정보 창 인원 조정): 카드는 얼굴만 작게 */
+@container (max-width: 340px) {
+  .crew-cards {
+    gap: 6px;
+  }
+  .crew-card {
+    height: 86px;
+  }
+  .crew-card-cap small,
+  .crew-card-lv {
+    display: none;
+  }
+  .crew-card.empty {
+    font-size: 10px;
+  }
+}
