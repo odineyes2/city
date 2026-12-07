@@ -69,7 +69,7 @@ export function diffEvents(prev: GameState, next: GameState): CityEvent[] {
     const p = prev.buildings[b.id];
     if (!p) continue;
     if (p.status === "unknown" && b.status !== "unknown")
-      events.push({ kind: "explore", building: b.id, from: origin(prev, b), label: "탐색 완료" });
+      events.push({ kind: "explore", building: b.id, from: origin(prev, b), label: "새 구역 발견" });
     if (p.owner !== "player" && b.owner === "player" && b.id !== battleAt)
       events.push({ kind: "negotiate", building: b.id, from: origin(prev, b), label: "협상 · 양도" });
     if (p.status === "restoring" && b.status === "operating") {

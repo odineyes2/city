@@ -251,7 +251,6 @@ export const LIFE = {
   logEvery: 6,
 };
 export const ACTIONS = {
-  explorePower: 2,
   /** 정복 전투 보급: 내보내는 한 명당 식량 */
   battleFoodPerPerson: 1,
   /** 한 번에 내보낼 수 있는 전투원 */

@@ -1459,19 +1459,6 @@ function execute(source: GameState, command: Command): Result {
   if ("building" in command) {
     const b = s.buildings.find((b) => b.id === command.building);
     if (!b) return fail("건물을 찾을 수 없습니다.");
-    if (command.type === "explore") {
-      if (b.status !== "unknown" || !reachable(s, b))
-        return fail("지배 건물에 인접한 미발견 건물만 탐색할 수 있습니다.");
-      if (s.resources.power < ACTIONS.explorePower)
-        return fail("탐색 전력 2 필요");
-      s.resources.power -= ACTIONS.explorePower;
-      b.status = "discovered";
-      log(
-        s,
-        `${b.name} 탐색. 위험 ${defense(b)}, ${b.owner ? s.factions.find((f) => f.id === b.owner)?.name : "무주지"} 확인.`,
-        "work",
-      );
-    }
     if (command.type === "secure" || command.type === "negotiate") {
       if (b.status !== "discovered" || !reachable(s, b))
         return fail("지배 건물과 인접한 발견 건물만 확보할 수 있습니다.");
@@ -1845,6 +1832,22 @@ function execute(source: GameState, command: Command): Result {
 }
 
 // 같은 요청 ID의 재시도는 비용·전투·외교를 다시 실행하지 않는다.
+/**
+ * 우리 영토에 맞닿은 미발견 건물은 저절로 드러난다(따로 탐색하지 않는다). 영토가 넓어질수록 안개가 걷힌다.
+ * 드러난 건물은 지도에서 "새 구역 발견" 연출이 나온다(cityEvents). 상태를 직접 바꾼다.
+ */
+export function revealFrontier(s: GameState) {
+  const found = s.buildings.filter((b) => b.status === "unknown" && reachable(s, b));
+  for (const b of found) b.status = "discovered";
+  if (found.length)
+    log(
+      s,
+      `새 구역 발견: ${found
+        .map((b) => `${b.name}(${b.owner ? (s.factions.find((f) => f.id === b.owner)?.name ?? "세력") : (gangAt(s, b) ? (GANGS[gangAt(s, b)!.id]?.name ?? "갱단") : "무주지")})`)
+        .join(" · ")}`,
+      "work",
+    );
+}
 export function dispatch(source: GameState, command: Command): Result {
   if (
     command.id !== undefined &&
@@ -1855,6 +1858,7 @@ export function dispatch(source: GameState, command: Command): Result {
     return { state: source };
   const result = execute(source, command);
   if (result.error) return result;
+  revealFrontier(result.state);
   result.state.revision = source.revision + 1;
   refreshAssignments(result.state);
   if (command.id)
@@ -1955,7 +1959,6 @@ export function jobQuote(s: GameState, command: Command) {
 export function actionInfo(s: GameState, command: Command) {
   const result = execute(s, command);
   let cost = "즉시 · 비용 없음";
-  if (command.type === "explore") cost = `즉시 · 전력 ${ACTIONS.explorePower}`;
   if (command.type === "secure")
     cost = `맞굴림 · 식량 한 명당 ${ACTIONS.battleFoodPerPerson}, 패배해도 보급 소모·부상 위험`;
   if (command.type === "negotiate") {

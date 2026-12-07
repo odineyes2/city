@@ -661,6 +661,10 @@ export function decodeSave(raw: string): GameState {
           ),
       ),
   );
+  // 구역 탐색 명령이 없어진 뒤: 우리 영토에 맞닿은 미발견 건물은 불러올 때 드러난다
+  for (const b of s.buildings)
+    if (b.status === "unknown" && s.buildings.some((o) => o.owner === "player" && Math.abs(o.x - b.x) + Math.abs(o.y - b.y) === 1))
+      b.status = "discovered";
   // 쉘터가 고정 내부(칸 없음)이던 저장: 지금 단계만큼 빈 칸을 준다. 기존 기초 작업은 그대로다.
   const shelter = s.buildings[0];
   if (shelter && Array.isArray(shelter.rooms) && integer(shelter.level, 1, 50))

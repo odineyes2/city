@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, dispatch, newGame } from "../src/engine";
+import { advance, dispatch, newGame, revealFrontier } from "../src/engine";
 import { diffEvents } from "../src/game/city/cityEvents";
 import { fillRooms } from "../src/buildings";
 import { GROWTH } from "../src/config";
@@ -17,22 +17,25 @@ const finish = (s: GameState, id: number) => {
 };
 
 describe("지도 순간 사건", () => {
-  it("탐색은 맞닿은 우리 블록에서 출발한 탐색 사건이 된다", () => {
+  it("영토에 맞닿아 저절로 드러난 건물은 맞닿은 우리 블록에서 출발한 발견 사건이 된다", () => {
     const s = newGame();
     s.buildings[1].status = "unknown";
-    const next = run(s, { type: "explore", building: 1 });
+    const next = structuredClone(s);
+    revealFrontier(next);
+    expect(next.buildings[1].status).toBe("discovered");
     expect(diffEvents(s, next)).toEqual([
-      { kind: "explore", building: 1, from: 0, label: "탐색 완료" },
+      { kind: "explore", building: 1, from: 0, label: "새 구역 발견" },
     ]);
   });
-
   it("정복 전투는 승패와 함께 전투 사건이 되고, 이긴 확보를 협상으로 또 세지 않는다", () => {
     const s = newGame(131);
     const won = run(s, { type: "secure", building: 1 });
     const events = diffEvents(s, won);
-    expect(events).toEqual([
+    // 이기면 맞닿은 새 구역이 드러나는 발견 사건이 함께 나온다
+    expect(events.filter((e) => e.kind !== "explore")).toEqual([
       { kind: "battle", building: 1, from: 0, won: true, label: "확보 성공" },
     ]);
+    expect(events.some((e) => e.kind === "explore")).toBe(true);
     // 패배: 방어가 매우 높은 블록
     const hard = newGame(131);
     hard.buildings[1].danger = 999;
@@ -43,7 +46,7 @@ describe("지도 순간 사건", () => {
   it("평화 협상으로 넘겨받으면 협상 사건이 된다", () => {
     const s = newGame();
     const next = run(s, { type: "negotiate", building: 1 });
-    expect(diffEvents(s, next)).toEqual([
+    expect(diffEvents(s, next).filter((e) => e.kind !== "explore")).toEqual([
       { kind: "negotiate", building: 1, from: 0, label: "협상 · 양도" },
     ]);
   });

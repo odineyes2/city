@@ -436,7 +436,7 @@ export interface Incident {
 export type IncidentChoice = "repair" | "patch" | "drain" | "seal";
 export type Command = (
   | {
-      type: "explore" | "negotiate";
+      type: "negotiate";
       building: number;
     }
   // team: 정복 전투에 내보낼 주민 1~5명(생략하면 강한 순서로 탐사대 인원만큼)

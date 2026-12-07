@@ -15,7 +15,6 @@ export const GRID_COLORS = {
 /** 맞닿아서 지금 할 수 있는 다음 개척 행동 */
 export function nextStep(b: CityBuildingPresentation) {
   if (b.owned || !b.reachable) return "";
-  if (b.status === "unknown") return "탐색 가능";
   if (b.status === "discovered") return "확보 가능";
   return "";
 }

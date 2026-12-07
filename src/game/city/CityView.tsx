@@ -550,14 +550,7 @@ export default function CityView({
           </button>
         </div>
         {b.status === "unknown" && (
-          <ActionButton
-            game={game}
-            act={act}
-            command={{ type: "explore", building: b.id }}
-            compact
-          >
-            구역 탐색
-          </ActionButton>
+          <p className="selection-note">우리 영토에 맞닿으면 정체가 드러나요.</p>
         )}
         <ClaimButtons
           key={b.id}

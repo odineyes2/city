@@ -44,7 +44,7 @@ describe("정착지 시뮬레이션", () => {
   });
   it("인접 제약과 자원 부족을 검사하고 실패 시 상태를 보존한다", () => {
     const s = newGame();
-    expect(dispatch(s, { type: "explore", building: 19 }).error).toBeDefined();
+    expect(dispatch(s, { type: "secure", building: 19 }).error).toBeDefined();
     expect(dispatch(s, { type: "restore", building: 1 }).error).toBeDefined();
     s.resources.food = 0;
     const result = dispatch(s, { type: "secure", building: 1 });
@@ -59,8 +59,8 @@ describe("정착지 시뮬레이션", () => {
       [1, "farm"],
       [6, "housing"],
     ] as const) {
-      if (s.buildings[id].status === "unknown")
-        s = run(s, { type: "explore", building: id });
+      // 맞닿은 건물은 앞 건물을 확보할 때 저절로 드러난다
+      expect(s.buildings[id].status).toBe("discovered");
       for (let i = 0; i < 10 && s.buildings[id].status === "discovered"; i++)
         s = run(s, { type: "negotiate", building: id });
       s = run(s, { type: "restore", building: id });

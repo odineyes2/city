@@ -308,9 +308,7 @@ function CityMap({
               fontFamily="inherit"
             >
               {unknown
-                ? reachable(game, b)
-                  ? "탐색 가능"
-                  : "접근 불가"
+                ? "접근 불가"
                 : b.status === "operating" && b.facility
                   ? FACILITIES[b.facility].name
                   : STATUS_NAMES[b.status]}
@@ -1257,14 +1255,7 @@ export default function App({
                   <BuildingReport game={game} building={b} />
                   <DistrictInfo game={game} building={b} />
                   {b.status === "unknown" && (
-                    <ActionButton
-                      game={game}
-                      command={{ type: "explore", building: b.id }}
-                      act={act}
-                      primary
-                    >
-                      구역 탐색
-                    </ActionButton>
+                    <p className="action-help">우리 영토에 맞닿으면 정체가 드러납니다.</p>
                   )}
                   <ClaimButtons
                     key={b.id}
