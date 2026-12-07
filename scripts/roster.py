@@ -24,7 +24,10 @@ JOBS = {
     "bodyguard": ("계약 경호원", "guard", "돈이든 약속이든, 맡은 사람을 지킨다", "light armored vest over a dark suit, earpiece"),
     "sniper": ("옥상 저격수", "guard", "높은 곳에서 동네를 내려다보며 지킨다", "long coat, rifle strap across the chest, fingerless gloves"),
     "pilot": ("드론 관제사", "guard", "치안 드론을 몰던 눈으로 하늘을 지킨다", "old patrol uniform jacket, control gauntlet on one hand"),
-    "brawler": ("지하 격투사", "guard", "맨주먹으로 버텨 온 싸움꾼", "taped knuckles, sleeveless jacket, small scar"),
+    # 갱 직업군(전투 kit.ts): 뒷골목 조직 출신
+    "streetgang": ("스트리트 갱", "guard", "골목 패거리에서 주먹과 의리로 자랐다", "taped knuckles, sleeveless jacket, small scar, gang tattoo on the arm"),
+    "mafia": ("마피아 조직원", "guard", "패밀리의 규칙대로 일을 처리한다", "black suit jacket, open collar shirt, gold ring"),
+    "yakuza": ("야쿠자", "guard", "조직의 의리와 칼을 함께 지닌다", "dark suit, white open shirt, irezumi tattoo peeking from the collar"),
     "neon": ("네온 컴패니언", "scavenger", "홍등가 골목에서 일하던 수다쟁이, 말로 정보를 캐낸다", "cropped bomber jacket with neon trim over a hoodie, casual street outfit, modest clothing"),
 }
 
@@ -62,7 +65,7 @@ P = [
     ("가온", "F", "한국", 38, "limb", "diligent", "engineer", 2, 3, "bob", "의체 시술소를 운영했다. 사람 손보다 기계 손을 더 많이 고쳤다."),
     ("하람", "M", "한국", 30, "sniper", "timid", "guard", 0, 3, "swept", "총은 누구보다 잘 쏘지만 사람을 겨눈 적은 없다고 한다."),
     ("새봄", "F", "한국", 25, "data", "diligent", None, 2, 4, "long", "옛 서버실에서 사라진 사람들의 기록을 찾고 있다."),
-    ("태오", "M", "한국", 28, "brawler", "tough", "guard", 1, 3, "crop", "지하 격투장의 챔피언이었다. 지금은 싸울 이유를 찾는 중."),
+    ("태오", "M", "한국", 28, "streetgang", "tough", "guard", 1, 3, "crop", "동네 패거리의 싸움 대장이었다. 지금은 싸울 이유를 찾는 중."),
     ("다온", "F", "한국", 23, "hydro", "handy", None, 2, 1, "ponytail", "깨진 수조를 이어 붙여 수경 재배대를 만들었다."),
     ("로운", "M", "한국", 34, "scrap", "glutton", "merchant", 0, 3, "short", "고철을 팔아 끼니를 해결하던 상인. 흥정에는 지지 않는다."),
     ("은솔", "F", "한국", 30, "pilot", "sharpshooter", "guard", 2, 3, "bob", "치안 드론을 몰던 전직 경찰. 드론은 다 떨어졌지만 눈은 여전하다."),
@@ -78,7 +81,7 @@ P = [
     ("아라", "F", "한국", 28, "sniper", "sharpshooter", None, 2, 3, "ponytail", "옥상에서 옥상으로 옮겨 다니며 동네를 지켜 왔다."),
     ("누리", "M", "한국", 24, "scrap", "diligent", None, 0, 3, "crop", "남들이 버린 것에서 쓸 것을 귀신같이 찾는다."),
     ("예린", "F", "한국", 36, "solder", "timid", "engineer", 2, 4, "long", "사람 앞에선 말을 더듬지만 회로 앞에선 막힘이 없다."),
-    ("준호", "M", "한국", 33, "brawler", "glutton", "guard", 1, 3, "short", "세 끼를 다섯 번에 나눠 먹는다. 주먹은 한 번이면 된다."),
+    ("준호", "M", "한국", 33, "streetgang", "glutton", "guard", 1, 3, "short", "세 끼를 다섯 번에 나눠 먹는다. 골목 시비는 주먹 한 번이면 끝난다."),
     # 일본 7
     ("하루카", "F", "일본", 27, "drone", "diligent", "engineer", 2, 3, "bob", "배달 드론을 만들던 기술자. 마지막 배달을 끝내지 못했다."),
     ("렌", "M", "일본", 30, "signal", "handy", None, 2, 3, "swept", "옛 통신사 지하 회선을 손바닥 보듯 안다."),
@@ -101,7 +104,7 @@ P = [
     ("마이", "F", "베트남", 24, "hydro", "cheerful", "farmer", 1, 3, "ponytail", "논 대신 수조에 벼를 심어 보려는 중."),
     # 필리핀 3
     ("마리솔", "F", "필리핀", 34, "limb", "tough", None, 1, 3, "bob", "배 위의 수리공이었다. 파도 위에서도 나사를 떨어뜨리지 않는다."),
-    ("파올로", "M", "필리핀", 28, "brawler", "cheerful", "guard", 1, 3, "short", "노래를 부르며 싸운다. 상대가 먼저 웃는다."),
+    ("파올로", "M", "필리핀", 28, "streetgang", "cheerful", "guard", 1, 3, "short", "노래를 부르며 골목을 돈다. 패거리 싸움도 상대가 먼저 웃으면 끝난다."),
     ("제니", "F", "필리핀", 22, "data", "diligent", None, 1, 4, "ponytail", "콜센터 시스템을 통째로 외운다. 목소리만 듣고 사람을 찾는다."),
     # 미국 6
     ("레이철", "F", "미국", 32, "pilot", "sharpshooter", "guard", 2, 6, "ponytail", "치안 드론 편대장이었다. 하늘이 조용해지자 땅으로 내려왔다."),
@@ -109,7 +112,7 @@ P = [
     ("데이지", "F", "미국", 25, "scrap", "cheerful", None, 2, 5, "bob", "고철로 만든 장신구를 판다. 다들 하나씩 갖고 있다."),
     ("조던", "M", "미국", 29, "signal", "handy", None, 3, 3, "short", "위성 접시를 주워 와 옥상에 단다. 아직 응답은 없다."),
     ("에밀리", "F", "미국", 40, "hydro", "diligent", "farmer", 2, 1, "long", "식물학 교수였다. 지금은 학생 대신 상추를 가르친다."),
-    ("타일러", "M", "미국", 23, "brawler", "glutton", "guard", 2, 6, "crop", "덩치만큼 먹는다. 덩치만큼 지킨다."),
+    ("타일러", "M", "미국", 23, "streetgang", "glutton", "guard", 2, 6, "crop", "옛 구역 갱단의 덩치. 덩치만큼 먹고, 덩치만큼 지킨다."),
     # 멕시코 4
     ("루시아", "F", "멕시코", 30, "cook", "cheerful", "farmer", 1, 3, "long", "어떤 재료로도 소스를 만든다. 매운맛은 기본."),
     ("마테오", "M", "멕시코", 34, "drone", "diligent", "engineer", 1, 3, "swept", "농약 살포 드론을 정찰기로 고쳐 쓴다."),
@@ -129,7 +132,7 @@ P = [
     # 독일 3
     ("루카스", "M", "독일", 39, "grid", "diligent", "engineer", 2, 6, "crop", "발전소 정비 반장. 고장 보고서를 아직도 꼼꼼히 쓴다."),
     ("한나", "F", "독일", 31, "drone", "handy", "engineer", 2, 6, "bob", "자동차 공장 로봇 팔을 프로그래밍했다."),
-    ("펠릭스", "M", "독일", 27, "brawler", "tough", "guard", 2, 1, "short", "클럽 문지기. 들여보낼 사람과 아닌 사람을 한눈에 안다."),
+    ("펠릭스", "M", "독일", 27, "mafia", "tough", "guard", 2, 1, "short", "패밀리가 돌리던 클럽의 문지기. 들여보낼 사람과 아닌 사람을 한눈에 안다."),
     # 러시아 3
     ("아냐", "F", "러시아", 28, "guide", "tough", None, 2, 6, "long", "얼어붙은 도시를 걸어서 건넜다. 이곳 겨울은 따뜻하다고 한다."),
     ("드미트리", "M", "러시아", 46, "bodyguard", "tough", "guard", 2, 2, "crop", "전직 군인. 체스를 두며 경계를 선다."),

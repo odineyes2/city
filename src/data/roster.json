@@ -70,10 +70,20 @@
    "role": "guard",
    "description": "치안 드론을 몰던 눈으로 하늘을 지킨다"
   },
-  "brawler": {
-   "name": "지하 격투사",
+  "streetgang": {
+   "name": "스트리트 갱",
    "role": "guard",
-   "description": "맨주먹으로 버텨 온 싸움꾼"
+   "description": "골목 패거리에서 주먹과 의리로 자랐다"
+  },
+  "mafia": {
+   "name": "마피아 조직원",
+   "role": "guard",
+   "description": "패밀리의 규칙대로 일을 처리한다"
+  },
+  "yakuza": {
+   "name": "야쿠자",
+   "role": "guard",
+   "description": "조직의 의리와 칼을 함께 지닌다"
   },
   "neon": {
    "name": "네온 컴패니언",
@@ -349,7 +359,7 @@
    "nation": "한국",
    "age": 28,
    "android": false,
-   "job": "brawler",
+   "job": "streetgang",
    "role": "guard",
    "trait": "tough",
    "background": "guard",
@@ -359,8 +369,8 @@
     "hair": 3,
     "style": "crop"
    },
-   "story": "지하 격투장의 챔피언이었다. 지금은 싸울 이유를 찾는 중.",
-   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, cropped hair, taped knuckles, sleeveless jacket, small scar, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+   "story": "동네 패거리의 싸움 대장이었다. 지금은 싸울 이유를 찾는 중.",
+   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, cropped hair, taped knuckles, sleeveless jacket, small scar, gang tattoo on the arm, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
   },
   {
    "id": "r015",
@@ -669,7 +679,7 @@
    "nation": "한국",
    "age": 33,
    "android": false,
-   "job": "brawler",
+   "job": "streetgang",
    "role": "guard",
    "trait": "glutton",
    "background": "guard",
@@ -679,8 +689,8 @@
     "hair": 3,
     "style": "short"
    },
-   "story": "세 끼를 다섯 번에 나눠 먹는다. 주먹은 한 번이면 된다.",
-   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, sky blue bandana, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+   "story": "세 끼를 다섯 번에 나눠 먹는다. 골목 시비는 주먹 한 번이면 끝난다.",
+   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, gang tattoo on the arm, sky blue bandana, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
   },
   {
    "id": "r031",
@@ -1049,7 +1059,7 @@
    "nation": "필리핀",
    "age": 28,
    "android": false,
-   "job": "brawler",
+   "job": "streetgang",
    "role": "guard",
    "trait": "cheerful",
    "background": "guard",
@@ -1059,8 +1069,8 @@
     "hair": 3,
     "style": "short"
    },
-   "story": "노래를 부르며 싸운다. 상대가 먼저 웃는다.",
-   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Southeast Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, pink scarf, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+   "story": "노래를 부르며 골목을 돈다. 패거리 싸움도 상대가 먼저 웃으면 끝난다.",
+   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Southeast Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, gang tattoo on the arm, pink scarf, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
   },
   {
    "id": "r050",
@@ -1189,7 +1199,7 @@
    "nation": "미국",
    "age": 23,
    "android": false,
-   "job": "brawler",
+   "job": "streetgang",
    "role": "guard",
    "trait": "glutton",
    "background": "guard",
@@ -1199,8 +1209,8 @@
     "hair": 6,
     "style": "crop"
    },
-   "story": "덩치만큼 먹는다. 덩치만큼 지킨다.",
-   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, young adult, fair skin, blonde hair, cropped hair, taped knuckles, sleeveless jacket, small scar, sky blue bandage on the cheek, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+   "story": "옛 구역 갱단의 덩치. 덩치만큼 먹고, 덩치만큼 지킨다.",
+   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, young adult, fair skin, blonde hair, cropped hair, taped knuckles, sleeveless jacket, small scar, gang tattoo on the arm, sky blue bandage on the cheek, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
   },
   {
    "id": "r057",
@@ -1489,7 +1499,7 @@
    "nation": "독일",
    "age": 27,
    "android": false,
-   "job": "brawler",
+   "job": "mafia",
    "role": "guard",
    "trait": "tough",
    "background": "guard",
@@ -1499,8 +1509,8 @@
     "hair": 1,
     "style": "short"
    },
-   "story": "클럽 문지기. 들여보낼 사람과 아닌 사람을 한눈에 안다.",
-   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, European, fair skin, brown hair, short hair, taped knuckles, sleeveless jacket, small scar, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
+   "story": "패밀리가 돌리던 클럽의 문지기. 들여보낼 사람과 아닌 사람을 한눈에 안다.",
+   "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, European, fair skin, brown hair, short hair, black suit jacket, open collar shirt, gold ring, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
   },
   {
    "id": "r072",

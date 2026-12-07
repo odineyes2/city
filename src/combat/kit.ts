@@ -144,16 +144,37 @@ const JOB_KITS: Record<string, Def> = {
       s("avalanche", "고철 산사태", "쌓아 둔 고철을 무너뜨려 모두를 치고 30% 확률로 기절시킨다.", "enemies", [dmg(1), { kind: "stun", chance: 0.3 }], 0, true),
     ],
   },
-  brawler: {
+  streetgang: {
     cls: "gang",
     position: "dealer",
-    item: { name: "강화 너클", desc: "공격력 +10%", atk: 0.1 },
+    item: { name: "체인 너클", desc: "공격력 +10%", atk: 0.1 },
     skills: [
-      s("combo", "삼연타", "세 번 연달아 친다.", "enemy", [dmg(0.55, { hits: 3 })], 2),
-      s("stance", "맞받아치기 자세", "1턴 단단해지고 2턴 동안 공격력이 오른다.", "self", [{ kind: "guard", turns: 1, amount: 0.3 }, { kind: "buff", turns: 2, amount: 0.35 }], 3),
-      s("rush", "지하 챔피언 러시", "다섯 번 몰아친다.", "enemy", [dmg(0.75, { hits: 5 })], 0, true),
+      s("mob", "몰매", "세 번 연달아 친다.", "enemy", [dmg(0.55, { hits: 3 })], 2),
+      s("bluff", "허세", "1턴 단단해지고 2턴 동안 공격력이 오른다.", "self", [{ kind: "guard", turns: 1, amount: 0.3 }, { kind: "buff", turns: 2, amount: 0.35 }], 3),
+      s("turfwar", "구역 전쟁", "다섯 번 몰아친다.", "enemy", [dmg(0.75, { hits: 5 })], 0, true),
     ],
   },
+  mafia: {
+    cls: "gang",
+    position: "tank",
+    item: { name: "방탄 정장", desc: "받는 피해 -10% · 체력 +10%", def: 0.1, hp: 0.1 },
+    skills: [
+      s("family", "패밀리 엄호", "2턴 동안 공격을 끌어오고 단단해진다.", "self", [{ kind: "taunt", turns: 2 }, { kind: "guard", turns: 2, amount: 0.3 }], 3),
+      s("offer", "거절 못 할 제안", "2턴 동안 공격력을 35% 깎고 25% 확률로 기절시킨다.", "enemy", [dmg(0.5), { kind: "weaken", turns: 2, amount: 0.35 }, { kind: "stun", chance: 0.25 }], 2),
+      s("settle", "청산", "한 명을 크게 치고 2턴 동안 공격을 끌어온다.", "enemy", [dmg(2.2), { kind: "taunt", turns: 2 }], 0, true),
+    ],
+  },
+  yakuza: {
+    cls: "gang",
+    position: "dealer",
+    item: { name: "단도", desc: "치명타 확률 +15%", crit: 0.15 },
+    skills: [
+      s("draw", "발도", "치명타 확률이 20% 높은 칼질.", "enemy", [dmg(1.35, { crit: 0.2 })], 2),
+      s("giri", "의리", "아군 모두 2턴 동안 공격력 +20%.", "allies", [{ kind: "buff", turns: 2, amount: 0.2 }], 3),
+      s("cleave", "일도양단", "반드시 치명타가 되는 일격.", "enemy", [dmg(2.6, { sure: true })], 0, true),
+    ],
+  },
+
   sniper: {
     cls: "solo",
     position: "dealer",
@@ -286,7 +307,7 @@ const JOB_KITS: Record<string, Def> = {
   },
 };
 /** 명부 밖 사람(직업 없음)의 직업: 게임 역할로 고른다 */
-const ROLE_JOB: Record<Role, string> = { farmer: "hydro", engineer: "solder", scavenger: "scrap", guard: "brawler" };
+const ROLE_JOB: Record<Role, string> = { farmer: "hydro", engineer: "solder", scavenger: "scrap", guard: "bodyguard" };
 
 export function kitOf(p: Pick<Person, "job" | "role">): Kit {
   const job = p.job && JOB_KITS[p.job] ? p.job : ROLE_JOB[p.role];

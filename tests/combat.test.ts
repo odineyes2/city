@@ -108,3 +108,20 @@ describe("전투 결과를 엔진에 넘기기", () => {
     expect(p0.health - after.health).toBeGreaterThanOrEqual(45);
   });
 });
+
+import { decodeSave, serialize } from "../src/save";
+import { rosterById } from "../src/roster";
+describe("없어진 직업 이관", () => {
+  it("옛 저장의 지하 격투사(brawler)는 지금 명부 직업으로 바뀌고, 명부 밖 사람은 직업 없음", () => {
+    const s = newGame(131);
+    const raw = JSON.parse(serialize(s));
+    const body = raw.state ?? raw;
+    body.people[0].job = "brawler";
+    body.people[1].job = "brawler";
+    const loaded = decodeSave(JSON.stringify(raw));
+    for (const i of [0, 1]) {
+      const p = loaded.people[i];
+      expect(p.job).toBe(rosterById(p.id)?.job);
+    }
+  });
+});

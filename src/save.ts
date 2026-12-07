@@ -17,7 +17,7 @@ import {
   syncFacility,
 } from "./buildings";
 import { CONSTRUCTION, GROWTH, LIBERATION, ROOMS } from "./config";
-import { JOBS } from "./roster";
+import { JOBS, rosterById } from "./roster";
 import { SITES } from "./sites";
 import { genderFor } from "./data";
 import { BACKGROUNDS, MAPS, TRAITS } from "./origins";
@@ -116,6 +116,15 @@ export function decodeSave(raw: string): GameState {
     if (p.construction === undefined)
       p.construction = p.role === "engineer" ? 0.5 : 0;
   });
+  // 없어진 직업(예: 2026-12-07 지하 격투사 삭제): 명부 사람은 지금 명부의 직업으로, 아니면 직업 없음(게임 역할로 대신)
+  const fixJob = (x: { id?: unknown; job?: unknown }) => {
+    if (!x || typeof x !== "object" || typeof x.job !== "string" || x.job in JOBS) return;
+    const now = rosterById(String(x.id))?.job;
+    if (now) x.job = now;
+    else delete x.job;
+  };
+  s.people.forEach(fixJob);
+  if (Array.isArray(s.visitors)) s.visitors.forEach(fixJob);
   // 시작 화면 이전의 저장: 기본맵 1, 출신 배경 없음. 방문자 특성은 없음으로 둔다.
   if (s.mapId === undefined) s.mapId = "basic-1";
   if (s.background === undefined) s.background = null;

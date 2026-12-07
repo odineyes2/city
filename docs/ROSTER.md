@@ -25,7 +25,9 @@
 | 계약 경호원 | 경비 | 돈이든 약속이든, 맡은 사람을 지킨다 |
 | 옥상 저격수 | 경비 | 높은 곳에서 동네를 내려다보며 지킨다 |
 | 드론 관제사 | 경비 | 치안 드론을 몰던 눈으로 하늘을 지킨다 |
-| 지하 격투사 | 경비 | 맨주먹으로 버텨 온 싸움꾼 |
+| 스트리트 갱 | 경비 | 골목 패거리에서 주먹과 의리로 자랐다 |
+| 마피아 조직원 | 경비 | 패밀리의 규칙대로 일을 처리한다 |
+| 야쿠자 | 경비 | 조직의 의리와 칼을 함께 지닌다 |
 | 네온 컴패니언 | 수색 | 홍등가 골목에서 일하던 수다쟁이, 말로 정보를 캐낸다 |
 
 ## 명단
@@ -45,7 +47,7 @@
 | r011 | 가온 | 여 | 한국 | 38 | 의체 정비사 | 부지런함 | 기술자 집안 | 1.2 | 의체 시술소를 운영했다. 사람 손보다 기계 손을 더 많이 고쳤다. |
 | r012 | 하람 | 남 | 한국 | 30 | 옥상 저격수 | 겁쟁이 | 전직 경비대 | 1.4 | 총은 누구보다 잘 쏘지만 사람을 겨눈 적은 없다고 한다. |
 | r013 | 새봄 | 여 | 한국 | 25 | 데이터 발굴꾼 | 부지런함 | — | 1.3 | 옛 서버실에서 사라진 사람들의 기록을 찾고 있다. |
-| r014 | 태오 | 남 | 한국 | 28 | 지하 격투사 | 튼튼함 | 전직 경비대 | 1.1 | 지하 격투장의 챔피언이었다. 지금은 싸울 이유를 찾는 중. |
+| r014 | 태오 | 남 | 한국 | 28 | 스트리트 갱 | 튼튼함 | 전직 경비대 | 1.1 | 동네 패거리의 싸움 대장이었다. 지금은 싸울 이유를 찾는 중. |
 | r015 | 다온 | 여 | 한국 | 23 | 수경 재배사 | 손재주 | — | 1.1 | 깨진 수조를 이어 붙여 수경 재배대를 만들었다. |
 | r016 | 로운 | 남 | 한국 | 34 | 고철 사냥꾼 | 대식가 | 떠돌이 상인 | 1.2 | 고철을 팔아 끼니를 해결하던 상인. 흥정에는 지지 않는다. |
 | r017 | 은솔 | 여 | 한국 | 30 | 드론 관제사 | 명사수 | 전직 경비대 | 1.2 | 치안 드론을 몰던 전직 경찰. 드론은 다 떨어졌지만 눈은 여전하다. |
@@ -61,7 +63,7 @@
 | r027 | 아라 | 여 | 한국 | 28 | 옥상 저격수 | 명사수 | — | 1.2 | 옥상에서 옥상으로 옮겨 다니며 동네를 지켜 왔다. |
 | r028 | 누리 | 남 | 한국 | 24 | 고철 사냥꾼 | 부지런함 | — | 1.1 | 남들이 버린 것에서 쓸 것을 귀신같이 찾는다. |
 | r029 | 예린 | 여 | 한국 | 36 | 회로 땜장이 | 겁쟁이 | 기술자 집안 | 1.2 | 사람 앞에선 말을 더듬지만 회로 앞에선 막힘이 없다. |
-| r030 | 준호 | 남 | 한국 | 33 | 지하 격투사 | 대식가 | 전직 경비대 | 1.1 | 세 끼를 다섯 번에 나눠 먹는다. 주먹은 한 번이면 된다. |
+| r030 | 준호 | 남 | 한국 | 33 | 스트리트 갱 | 대식가 | 전직 경비대 | 1.1 | 세 끼를 다섯 번에 나눠 먹는다. 골목 시비는 주먹 한 번이면 끝난다. |
 | r031 | 하루카 | 여 | 일본 | 27 | 드론 조립공 | 부지런함 | 기술자 집안 | 1.0 | 배달 드론을 만들던 기술자. 마지막 배달을 끝내지 못했다. |
 | r032 | 렌 | 남 | 일본 | 30 | 신호 도둑 | 손재주 | — | 1.0 | 옛 통신사 지하 회선을 손바닥 보듯 안다. |
 | r033 | 유키 | 여 | 일본 | 35 | 합성 조리사 | 낙천적 | 농가 출신 | 0.9 | 합성 단백질로 초밥 비슷한 것을 만든다. 비슷하다는 데 의미가 있다. |
@@ -80,14 +82,14 @@
 | r046 | 쩐 바오 | 남 | 베트남 | 31 | 회로 땜장이 | 손재주 | 기술자 집안 | 1.0 | 오토바이 부품으로 발전기를 만든다. |
 | r047 | 마이 | 여 | 베트남 | 24 | 수경 재배사 | 낙천적 | 농가 출신 | 1.0 | 논 대신 수조에 벼를 심어 보려는 중. |
 | r048 | 마리솔 | 여 | 필리핀 | 34 | 의체 정비사 | 튼튼함 | — | 1.4 | 배 위의 수리공이었다. 파도 위에서도 나사를 떨어뜨리지 않는다. |
-| r049 | 파올로 | 남 | 필리핀 | 28 | 지하 격투사 | 낙천적 | 전직 경비대 | 0.9 | 노래를 부르며 싸운다. 상대가 먼저 웃는다. |
+| r049 | 파올로 | 남 | 필리핀 | 28 | 스트리트 갱 | 낙천적 | 전직 경비대 | 0.9 | 노래를 부르며 골목을 돈다. 패거리 싸움도 상대가 먼저 웃으면 끝난다. |
 | r050 | 제니 | 여 | 필리핀 | 22 | 데이터 발굴꾼 | 부지런함 | — | 1.1 | 콜센터 시스템을 통째로 외운다. 목소리만 듣고 사람을 찾는다. |
 | r051 | 레이철 | 여 | 미국 | 32 | 드론 관제사 | 명사수 | 전직 경비대 | 1.1 | 치안 드론 편대장이었다. 하늘이 조용해지자 땅으로 내려왔다. |
 | r052 | 마커스 | 남 | 미국 | 36 | 배전 등반공 | 튼튼함 | 기술자 집안 | 1.2 | 정전된 도시에서 가장 먼저 불을 켠 사람. |
 | r053 | 데이지 | 여 | 미국 | 25 | 고철 사냥꾼 | 낙천적 | — | 1.1 | 고철로 만든 장신구를 판다. 다들 하나씩 갖고 있다. |
 | r054 | 조던 | 남 | 미국 | 29 | 신호 도둑 | 손재주 | — | 1.2 | 위성 접시를 주워 와 옥상에 단다. 아직 응답은 없다. |
 | r055 | 에밀리 | 여 | 미국 | 40 | 수경 재배사 | 부지런함 | 농가 출신 | 1.2 | 식물학 교수였다. 지금은 학생 대신 상추를 가르친다. |
-| r056 | 타일러 | 남 | 미국 | 23 | 지하 격투사 | 대식가 | 전직 경비대 | 1.3 | 덩치만큼 먹는다. 덩치만큼 지킨다. |
+| r056 | 타일러 | 남 | 미국 | 23 | 스트리트 갱 | 대식가 | 전직 경비대 | 1.3 | 옛 구역 갱단의 덩치. 덩치만큼 먹고, 덩치만큼 지킨다. |
 | r057 | 루시아 | 여 | 멕시코 | 30 | 합성 조리사 | 낙천적 | 농가 출신 | 1.3 | 어떤 재료로도 소스를 만든다. 매운맛은 기본. |
 | r058 | 마테오 | 남 | 멕시코 | 34 | 드론 조립공 | 부지런함 | 기술자 집안 | 0.9 | 농약 살포 드론을 정찰기로 고쳐 쓴다. |
 | r059 | 이사벨 | 여 | 멕시코 | 27 | 폐허 길잡이 | 튼튼함 | — | 1.4 | 사막 국경을 몇 번이나 넘었다. 폐허는 쉬운 편이다. |
@@ -102,7 +104,7 @@
 | r068 | 마농 | 여 | 프랑스 | 26 | 옥상 저격수 | 명사수 | 전직 경비대 | 1.0 | 산악 구조대 출신. 높은 곳에서 멀리 본다. |
 | r069 | 루카스 | 남 | 독일 | 39 | 배전 등반공 | 부지런함 | 기술자 집안 | 1.1 | 발전소 정비 반장. 고장 보고서를 아직도 꼼꼼히 쓴다. |
 | r070 | 한나 | 여 | 독일 | 31 | 드론 조립공 | 손재주 | 기술자 집안 | 1.4 | 자동차 공장 로봇 팔을 프로그래밍했다. |
-| r071 | 펠릭스 | 남 | 독일 | 27 | 지하 격투사 | 튼튼함 | 전직 경비대 | 1.3 | 클럽 문지기. 들여보낼 사람과 아닌 사람을 한눈에 안다. |
+| r071 | 펠릭스 | 남 | 독일 | 27 | 마피아 조직원 | 튼튼함 | 전직 경비대 | 1.3 | 패밀리가 돌리던 클럽의 문지기. 들여보낼 사람과 아닌 사람을 한눈에 안다. |
 | r072 | 아냐 | 여 | 러시아 | 28 | 폐허 길잡이 | 튼튼함 | — | 1.3 | 얼어붙은 도시를 걸어서 건넜다. 이곳 겨울은 따뜻하다고 한다. |
 | r073 | 드미트리 | 남 | 러시아 | 46 | 계약 경호원 | 튼튼함 | 전직 경비대 | 1.2 | 전직 군인. 체스를 두며 경계를 선다. |
 | r074 | 올가 | 여 | 러시아 | 34 | 회로 땜장이 | 부지런함 | — | 1.2 | 라디오 수리점 주인. 잡음 속에서 목소리를 골라낸다. |
@@ -218,7 +220,7 @@
 **r014 태오**
 
 ```
-1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, cropped hair, taped knuckles, sleeveless jacket, small scar, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, cropped hair, taped knuckles, sleeveless jacket, small scar, gang tattoo on the arm, pink goggles around the neck, pink armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r015 다온**
@@ -314,7 +316,7 @@
 **r030 준호**
 
 ```
-1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, sky blue bandana, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, gang tattoo on the arm, sky blue bandana, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r031 하루카**
@@ -428,7 +430,7 @@
 **r049 파올로**
 
 ```
-1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Southeast Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, pink scarf, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Southeast Asian, tan skin, black hair, short hair, taped knuckles, sleeveless jacket, small scar, gang tattoo on the arm, pink scarf, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r050 제니**
@@ -470,7 +472,7 @@
 **r056 타일러**
 
 ```
-1boy, solo, male focus, adult man, masculine face, defined jawline, young adult, fair skin, blonde hair, cropped hair, taped knuckles, sleeveless jacket, small scar, sky blue bandage on the cheek, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, young adult, fair skin, blonde hair, cropped hair, taped knuckles, sleeveless jacket, small scar, gang tattoo on the arm, sky blue bandage on the cheek, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r057 루시아**
@@ -560,7 +562,7 @@
 **r071 펠릭스**
 
 ```
-1boy, solo, male focus, adult man, masculine face, defined jawline, adult, European, fair skin, brown hair, short hair, taped knuckles, sleeveless jacket, small scar, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
+1boy, solo, male focus, adult man, masculine face, defined jawline, adult, European, fair skin, brown hair, short hair, black suit jacket, open collar shirt, gold ring, purple backpack straps, purple armband, stern expression, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality
 ```
 
 **r072 아냐**
