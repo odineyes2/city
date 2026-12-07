@@ -33,9 +33,9 @@ describe("전투 구성", () => {
     const positions = new Set(Object.values(ALL_JOB_KITS).map((k) => k.position));
     expect([...positions].sort()).toEqual(["dealer", "healer", "tank"]);
   });
-  it("직업군 10개를 모두 정의하고, 기본맵 1에는 솔로·넷러너·테키·갱만 열려 있으며 명부 직업은 모두 열린 직업군에 속한다", () => {
-    expect(Object.keys(CLASS_INFO)).toHaveLength(10);
-    expect(openClasses("basic-1").sort()).toEqual(["gang", "netrunner", "solo", "tech"]);
+  it("직업군 9개(갱은 직업군이 아니라 소속)를 정의하고, 기본맵 1에는 솔로·넷러너·테키만 열려 있으며 명부 직업은 모두 열린 직업군에 속한다", () => {
+    expect(Object.keys(CLASS_INFO)).toHaveLength(9);
+    expect(openClasses("basic-1").sort()).toEqual(["netrunner", "solo", "tech"]);
     for (const job of Object.keys(JOBS)) expect(openClasses("basic-1")).toContain(kitOf({ job, role: "guard" }).cls);
     for (const c of openClasses("basic-1")) expect(CLASS_INFO[c].passive).toBeTruthy();
   });
@@ -123,5 +123,27 @@ describe("없어진 직업 이관", () => {
       const p = loaded.people[i];
       expect(p.job).toBe(rosterById(p.id)?.job);
     }
+  });
+});
+
+import { ALL_ROSTER, GANG_POOL, pickRoster, ROSTER } from "../src/roster";
+describe("갱단 풀", () => {
+  it("현역 갱단원은 따로 두고 게임에 나오는 명부·뽑기에서 빠진다(초상화·아이디로는 찾을 수 있다)", () => {
+    expect(GANG_POOL.map((e) => e.name).sort()).toEqual(["준호", "타일러", "태오", "파올로"]);
+    expect(GANG_POOL.every((e) => e.affiliation === "rust-crows")).toBe(true);
+    expect(ROSTER.length + GANG_POOL.length).toBe(ALL_ROSTER.length);
+    const gangIds = new Set(GANG_POOL.map((e) => e.id));
+    expect(ROSTER.some((e) => gangIds.has(e.id))).toBe(false);
+    for (let i = 0; i < 200; i++) {
+      const e = pickRoster({ ids: [] }, () => (i + 0.5) / 200);
+      expect(gangIds.has(e!.id)).toBe(false);
+    }
+    expect(rosterById(GANG_POOL[0].id)?.name).toBe(GANG_POOL[0].name);
+  });
+  it("펠릭스는 바운서(솔로·탱커)로 일반 명부에 있다", () => {
+    const f = ROSTER.find((e) => e.name === "펠릭스")!;
+    expect(f.job).toBe("bouncer");
+    expect(kitOf(f).cls).toBe("solo");
+    expect(kitOf(f).position).toBe("tank");
   });
 });

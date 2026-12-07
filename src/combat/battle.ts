@@ -241,9 +241,7 @@ function damage(s: BattleState, from: Unit, to: Unit, e: Extract<Effect, { kind:
   const hits = e.hits ?? 1;
   for (let h = 0; h < hits && to.hp > 0; h++) {
     const crit = e.sure || rand(s) < from.crit + (e.crit ?? 0);
-    // 갱: 체력이 절반 아래면 공격력 +25%
-    const rage = from.cls === "gang" && from.hp < from.maxHp / 2 ? 0.25 : 0;
-    const power = Math.max(0.2, 1 + rage + sum(from.status.buff) - sum(from.status.weaken));
+    const power = Math.max(0.2, 1 + sum(from.status.buff) - sum(from.status.weaken));
     const taken = Math.max(0.15, 1 - to.def - sum(to.status.guard)) * (1 + sum(to.status.expose));
     let amount = Math.max(1, Math.round(from.atk * e.mult * power * taken * (1 - BAL.spread + rand(s) * 2 * BAL.spread) * (crit ? BAL.critMult : 1)));
     const absorbed = Math.min(to.shield, amount);

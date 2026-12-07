@@ -26,11 +26,23 @@ export interface RosterEntry {
   story: string;
   /** 초상화 프롬프트(명단 확정 전에는 그림 대신 이것만 둔다) */
   prompt: string;
+  /** 따로 둔 풀: gang = 현역 갱단원(이벤트로만 합류) */
+  pool?: "gang";
+  /** 갱단 풀: 소속 갱단 id(src/gangs.ts) */
+  affiliation?: string;
 }
 export const JOBS = data.jobs as Record<string, Job>;
-export const ROSTER = data.people as RosterEntry[];
+/** 명부 전체(갱단 풀 포함). 초상화·아이디 찾기용 */
+export const ALL_ROSTER = data.people as RosterEntry[];
+/**
+ * 게임에 나올 수 있는 사람(시작 인원·방문자·원래 주민·지도자 고르기). 갱단 풀은 뺀다 —
+ * 현역 갱단원이라 처음엔 우리 무리에 들어올 수 없고, 나중에 설계할 이벤트로만 '전직 갱단원'이 되어 합류한다.
+ */
+export const ROSTER = ALL_ROSTER.filter((e) => !e.pool);
+/** 갱단 풀(소속 갱단 affiliation) */
+export const GANG_POOL = ALL_ROSTER.filter((e) => e.pool === "gang");
 export const PORTRAIT_NEGATIVE = data.negative;
-export const rosterById = (id: string) => ROSTER.find((e) => e.id === id);
+export const rosterById = (id: string) => ALL_ROSTER.find((e) => e.id === id);
 /** 명부 사람의 초상화 그림(public/portraits/<번호>.webp). 명부 밖 사람은 null(그림 대신 SVG 초상) */
 export const portraitOf = (id: string) => (rosterById(id) ? `/portraits/${id}.webp` : null);
 /** 배경을 지운 초상화(public/portraits-cut, 대화·전투 무대처럼 사람만 떠야 하는 곳). 명부 밖이면 null */

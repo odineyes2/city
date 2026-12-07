@@ -5,25 +5,25 @@ import { advance, dispatch, economy, newGame, serialize } from "../src/engine";
 import { workerEfficiency } from "../src/economy";
 import { decodeSave } from "../src/save";
 import { ANDROID, ECONOMY } from "../src/config";
-import { JOBS, ROSTER, pickRoster } from "../src/roster";
+import { ALL_ROSTER, JOBS, ROSTER, pickRoster } from "../src/roster";
 import { personFrom } from "../src/origins";
 import type { GameState } from "../src/model";
 
 describe("등장인물 명부", () => {
   it("102명, 이름이 겹치지 않고, 직업이 역할을 정하며, 안드로이드 12명·초상화 프롬프트가 있다", () => {
-    expect(ROSTER).toHaveLength(102);
-    expect(new Set(ROSTER.map((e) => e.name)).size).toBe(102);
-    expect(new Set(ROSTER.map((e) => e.id)).size).toBe(102);
-    for (const e of ROSTER) {
+    expect(ALL_ROSTER).toHaveLength(102);
+    expect(new Set(ALL_ROSTER.map((e) => e.name)).size).toBe(102);
+    expect(new Set(ALL_ROSTER.map((e) => e.id)).size).toBe(102);
+    for (const e of ALL_ROSTER) {
       expect(JOBS[e.job].role).toBe(e.role);
       expect(e.prompt).toContain(e.gender === "female" ? "1girl" : "1boy");
       expect(e.prompt.includes("android")).toBe(e.android);
     }
-    expect(ROSTER.filter((e) => e.android)).toHaveLength(12);
-    expect(new Set(ROSTER.map((e) => e.nation)).size).toBeGreaterThan(15);
+    expect(ALL_ROSTER.filter((e) => e.android)).toHaveLength(12);
+    expect(new Set(ALL_ROSTER.map((e) => e.nation)).size).toBeGreaterThan(15);
   });
   it("명부 모든 사람의 초상화 그림 파일이 있다", () => {
-    for (const e of ROSTER) expect(existsSync(`public/portraits/${e.id}.webp`), e.id).toBe(true);
+    for (const e of ALL_ROSTER) expect(existsSync(`public/portraits/${e.id}.webp`), e.id).toBe(true);
   });
   it("이미 나온 사람(아이디·이름)은 다시 뽑지 않는다", () => {
     const used = ROSTER.slice(0, -1).map((e) => e.id);

@@ -1,15 +1,15 @@
-// 턴제 전투의 사람별 구성: 직업군(솔로·넷러너·테키·갱 …) · 포지션(탱커·힐러·딜러) · 아이템 · 기술.
+// 턴제 전투의 사람별 구성: 직업군(솔로·넷러너·테키 …) · 포지션(탱커·힐러·딜러) · 아이템 · 기술.
 // 두 층 구조(2026-12-07 사용자 결정): 명부의 생활 직업(src/data/roster.json의 jobs, 일터·초상화에 쓰임) 위에
 // 직업군 10개를 둔다. 생활 직업 하나가 직업군·포지션·아이템·기술을 모두 정한다. 명부 밖 사람(옛 저장)은 게임 역할로 대신 고른다.
-// 직업군은 10개를 모두 정의해 두되, 맵마다 열린 것만 나온다(기본맵 1: 솔로·넷러너·테키·갱). 새 맵을 만들 때
+// 직업군은 9개를 모두 정의해 두되, 맵마다 열린 것만 나온다(기본맵 1: 솔로·넷러너·테키). 새 맵을 만들 때
 // 그 맵에서 여는 직업군의 opensOn에 맵 아이디를 넣고, 그 직업군을 쓰는 생활 직업·패시브 효과를 함께 더한다.
+// 갱은 직업군이 아니라 소속·출신이다(갱단원도 솔로·테키·넷러너일 수 있다). 현역 갱단원은 명부의 갱단 풀(roster.ts).
 import type { Person, Role } from "../model";
 
 export type CombatClass =
   | "solo"
   | "netrunner"
   | "tech"
-  | "gang"
   | "rockerboy"
   | "media"
   | "exec"
@@ -31,7 +31,6 @@ export const CLASS_INFO: Record<CombatClass, ClassInfo> = {
   solo: { name: "솔로", desc: "싸움으로 먹고사는 사람. 경호·저격·용병.", passive: "치명타 확률 +10%", opensOn: ["basic-1"] },
   netrunner: { name: "넷러너", desc: "끊긴 회선과 옛 기록을 파고드는 사람.", passive: "기세가 1.5배로 찬다", opensOn: ["basic-1"] },
   tech: { name: "테키", desc: "고치고 만들고 키우는 손재주꾼.", passive: "회복·보호막 +25%", opensOn: ["basic-1"] },
-  gang: { name: "갱", desc: "뒷골목 패거리에서 살아남은 사람.", passive: "체력이 절반 아래면 공격력 +25%", opensOn: ["basic-1"] },
   rockerboy: { name: "락커보이", desc: "노래와 무대로 사람을 움직이는 반항아.", passive: null, opensOn: [] },
   media: { name: "미디어", desc: "보고 들은 것을 퍼뜨려 진실을 드러내는 사람.", passive: null, opensOn: [] },
   exec: { name: "이그젝", desc: "옛 기업의 간부. 돈과 사람을 부린다.", passive: null, opensOn: [] },
@@ -108,7 +107,6 @@ const BASIC: Partial<Record<CombatClass, Skill>> = {
     cooldown: 0,
   },
   tech: { id: "wrench", name: "공구 휘두르기", desc: "손에 든 공구로 친다.", target: "enemy", effects: [dmg(0.9)], cooldown: 0 },
-  gang: { id: "pipe", name: "쇠파이프", desc: "골목에서 배운 대로 내려친다.", target: "enemy", effects: [dmg(1.05)], cooldown: 0 },
 };
 
 type Def = { cls: CombatClass; position: Position; item: Item; skills: [Skill, Skill, Skill] };
@@ -144,36 +142,17 @@ const JOB_KITS: Record<string, Def> = {
       s("avalanche", "고철 산사태", "쌓아 둔 고철을 무너뜨려 모두를 치고 30% 확률로 기절시킨다.", "enemies", [dmg(1), { kind: "stun", chance: 0.3 }], 0, true),
     ],
   },
-  streetgang: {
-    cls: "gang",
-    position: "dealer",
-    item: { name: "체인 너클", desc: "공격력 +10%", atk: 0.1 },
-    skills: [
-      s("mob", "몰매", "세 번 연달아 친다.", "enemy", [dmg(0.55, { hits: 3 })], 2),
-      s("bluff", "허세", "1턴 단단해지고 2턴 동안 공격력이 오른다.", "self", [{ kind: "guard", turns: 1, amount: 0.3 }, { kind: "buff", turns: 2, amount: 0.35 }], 3),
-      s("turfwar", "구역 전쟁", "다섯 번 몰아친다.", "enemy", [dmg(0.75, { hits: 5 })], 0, true),
-    ],
-  },
-  mafia: {
-    cls: "gang",
+  bouncer: {
+    cls: "solo",
     position: "tank",
-    item: { name: "방탄 정장", desc: "받는 피해 -10% · 체력 +10%", def: 0.1, hp: 0.1 },
+    item: { name: "귀걸이 무전기", desc: "체력 +15%", hp: 0.15 },
     skills: [
-      s("family", "패밀리 엄호", "2턴 동안 공격을 끌어오고 단단해진다.", "self", [{ kind: "taunt", turns: 2 }, { kind: "guard", turns: 2, amount: 0.3 }], 3),
-      s("offer", "거절 못 할 제안", "2턴 동안 공격력을 35% 깎고 25% 확률로 기절시킨다.", "enemy", [dmg(0.5), { kind: "weaken", turns: 2, amount: 0.35 }, { kind: "stun", chance: 0.25 }], 2),
-      s("settle", "청산", "한 명을 크게 치고 2턴 동안 공격을 끌어온다.", "enemy", [dmg(2.2), { kind: "taunt", turns: 2 }], 0, true),
+      s("door", "문 막기", "2턴 동안 공격을 끌어오고 단단해진다.", "self", [{ kind: "taunt", turns: 2 }, { kind: "guard", turns: 2, amount: 0.3 }], 3),
+      s("collar", "멱살 잡기", "붙잡아 35% 확률로 기절시킨다.", "enemy", [dmg(0.85), { kind: "stun", chance: 0.35 }], 2),
+      s("banned", "출입 금지", "모두를 밀어내고 2턴 동안 공격력을 30% 깎는다.", "enemies", [dmg(0.8), { kind: "weaken", turns: 2, amount: 0.3 }], 0, true),
     ],
   },
-  yakuza: {
-    cls: "gang",
-    position: "dealer",
-    item: { name: "단도", desc: "치명타 확률 +15%", crit: 0.15 },
-    skills: [
-      s("draw", "발도", "치명타 확률이 20% 높은 칼질.", "enemy", [dmg(1.35, { crit: 0.2 })], 2),
-      s("giri", "의리", "아군 모두 2턴 동안 공격력 +20%.", "allies", [{ kind: "buff", turns: 2, amount: 0.2 }], 3),
-      s("cleave", "일도양단", "반드시 치명타가 되는 일격.", "enemy", [dmg(2.6, { sure: true })], 0, true),
-    ],
-  },
+
 
   sniper: {
     cls: "solo",
