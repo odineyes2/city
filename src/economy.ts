@@ -122,6 +122,8 @@ export interface EconomyFlow {
   builders: Person[];
   facilities: Record<number, FacilityFlow>;
   warnings: string[];
+  /** 갱단에 상납한 시간당 생산(협상으로 넘겨받은 건물) */
+  tribute: Stock;
   /** 생활 전력 + 밤 조명 수요(쉘터·시설 없는 건물의 불빛 기준) */
   livingPowerDemand: number;
   powerDemand: number;
@@ -393,6 +395,8 @@ export function economy(s: GameState): EconomyFlow {
     );
   }
   let alcohol = 0;
+  // 갱단에 바친 몫(표시용)
+  const tribute = emptyStock();
   function produce(r: RoomFlow, powerFactor: number) {
     const f = FACILITIES[r.facility],
       building = s.buildings[r.building],
@@ -410,6 +414,8 @@ export function economy(s: GameState): EconomyFlow {
       condition = building.condition ?? 1,
       // 운영 중 사건: 고장·침수면 0, 임시 수리면 70%
       trouble = incidentFactor(s, r.building, r.room),
+      // 갱단과 협상해 넘겨받은 건물은 생산 일부를 상납한다(갱단이 무너지면 사라짐)
+      kept = 1 - (building.tribute?.share ?? 0),
       // 한 사람의 몫: 건강 × 역할(다르면 줄어듦) × 그 분야 작업 숙련 × 같은 건물 동료와의 궁합
       share = (p: Person) =>
         workerEfficiency(p) *
@@ -437,7 +443,9 @@ export function economy(s: GameState): EconomyFlow {
       powerFactor *
       (r.facility === "housing" ? trouble : worker ? health : locals);
     if (f.resource && !worker && locals) {
-      const output = f.amount * locals * fit * condition * growth * funded.get(r)! * powerFactor;
+      const gross = f.amount * locals * fit * condition * growth * funded.get(r)! * powerFactor,
+        output = gross * kept;
+      tribute[f.resource] += gross - output;
       production[f.resource] += output;
       r.output[f.resource] += output;
     }
@@ -454,7 +462,9 @@ export function economy(s: GameState): EconomyFlow {
         powerFactor *
         (r.facility === "workshop" && s.policy === "salvage"
           ? ECONOMY.salvageMultiplier
-          : 1);
+          : 1) *
+        kept;
+      tribute[f.resource] += kept < 1 ? (output / kept) * (1 - kept) : 0;
       production[f.resource] += output;
       r.output[f.resource] = output;
     }
@@ -569,6 +579,7 @@ export function economy(s: GameState): EconomyFlow {
     chemistry,
     alcohol,
     fed,
+    tribute,
   };
 }
 /** 시설 칸의 작업 분야(화학 창고는 재활용·자재 분야로 친다) */

@@ -487,6 +487,8 @@ export function decodeSave(raw: string): GameState {
         (b.locals === undefined ||
           (!!b.locals && integer(b.locals.count, 0, 20) && num(b.locals.trust, 0, 100))) &&
         (b.condition === undefined || num(b.condition, 0, 1)) &&
+        (b.tribute === undefined ||
+          (!!b.tribute && text(b.tribute.gang, 60) && num(b.tribute.share, 0, 1))) &&
         (b.oldFacility === undefined || b.oldFacility === null || facilities.includes(b.oldFacility)),
     ),
   );
@@ -628,6 +630,10 @@ export function decodeSave(raw: string): GameState {
       b.locals = { count: 0, trust: 0 };
     }
   }
+  valid(
+    s.scenes === undefined ||
+      (Array.isArray(s.scenes) && s.scenes.length <= 100 && s.scenes.every((x) => text(x, 80))),
+  );
   // 갱단 이전의 저장: 맵 정의로 갱단을 만들고, 이미 되찾은 비율만큼 행동대장을 등장시킨다.
   if (s.gangs === undefined) {
     s.gangs = initGangs(typeof s.mapId === "string" ? s.mapId : "basic-1");

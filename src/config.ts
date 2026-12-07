@@ -171,6 +171,10 @@ export const LIBERATION = {
   repairedBonus: 4,
   shortagePenalty: 8,
   /** 되찾은 그 자리에서 원래 주민 한 명이 합류를 청할 확률(대성공이면 반드시, 행동대장·두목이 있던 곳이면 더해서) */
+  /** 갱단과 협상해 넘겨받은 건물이 갱단이 무너질 때까지 바치는 생산 몫 */
+  tributeShare: 0.3,
+  /** 협상 보정: 같은 건물 전투(기본 탐사대)보다 이만큼 유리하게 시작한다 */
+  negotiateBonus: 2,
   recruitNegotiate: 0.35,
   recruitBattle: 0.2,
   recruitLeader: 0.15,

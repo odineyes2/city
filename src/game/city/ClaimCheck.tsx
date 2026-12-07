@@ -17,7 +17,7 @@ import {
   type CheckOdds,
   type EnemyUnit,
 } from "../../engine";
-import { ACTIONS } from "../../config";
+import { ACTIONS, LIBERATION } from "../../config";
 import { facilityName, ROLE_NAMES } from "../../data";
 import { bestOldFacility } from "../../buildings";
 import { TRAITS } from "../../origins";
@@ -27,6 +27,7 @@ import type { Command, GameState, Person } from "../../model";
 import ResidentPortrait from "../building/ResidentPortrait";
 import { josa } from "../../korean";
 import RecruitScene from "./RecruitScene";
+import GangScene, { pendingGangScene, type PendingScene } from "./GangScene";
 import "./claim-check.css";
 
 type Act = (command: Command) => void;
@@ -92,6 +93,13 @@ export function ClaimButtons({
   const [open, setOpen] = useState<Kind | null>(null);
   // 이긴 그 자리에서 합류를 청한 사람(판정 창을 닫으면 대화 장면으로 이어진다)
   const [recruit, setRecruit] = useState<{ visitor: string; gang: string } | null>(null);
+  // 전투·협상 전 이야기 장면(처음 맞닥뜨릴 때만)
+  const [scene, setScene] = useState<{ kind: Kind; scene: PendingScene } | null>(null);
+  const start = (kind: Kind) => {
+    const pending = pendingGangScene(game, building, kind);
+    if (pending) setScene({ kind, scene: pending });
+    else setOpen(kind);
+  };
   const visible = game.buildings[building]?.status === "discovered";
   return (
     <>
@@ -109,7 +117,7 @@ export function ClaimButtons({
                   className={`secondary-button claim-button ${kind}`}
                   title={info.reason || info.cost}
                   disabled={!info.allowed}
-                  onClick={() => setOpen(kind)}
+                  onClick={() => start(kind)}
                 >
                   <Icon size={16} aria-hidden />
                   {CLAIM_LABEL[kind]}
@@ -137,6 +145,20 @@ export function ClaimButtons({
           onClose={(next) => {
             setOpen(null);
             if (next) setRecruit(next);
+          }}
+        />
+      )}
+      {scene && (
+        <GangScene
+          game={game}
+          act={act}
+          building={building}
+          kind={scene.kind}
+          scene={scene.scene}
+          onDone={(go) => {
+            const kind = scene.kind;
+            setScene(null);
+            if (go) setOpen(kind);
           }}
         />
       )}
@@ -474,6 +496,7 @@ export function ClaimCheckDialog({
     act(secure ? { type: "secure", building, team: live.team.map((p) => p.id) } : { type: "negotiate", building });
   };
   const theirName = names.faction ?? names.gang;
+  const gangHere = gangAt(game, b);
   const done = phase === "done" && result;
   const ourFace = done ? result.die : phase === "ready" ? null : faces[0];
   const theirFace = done ? (result.enemyDie ?? null) : phase === "ready" ? null : faces[1];
@@ -488,8 +511,21 @@ export function ClaimCheckDialog({
   const stakesOld = b.owner !== "player" ? (b.oldFacility ?? bestOldFacility(b)) : null;
   const won = !!done && result.won;
   const recruitNote = done && result.recruit ? " 원래 주민 한 명이 그 자리에서 합류를 청합니다." : "";
+  const tributeShare = b.tribute ? Math.round(b.tribute.share * 100) : 0;
+  const tributeNote = done && !secure && result.won && tributeShare ? ` 대신 이 건물 생산의 ${tributeShare}%를 갱단이 무너질 때까지 상납합니다.` : "";
   const lost = !!done && !result.won;
   const leaders = odds.squad.filter((u) => u.member.rank !== "grunt");
+  const speaking = leaders.find((u) => u.member.rank === "boss" && u.member.lines) ?? leaders.find((u) => u.member.lines);
+  const afterLine =
+    done && speaking?.member.lines
+      ? {
+          gang: speaking.gang,
+          member: speaking.member,
+          text: speaking.member.lines.after[
+            secure ? (result.won ? "battleWon" : "battleLost") : result.won ? "negotiateWon" : "negotiateLost"
+          ],
+        }
+      : null;
   const leaderNote = leaders.length
     ? ` ${leaders.map((u) => `${u.member.title} ${u.member.name}`).join("·")}${josa(leaders[leaders.length - 1].member.name, "이", "가").slice(leaders[leaders.length - 1].member.name.length)} 지키고 있습니다.`
     : "";
@@ -499,7 +535,7 @@ export function ClaimCheckDialog({
         ? (names.faction
             ? `${josa(b.name, "을", "를")} 무력으로 확보했습니다.`
             : `${josa(names.gang, "을", "를")} 몰아내고 ${josa(b.name, "을", "를")} 되찾았습니다.`) + stayNote + recruitNote
-        : `${josa(theirName, "이", "가")} 조건을 받아들여 ${josa(b.name, "을", "를")} 넘겨주었습니다.` + stayNote + recruitNote
+        : `${josa(theirName, "이", "가")} 조건을 받아들여 ${josa(b.name, "을", "를")} 넘겨주었습니다.` + tributeNote + stayNote + recruitNote
       : secure
         ? "공격이 막혔습니다. 출전한 사람들이 부상을 입고 물러났습니다."
         : "협상이 결렬되었습니다. 성의 표시로 보급 절반을 썼습니다."
@@ -558,6 +594,9 @@ export function ClaimCheckDialog({
             </div>
             <Side title={theirName} rows={odds.theirs} total={odds.theirsTotal} totalLabel="경계심" />
           </div>
+          {phase === "ready" && !names.faction && gangHere && gangHere.hq !== building && (
+            <p className="claim-tribute">성공하면 이 건물 생산의 {Math.round(LIBERATION.tributeShare * 100)}%를 갱단이 무너질 때까지 상납해요</p>
+          )}
           {odds.squad.length > 0 && (
             <ul className="claim-units negotiators" aria-label="협상 상대">
               {odds.squad
@@ -607,6 +646,16 @@ export function ClaimCheckDialog({
         </ul>
       )}
       {(!secure || done) && <p className="claim-need">{resultLine}</p>}
+      {done && afterLine && (
+        // 행동대장·두목이 결과 뒤 남기는 한마디
+        <div className="claim-after">
+          <img src={gangCutout(afterLine.gang, afterLine.member.id)} alt="" />
+          <p>
+            <b>{afterLine.member.alias ?? afterLine.member.name}</b>
+            “{afterLine.text}”
+          </p>
+        </div>
+      )}
       {won && <Fanfare big={result?.die === 20} />}
       {phase === "ready" && (
         <p className="claim-hint">

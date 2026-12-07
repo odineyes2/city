@@ -272,6 +272,8 @@ export interface Building {
   oldFacility?: Facility | null;
   /** 수리 전 시설 효율(0~1). 없으면 수리됐거나 처음부터 온전한 건물(1) */
   condition?: number;
+  /** 갱단과 협상해 넘겨받은 건물: 갱단이 무너질 때까지 생산의 일부(share)를 그 갱단에 바친다 */
+  tribute?: { gang: string; share: number };
 }
 export interface Faction {
   id: string;
@@ -372,6 +374,8 @@ export interface GameState {
   nextLog: number;
   battles: Battle[];
   lastCheck?: CheckResult;
+  /** 이미 본 이야기 장면(갱단 첫 대면·행동대장·두목). 한 판에 한 번만 보여 준다 */
+  scenes?: string[];
   /** 맵의 갱단(없으면 저장 이관 때 맵 정의로 만든다) */
   gangs?: GangState[];
   /** 시작할 때 고른 맵 */
@@ -470,6 +474,8 @@ export type Command = (
   | { type: "request"; request: number; action: "accept" | "decline" | "deliver"; people?: string[] }
   | { type: "priority"; area: WorkArea; priority: Priority }
   | { type: "speed"; speed: Speed }
+  // 이야기 장면을 봤다고 기록(다시 보여 주지 않는다)
+  | { type: "scene"; scene: string }
   // person: 계승할 주민(생략하면 정해 둔 후계 후보, 그도 없으면 사기가 가장 높은 주민)
   | { type: "succeed"; person?: string }
   | { type: "end" }

@@ -3,14 +3,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act as flush, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { dispatch, newGame } from "../src/engine";
-import type { Command } from "../src/model";
+import type { Command, GameState } from "../src/model";
 import { ClaimButtons } from "../src/game/city/ClaimCheck";
 import { GANGS } from "../src/gangs";
 const GANG = GANGS["rust-crows"].name;
 
 afterEach(() => cleanup());
 function Host({ seed }: { seed: number }) {
-  const [game, setGame] = useState(() => newGame(seed));
+  // 첫 대면 장면은 이미 본 것으로(장면 흐름은 따로 확인)
+  const [game, setGame] = useState<GameState>(() => ({ ...newGame(seed), scenes: ["first-battle", "first-negotiate"] }));
   const act = (c: Command) => setGame((g) => dispatch(g, c).state ?? g);
   return <ClaimButtons game={game} act={act} building={1} className="claim-row" />;
 }

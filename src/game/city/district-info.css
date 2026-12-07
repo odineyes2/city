@@ -42,3 +42,10 @@
   border-radius: inherit;
   background: linear-gradient(90deg, #8fd18a, #f0c862);
 }
+
+.district-tribute {
+  color: #f3c3b5;
+}
+.district-tribute b {
+  color: #f0866c;
+}

@@ -9,6 +9,14 @@
 import type { GangLieutenantStatus, GangState } from "./model";
 
 export type GangRank = "grunt" | "lieutenant" | "boss";
+/** 이름 있는 조직원(행동대장·두목)의 대사. {building}은 건물 이름({buildingObj}는 을/를이 붙은 꼴), {leader}는 우리 지도자 이름으로 바뀐다 */
+export interface GangLines {
+  /** 전투·협상 전 장면: 조직원 → 우리 지도자 → 조직원 순서로 세 줄 */
+  battle: [string, string, string];
+  negotiate: [string, string, string];
+  /** 판정 결과 뒤 한마디 */
+  after: { battleWon: string; battleLost: string; negotiateWon: string; negotiateLost: string };
+}
 export interface GangMember {
   id: string;
   name: string;
@@ -26,6 +34,10 @@ export interface GangMember {
   description: string;
   /** 초상화 생성 프롬프트(2026-12-07 animagine-xl-4.0, 1024px → 512px) */
   prompt: string;
+  /** 대화 장면용(초상화가 없을 때 그림 초상) */
+  gender: "female" | "male";
+  /** 행동대장·두목 대사(갱단원은 없음, 첫 대면은 FIRST_SCENE) */
+  lines?: GangLines;
 }
 export interface GangDef {
   id: string;
@@ -63,6 +75,25 @@ export const GANGS: Record<string, GangDef> = {
         resolve: 10,
         description: "옛 라디오 DJ. 타워에서 도시 전체에 방송하며 갱단을 부린다.",
         prompt: `1boy, adult man, Caucasian, slicked-back dark hair, long black coat with high collar, radio headset around neck, cracked aviator sunglasses, ${CROW_PROMPT_TAIL}, rust orange scarf, holding vintage microphone, smug confident grin`,
+        gender: "male",
+        lines: {
+          battle: [
+            "아아, 마이크 테스트. 도시의 청취자 여러분, 오늘의 특집! 쉘터 촌뜨기들이 제 타워를 오르고 있습니다!",
+            "방송은 여기까지야, 마그누스.",
+            "그럼 마지막 곡을 틀어 드리죠. 제목은… '추락'!",
+          ],
+          negotiate: [
+            "협상이라니, 시청률 안 나오는 장면이군. 그래도 들어 드리죠. 짧게.",
+            "타워를 넘겨. 까마귀단은 여기서 끝내.",
+            "끝? 하하… 방송은 끝나도 전파는 남는 법이죠. 좋아요, 조건을 봅시다.",
+          ],
+          after: {
+            battleWon: "지직… 방송… 종료… 다음 주파수에서… 만나…",
+            battleLost: "청취자 여러분, 침입자는 퇴장했습니다! 다음 곡 갑니다!",
+            negotiateWon: "좋습니다. 오늘부로 까마귀단 해산 방송입니다. 마지막 곡은… 당신이 고르시죠.",
+            negotiateLost: "협상 결렬! 시청자 여러분, 박수!",
+          },
+        },
       },
       {
         id: "nadia",
@@ -75,6 +106,25 @@ export const GANGS: Record<string, GangDef> = {
         resolve: 6,
         description: "쌍칼을 쓰는 칼잡이. 반사 바이저 뒤로 눈을 보이지 않는다.",
         prompt: `1girl, adult woman, Black, dark skin, short braided hair, reflective visor, black leather jacket, ${CROW_PROMPT_TAIL}, rust orange scarf, twin knives crossed, sharp confident smirk`,
+        gender: "female",
+        lines: {
+          battle: [
+            "또 영웅 놀이야? 마침 내 가위가 오늘 날이 잘 섰거든.",
+            "그 가위, {building}에서 내려놔.",
+            "말로 해서 될 사람이었으면 여기까지 안 왔지. 와 봐.",
+          ],
+          negotiate: [
+            "협상? 칼 든 사람한테 말로 오다니, 배짱은 인정해 줄게.",
+            "피 보는 것보다 나을 거야. {building}에서 물러나 줘.",
+            "물러나는 값은 비싸. 그래도… 들어는 보지.",
+          ],
+          after: {
+            battleWon: "칫… 오늘은 네 날이네. 다음엔 이렇게 쉽지 않을 거야.",
+            battleLost: "거 봐, 날이 잘 섰다니까.",
+            negotiateWon: "좋아, 이번엔 물러나 주지. 대신 우리 몫은 꼬박꼬박 챙길 거야.",
+            negotiateLost: "그 정도 조건으론 어림없어.",
+          },
+        },
       },
       {
         id: "cheol",
@@ -87,6 +137,25 @@ export const GANGS: Record<string, GangDef> = {
         resolve: 8,
         description: "용접한 팔 갑옷과 진압 방패를 든 거한. 물러서는 법이 없다.",
         prompt: `1boy, adult man, East Asian, tan skin, buzz cut, broad muscular build, welded scrap metal arm armor, riot shield, ${CROW_PROMPT_TAIL}, rust orange armband, stern intimidating expression`,
+        gender: "male",
+        lines: {
+          battle: [
+            "……여기서부턴 못 지나간다.",
+            "비켜 주면 아무도 안 다쳐.",
+            "(방패를 땅에 내려찍는다) ……와라.",
+          ],
+          negotiate: [
+            "……말로 하겠다고?",
+            "당신도 이 싸움이 지겹잖아. {buildingObj} 넘기고 끝내자.",
+            "……조건부터 들어 보지.",
+          ],
+          after: {
+            battleWon: "……강하군. 졌다.",
+            battleLost: "……돌아가라.",
+            negotiateWon: "……약속은 지킨다. 너희도 지켜라.",
+            negotiateLost: "……안 된다.",
+          },
+        },
       },
       {
         id: "knife",
@@ -97,6 +166,7 @@ export const GANGS: Record<string, GangDef> = {
         power: 6,
         description: "마체테를 든 날랜 주자.",
         prompt: `1boy, young adult man, Latino, black mohawk, worn sleeveless jacket, machete on shoulder, ${CROW_PROMPT_TAIL}, rust orange bandana around neck, cocky grin`,
+        gender: "male",
       },
       {
         id: "rifle",
@@ -107,6 +177,7 @@ export const GANGS: Record<string, GangDef> = {
         power: 8,
         description: "조준경 달린 사냥총으로 멀리서 겨눈다.",
         prompt: `1girl, adult woman, South Asian, black ponytail, hunting rifle with scope over shoulder, goggles on head, ${CROW_PROMPT_TAIL}, rust orange jacket, cold focused expression`,
+        gender: "female",
       },
       {
         id: "shield",
@@ -117,6 +188,7 @@ export const GANGS: Record<string, GangDef> = {
         power: 7,
         description: "고철로 만든 가시 방패로 길목을 막는다.",
         prompt: `1boy, adult man, Pacific Islander, stocky build, scrap metal shield with spikes, hard hat painted rust orange, ${CROW_PROMPT_TAIL}, padded vest, grim expression`,
+        gender: "male",
       },
       {
         id: "molotov",
@@ -127,6 +199,7 @@ export const GANGS: Record<string, GangDef> = {
         power: 7,
         description: "허리에 화염병 띠를 두르고 다닌다.",
         prompt: `1girl, young adult woman, East Asian, short dyed pink hair, belt of glass bottles, lighter in hand, ${CROW_PROMPT_TAIL}, rust orange bomber jacket, manic grin`,
+        gender: "female",
       },
       {
         id: "lookout",
@@ -137,6 +210,7 @@ export const GANGS: Record<string, GangDef> = {
         power: 4,
         description: "쌍안경과 무전기로 우리 움직임을 타워에 알린다.",
         prompt: `1boy, young adult man, Middle Eastern, hood up, binoculars around neck, walkie-talkie, ${CROW_PROMPT_TAIL}, dark rust orange poncho, wary sharp eyes`,
+        gender: "male",
       },
     ],
   },
@@ -158,6 +232,19 @@ export const MAP_GANGS: Record<string, GangPlacement[]> = {
   ],
 };
 
+/** 갱단 첫 대면 장면(어느 갱단이든 같이 쓴다): 갱단원 → 우리 지도자 → 갱단원. {gang}·{building}이 바뀐다 */
+export const FIRST_SCENE: Record<"battle" | "negotiate", [string, string, string]> = {
+  battle: [
+    "{gang} 구역에 뭘 들고 기어들어 왔어? 여긴 통행세 내는 데야.",
+    "통행세는 오늘로 끝이야. {building}에서 물러나.",
+    "하, 웃기는 소리. 다들 나와! 손님 오셨다!",
+  ],
+  negotiate: [
+    "{gang} 구역이야. 볼일이 뭐지?",
+    "싸우러 온 게 아니야. {buildingObj} 넘겨받고 싶어. 조건을 말해 봐.",
+    "조건이라… 하나는 확실해. 공짜는 없어. 넘겨받으면 거기서 나는 것 일부는 계속 우리 몫이야.",
+  ],
+};
 export const gangDef = (id: string) => GANGS[id];
 export const gangMember = (gang: string, member: string) =>
   GANGS[gang]?.members.find((m) => m.id === member);

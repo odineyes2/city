@@ -31,10 +31,17 @@ export default function DistrictInfo({ game, building: b }: { game: GameState; b
     );
   }
   const repair = needsRepair(b);
-  if (!repair && locals <= 0) return null;
+  const tribute = b.tribute;
+  if (!repair && locals <= 0 && !tribute) return null;
   const trust = Math.round(b.locals?.trust ?? 0);
   return (
     <div className="district-info" aria-label="구역 사정">
+      {tribute && (
+        <p className="district-tribute">
+          상납 중 · <b>{GANGS[tribute.gang]?.name ?? "갱단"}</b>에 생산 {Math.round(tribute.share * 100)}%
+          <span className="district-sub"> — 갱단이 무너지면 끝나요.</span>
+        </p>
+      )}
       {repair && old && (
         <p>
           낡은 {facilityName(old)} · 효율 <b>{Math.round((b.condition ?? 1) * 100)}%</b>

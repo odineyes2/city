@@ -1,0 +1,116 @@
+// 전투·협상 전 이야기 장면(큰 장면 대화): 갱단 첫 대면(전투·협상 각각 한 번), 행동대장·두목과의 첫 대면.
+// 한 판에 한 번만(본 장면은 게임 저장의 scenes에 기록). 장면이 떠 있는 동안 시간을 멈추고, 끝나면 판정 창으로 잇는다.
+import { useEffect, useRef } from "react";
+import SceneDialogue, { type SceneSpeaker } from "../dialogue/SceneDialogue";
+import { enemySquad, gangAt, gangLeadersAt } from "../../engine";
+import { FIRST_SCENE, GANGS, gangCutout, type GangMember } from "../../gangs";
+import { cutoutOf } from "../../roster";
+import { josa } from "../../korean";
+import type { Command, GameState, Speed } from "../../model";
+
+type Kind = "secure" | "negotiate";
+export interface PendingScene {
+  key: string;
+  gang: string;
+  speaker: GangMember;
+  lines: [string, string, string];
+}
+
+/** 이 건물에서 이 방식으로 처음 맞닥뜨리는 장면(없으면 null) */
+export function pendingGangScene(game: GameState, buildingId: number, kind: Kind): PendingScene | null {
+  const b = game.buildings[buildingId];
+  const g = b ? gangAt(game, b) : null;
+  if (!b || !g || !GANGS[g.id]) return null;
+  const seen = new Set(game.scenes ?? []);
+  const mode = kind === "secure" ? "battle" : "negotiate";
+  const leaders = gangLeadersAt(game, b);
+  const boss = leaders.find((m) => m.rank === "boss"),
+    leader = (boss ?? leaders[0])?.lines ? (boss ?? leaders[0]) : undefined;
+  if (leader?.lines) {
+    const key = `${g.id}:${leader.id}`;
+    return seen.has(key) ? null : { key, gang: g.id, speaker: leader, lines: leader.lines[mode] };
+  }
+  const key = `first-${mode}`;
+  if (seen.has(key)) return null;
+  const grunt =
+    enemySquad(game, b).find((u) => u.member.rank === "grunt")?.member ??
+    GANGS[g.id].members.find((m) => m.rank === "grunt");
+  return grunt ? { key, gang: g.id, speaker: grunt, lines: FIRST_SCENE[mode] } : null;
+}
+
+export default function GangScene({
+  game,
+  act,
+  building,
+  kind,
+  scene,
+  onDone,
+}: {
+  game: GameState;
+  act: (c: Command) => void;
+  building: number;
+  kind: Kind;
+  scene: PendingScene;
+  /** go: 판정 창으로 이어 가기, false면 물러나기 */
+  onDone: (go: boolean) => void;
+}) {
+  // 장면 동안 시간을 멈추고, 끝나면 원래 속도로
+  const resume = useRef<Speed | null>(null);
+  useEffect(() => {
+    if (game.clock.speed > 0) {
+      resume.current = game.clock.speed;
+      act({ type: "speed", speed: 0 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const finish = (go: boolean) => {
+    act({ type: "scene", scene: scene.key });
+    if (resume.current) act({ type: "speed", speed: resume.current });
+    onDone(go);
+  };
+  const def = GANGS[scene.gang];
+  const b = game.buildings[building];
+  const us = game.people.find((p) => p.id === game.leader && p.alive) ?? game.people.find((p) => p.alive);
+  const fill = (s: string) =>
+    s
+      .replaceAll("{gang}", def?.name ?? "갱단")
+      .replaceAll("{buildingObj}", josa(b?.name ?? "이곳", "을", "를"))
+      .replaceAll("{building}", b?.name ?? "이곳")
+      .replaceAll("{leader}", us?.name ?? "지도자");
+  const them: SceneSpeaker = {
+    id: `gang-${scene.speaker.id}`,
+    name: scene.speaker.alias ? `${scene.speaker.name} "${scene.speaker.alias}"` : scene.speaker.name,
+    note: `${def?.name ?? "갱단"} ${scene.speaker.title}`,
+    gender: scene.speaker.gender,
+    role: "guard",
+    cutout: gangCutout(scene.gang, scene.speaker.id),
+    side: "right",
+  };
+  const ours: SceneSpeaker = us
+    ? { id: us.id, name: us.name, note: "지도자", gender: us.gender, role: us.role, look: us.look, cutout: cutoutOf(us.id), side: "left" }
+    : { id: "leader", name: "지도자", gender: "female", role: "guard", side: "left" };
+  const battle = kind === "secure";
+  return (
+    <SceneDialogue
+      variant="cinematic"
+      label={`${b?.name ?? ""} ${battle ? "전투" : "협상"} 전 대화`}
+      place={`${b?.name ?? ""} · ${battle ? "정복 전투" : "평화 협상"} 직전`}
+      kicker={scene.speaker.rank === "boss" ? "FINAL" : scene.speaker.rank === "lieutenant" ? "LIEUTENANT" : battle ? "ENCOUNTER" : "PARLEY"}
+      speakers={{ them, us: ours }}
+      lines={[
+        { speaker: "them", text: fill(scene.lines[0]) },
+        { speaker: "us", text: fill(scene.lines[1]) },
+        { speaker: "them", text: fill(scene.lines[2]) },
+      ]}
+      choices={[
+        { label: "물러난다", hint: "지금은 그냥 돌아간다", onClick: () => finish(false) },
+        {
+          label: battle ? "싸운다" : "협상한다",
+          hint: battle ? "출전자를 고르고 주사위를 굴린다" : "조건을 걸고 주사위를 굴린다",
+          primary: true,
+          onClick: () => finish(true),
+        },
+      ]}
+    />
+  );
+}

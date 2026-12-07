@@ -420,27 +420,53 @@ export function battleOdds(s: GameState, b: Building, teamIds?: string[]): Check
     squad,
   };
 }
+/**
+ * 평화 협상: 무력 시위(기본 탐사대 전투력) 대 상대 방어력을 전투와 같은 비율로 견주고,
+ * 협상 가산점·공동체 사정(안정도·상인 출신·관계·규모)을 더한다. 같은 건물이면 전투보다 15~20%p쯤 유리하다.
+ * 행동대장·두목은 고집(resolve)만큼 어렵다. 대신 갱단 건물은 넘겨받은 뒤 갱단이 무너질 때까지 생산 일부를 바친다.
+ */
 export function negotiationOdds(s: GameState, b: Building): CheckOdds {
   const f = s.factions.find((f) => f.id === b.owner),
-    g = gangAt(s, b),
     squad = enemySquad(s, b),
-    leaders = gangLeadersAt(s, b);
-  const ours = [
-    { label: "주민", value: Math.min(6, Math.ceil(living(s).length / 2)) },
-    { label: "안정도", value: Math.floor(stability(s) / 20) },
-    { label: "상인 출신", value: living(s).some((p) => p.background === "merchant") ? 3 : 0 },
-    { label: "관계", value: f ? Math.floor(Math.max(0, f.relation) / 10) : 0 },
-  ];
-  const theirs = [
-    { label: "경계심", value: Math.round((g ? gangBase(s, g, b) : defense(b)) / 2) },
-    f
-      ? { label: "세력 이해관계", value: 2 }
-      : { label: "간부의 고집", value: leaders.reduce((n, m) => n + (m.resolve ?? 0), 0) },
-  ];
-  const oursTotal = ours.reduce((n, x) => n + x.value, 0),
-    theirsTotal = theirs.reduce((n, x) => n + x.value, 0),
-    mod = negotiationMod(oursTotal, theirsTotal);
-  return { ours, theirs, oursTotal, theirsTotal, mod, chance: opposedChance(mod), team: [], squad };
+    leaders = gangLeadersAt(s, b),
+    threat = combatPower(s),
+    enemy = squad.length ? squad.reduce((n, u) => n + u.power, 0) : defense(b),
+    stable = Math.floor(stability(s) / 34),
+    merchant = living(s).some((p) => p.background === "merchant") ? 2 : 0,
+    relation = f ? Math.floor(Math.max(0, f.relation) / 20) : 0,
+    size = living(s).length >= 6 ? 1 : 0,
+    resolve = leaders.reduce((n, m) => n + (m.resolve ?? 0), 0);
+  const mod = Math.max(
+    -19,
+    Math.min(
+      19,
+      battleMod(threat, enemy) +
+        LIBERATION.negotiateBonus +
+        stable +
+        merchant +
+        relation +
+        size -
+        Math.round(resolve / 2),
+    ),
+  );
+  return {
+    ours: [
+      { label: "무력 시위", value: threat },
+      { label: "안정도", value: stable },
+      { label: "상인 출신", value: merchant },
+      { label: f ? "관계" : "공동체 규모", value: f ? relation : size },
+    ],
+    theirs: [
+      { label: "방어력", value: enemy },
+      { label: f ? "세력 이해관계" : "간부의 고집", value: f ? 0 : resolve },
+    ],
+    oursTotal: threat,
+    theirsTotal: enemy,
+    mod,
+    chance: opposedChance(mod),
+    team: [],
+    squad,
+  };
 }
 /** 갱단 건물 하나가 우리 것이 된 뒤: 행동대장·두목 처리, 비율이 차면 행동대장 등장, 본거지 열기 */
 function afterGangClaim(s: GameState, g: GangState, b: Building, battle: boolean) {
@@ -460,6 +486,11 @@ function afterGangClaim(s: GameState, g: GangState, b: Building, battle: boolean
     }
   if (b.id === g.hq && g.boss === "active") {
     g.boss = battle ? "defeated" : "surrendered";
+    // 갱단이 무너지면 협상으로 넘겨받은 건물들의 상납도 끝난다
+    const freed = s.buildings.filter((x) => x.tribute?.gang === g.id);
+    for (const x of freed) delete x.tribute;
+    if (freed.length)
+      log(s, `${def.name}에 바치던 상납이 끝났습니다(${freed.map((x) => x.name).join(" · ")}).`, "diplomacy", true);
     const boss = def.members.find((m) => m.rank === "boss");
     log(
       s,
@@ -1247,6 +1278,12 @@ function execute(source: GameState, command: Command): Result {
     s.crisis = null;
     return { state: s };
   }
+  if (command.type === "scene") {
+    if (typeof command.scene !== "string" || !command.scene || command.scene.length > 80)
+      return fail("알 수 없는 장면입니다.");
+    s.scenes = [...new Set([...(s.scenes ?? []), command.scene])].slice(-100);
+    return { state: s };
+  }
   if (command.type === "speed") {
     if (![0, 1, 2, 4].includes(command.speed))
       return fail("지원하지 않는 속도입니다.");
@@ -1541,6 +1578,16 @@ function execute(source: GameState, command: Command): Result {
       }
       b.owner = "player";
       tally(s, "secured");
+      // 갱단과 협상해 넘겨받으면 갱단이 무너질 때까지 이 건물 생산의 일부를 바친다(두목과의 협상은 해산이라 없음)
+      if (gang && command.type === "negotiate" && b.id !== gang.hq) {
+        b.tribute = { gang: gang.id, share: LIBERATION.tributeShare };
+        log(
+          s,
+          `${b.name}: ${josa(GANGS[gang.id]?.name ?? "갱단", "이", "가")} 물러나는 대가로 생산의 ${Math.round(LIBERATION.tributeShare * 100)}%를 상납받습니다. 갱단이 무너지면 끝납니다.`,
+          "diplomacy",
+          true,
+        );
+      }
       if (gang) afterGangClaim(s, gang, b, command.type === "secure");
       // 되찾은 구역: 원래 주민이 돌리던 낡은 시설이 바로 낮은 효율로 돈다. 수리하면 제 효율과 칸이 열린다.
       const battle = command.type === "secure",
@@ -1910,7 +1957,8 @@ export function actionInfo(s: GameState, command: Command) {
     cost = `맞굴림 · 식량 한 명당 ${ACTIONS.battleFoodPerPerson}, 패배해도 보급 소모·부상 위험`;
   if (command.type === "negotiate") {
     const b = s.buildings[command.building];
-    cost = `맞굴림 · 식량·식수 각각 ${(b?.owner ? ACTIONS.factionSupply : ACTIONS.neutralSupply) * (b && gangLeadersAt(s, b).length ? 2 : 1)}, 결렬 시 절반`;
+    const g = b ? gangAt(s, b) : null;
+    cost = `맞굴림 · 식량·식수 각각 ${(b?.owner ? ACTIONS.factionSupply : ACTIONS.neutralSupply) * (b && gangLeadersAt(s, b).length ? 2 : 1)}, 결렬 시 절반${g && b && b.id !== g.hq ? ` · 성공하면 생산 ${Math.round(LIBERATION.tributeShare * 100)}% 상납(갱단이 무너질 때까지)` : ""}`;
   }
   if (command.type === "gift") cost = `즉시 · 선호 자원 ${ACTIONS.gift}`;
   if (command.type === "trade")
