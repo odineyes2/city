@@ -17,6 +17,8 @@ export interface GangMember {
   rank: GangRank;
   /** 화면에 쓰는 역할 이름(칼잡이·행동대장 등) */
   title: string;
+  /** 싸우는 방식(근접·원거리·방어 등, 전투 창 표시용) */
+  style: string;
   /** 전투력. 갱단원은 건물 방어력에 맞춰 비율대로 늘거나 준다 */
   power: number;
   /** 평화 협상 때 더해지는 경계심(행동대장·두목) */
@@ -56,6 +58,7 @@ export const GANGS: Record<string, GangDef> = {
         alias: "확성기",
         rank: "boss",
         title: "두목",
+        style: "지휘",
         power: 30,
         resolve: 10,
         description: "옛 라디오 DJ. 타워에서 도시 전체에 방송하며 갱단을 부린다.",
@@ -67,6 +70,7 @@ export const GANGS: Record<string, GangDef> = {
         alias: "가위",
         rank: "lieutenant",
         title: "행동대장",
+        style: "근접",
         power: 18,
         resolve: 6,
         description: "쌍칼을 쓰는 칼잡이. 반사 바이저 뒤로 눈을 보이지 않는다.",
@@ -78,6 +82,7 @@ export const GANGS: Record<string, GangDef> = {
         alias: "쇳덩이",
         rank: "lieutenant",
         title: "행동대장",
+        style: "방어",
         power: 24,
         resolve: 8,
         description: "용접한 팔 갑옷과 진압 방패를 든 거한. 물러서는 법이 없다.",
@@ -88,6 +93,7 @@ export const GANGS: Record<string, GangDef> = {
         name: "칼잡이",
         rank: "grunt",
         title: "갱단원",
+        style: "근접",
         power: 6,
         description: "마체테를 든 날랜 주자.",
         prompt: `1boy, young adult man, Latino, black mohawk, worn sleeveless jacket, machete on shoulder, ${CROW_PROMPT_TAIL}, rust orange bandana around neck, cocky grin`,
@@ -97,6 +103,7 @@ export const GANGS: Record<string, GangDef> = {
         name: "사냥총잡이",
         rank: "grunt",
         title: "갱단원",
+        style: "원거리",
         power: 8,
         description: "조준경 달린 사냥총으로 멀리서 겨눈다.",
         prompt: `1girl, adult woman, South Asian, black ponytail, hunting rifle with scope over shoulder, goggles on head, ${CROW_PROMPT_TAIL}, rust orange jacket, cold focused expression`,
@@ -106,6 +113,7 @@ export const GANGS: Record<string, GangDef> = {
         name: "방패병",
         rank: "grunt",
         title: "갱단원",
+        style: "방어",
         power: 7,
         description: "고철로 만든 가시 방패로 길목을 막는다.",
         prompt: `1boy, adult man, Pacific Islander, stocky build, scrap metal shield with spikes, hard hat painted rust orange, ${CROW_PROMPT_TAIL}, padded vest, grim expression`,
@@ -115,6 +123,7 @@ export const GANGS: Record<string, GangDef> = {
         name: "화염병잡이",
         rank: "grunt",
         title: "갱단원",
+        style: "투척",
         power: 7,
         description: "허리에 화염병 띠를 두르고 다닌다.",
         prompt: `1girl, young adult woman, East Asian, short dyed pink hair, belt of glass bottles, lighter in hand, ${CROW_PROMPT_TAIL}, rust orange bomber jacket, manic grin`,
@@ -124,6 +133,7 @@ export const GANGS: Record<string, GangDef> = {
         name: "망꾼",
         rank: "grunt",
         title: "갱단원",
+        style: "정찰",
         power: 4,
         description: "쌍안경과 무전기로 우리 움직임을 타워에 알린다.",
         prompt: `1boy, young adult man, Middle Eastern, hood up, binoculars around neck, walkie-talkie, ${CROW_PROMPT_TAIL}, dark rust orange poncho, wary sharp eyes`,

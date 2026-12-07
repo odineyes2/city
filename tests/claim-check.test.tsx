@@ -20,7 +20,7 @@ describe("정복 전투 창", () => {
     try {
       render(<Host seed={131} />);
       fireEvent.click(screen.getByRole("button", { name: /정복 전투/ }));
-      expect(screen.getByRole("heading", { name: GANG })).toBeTruthy();
+      expect(document.querySelector(".vs-half.theirs")!.textContent).toContain(GANG);
       expect(document.body.textContent).toContain(`${GANG}을 몰아냅니다`);
       expect(document.body.textContent).not.toContain("토착 주민");
       fireEvent.click(screen.getByRole("button", { name: "주사위 굴리기" }));

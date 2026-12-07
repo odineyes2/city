@@ -2,7 +2,7 @@
 // 버튼을 누르면 바로 확보되지 않고, 우리 진영과 상대(갱단·세력)를 비교하는 창이 뜬다.
 // 정복 전투는 전투원 1~5명을 골라 내보내고, 갱단 건물이면 상대 조직원의 초상화와 전투력이 보인다.
 // 판정은 맞굴림: 우리 d20 + 보정 > 상대 d20. 주사위를 누르면 둘이 같이 구르고, 엔진이 정한 눈(lastCheck)으로 결과를 보여 준다.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Handshake, Swords } from "lucide-react";
 import MessageDialog from "../../MessageDialog";
@@ -18,7 +18,10 @@ import {
   type EnemyUnit,
 } from "../../engine";
 import { ACTIONS } from "../../config";
-import { ROLE_NAMES } from "../../data";
+import { facilityName, ROLE_NAMES } from "../../data";
+import { bestOldFacility } from "../../buildings";
+import { TRAITS } from "../../origins";
+import { jobName, portraitOf } from "../../roster";
 import { GANGS, gangPortrait } from "../../gangs";
 import type { Command, GameState, Person } from "../../model";
 import ResidentPortrait from "../building/ResidentPortrait";
@@ -165,25 +168,6 @@ function Side({
   );
 }
 
-/** 우리 전투원 한 명(초상화·이름·전투력) */
-function OurUnit({ game, p }: { game: GameState; p: Person }) {
-  return (
-    <li className="claim-unit">
-      <ResidentPortrait
-        id={p.id}
-        name={p.name}
-        gender={p.gender}
-        role={p.role}
-        morale={p.morale}
-        injured={p.injury > 0}
-        look={p.look}
-        size={52}
-      />
-      <span className="claim-unit-name">{p.name}</span>
-      <b>{personPower(game, p)}</b>
-    </li>
-  );
-}
 /** 상대 조직원 한 명. 행동대장·두목은 테두리와 계급 표시 */
 function EnemyCard({ u }: { u: EnemyUnit }) {
   const [failed, setFailed] = useState(false);
@@ -209,32 +193,107 @@ function EnemyCard({ u }: { u: EnemyUnit }) {
     </li>
   );
 }
-/** 한 줄에 사람들을 늘어놓는 진영 칸(정복 전투) */
-function Lineup({
-  title,
-  total,
-  totalLabel,
-  children,
-  action,
-  tone,
-}: {
-  title: string;
-  total: number;
-  totalLabel: string;
-  children: ReactNode;
-  action?: ReactNode;
-  tone: "ours" | "theirs";
-}) {
+/** 대전 무대의 한쪽 얼굴(명부 사람은 초상화 그림, 아니면 SVG 초상) */
+function StagePerson({ p }: { p: Person }) {
+  const photo = portraitOf(p.id);
+  const [failed, setFailed] = useState(false);
+  if (photo && !failed)
+    return <img className="vs-face" src={photo} alt={`${p.name} 초상화`} draggable={false} onError={() => setFailed(true)} />;
   return (
-    <div className={`claim-lineup ${tone}`}>
-      <div className="claim-lineup-head">
-        <h3>{title}</h3>
-        {action}
-        <span className="claim-lineup-total">
-          {totalLabel} <strong>{total}</strong>
-        </span>
+    <span className="vs-face svg">
+      <ResidentPortrait id={p.id} name={p.name} gender={p.gender} role={p.role} morale={p.morale} injured={p.injury > 0} look={p.look} size={130} bare />
+    </span>
+  );
+}
+function StageEnemy({ u }: { u: EnemyUnit }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="vs-face blank" />;
+  return (
+    <img
+      className="vs-face mirror"
+      src={gangPortrait(u.gang, u.member.id)}
+      alt={`${u.member.name} 초상화`}
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+/** 대전 무대: 우리 대표(가장 강한 출전자)와 상대 대표(간부, 없으면 가장 강한 조직원)가 대각선으로 마주 본다 */
+function VsStage({ game, odds, theirName }: { game: GameState; odds: CheckOdds; theirName: string }) {
+  const ours = [...odds.team].sort((a, b) => personPower(game, b) - personPower(game, a))[0];
+  const theirs =
+    odds.squad.find((u) => u.member.rank === "boss") ??
+    odds.squad.find((u) => u.member.rank === "lieutenant") ??
+    [...odds.squad].sort((a, b) => b.power - a.power)[0];
+  const trait = ours?.trait ? TRAITS[ours.trait]?.name : null;
+  return (
+    <div className="vs-stage">
+      <div className="vs-half ours">
+        {ours && <StagePerson p={ours} />}
+        {ours && (
+          <div className="vs-cap">
+            <b>{ours.name}</b> · 대장
+            <small>{[jobName(ours.job) ?? ROLE_NAMES[ours.role], trait].filter(Boolean).join(" · ")}</small>
+          </div>
+        )}
       </div>
-      <ul className="claim-units">{children}</ul>
+      <div className="vs-half theirs">
+        {theirs ? <StageEnemy u={theirs} /> : <span className="vs-face blank" />}
+        <div className="vs-cap">
+          <b>{theirs ? (theirs.member.alias ?? theirs.member.name) : theirName}</b>
+          {theirs && theirs.member.rank !== "grunt" && ` · ${theirs.member.title}`}
+          <small>{theirs ? `${theirName} · ${theirs.member.style}` : "세력 수비대"}</small>
+        </div>
+      </div>
+      <div className="vs-badge" aria-hidden>
+        VS
+      </div>
+    </div>
+  );
+}
+/** 우리·상대 출전자 작은 초상화 줄. 우리 쪽은 눌러서 출전자 고르기를 연다 */
+function VsRows({
+  game,
+  odds,
+  canPick,
+  onPick,
+}: {
+  game: GameState;
+  odds: CheckOdds;
+  canPick: boolean;
+  onPick: () => void;
+}) {
+  const empty = Math.max(0, ACTIONS.maxTeam - odds.team.length);
+  return (
+    <div className="vs-rows">
+      <ul className="vs-row ours" aria-label="우리 출전자">
+        {odds.team.map((p) => (
+          <li key={p.id}>
+            <button type="button" className="vs-mini" disabled={!canPick} onClick={onPick} title="출전자 바꾸기">
+              <ResidentPortrait id={p.id} name={p.name} gender={p.gender} role={p.role} morale={p.morale} injured={p.injury > 0} look={p.look} size={34} />
+              <b>{personPower(game, p)}</b>
+              <span>{p.name}</span>
+            </button>
+          </li>
+        ))}
+        {empty > 0 && (
+          <li>
+            <button type="button" className="vs-mini empty" disabled={!canPick} onClick={onPick} aria-label="출전자 추가">
+              <i aria-hidden>+</i>
+              <span>+{empty}</span>
+            </button>
+          </li>
+        )}
+      </ul>
+      <ul className="vs-row theirs" aria-label="상대">
+        {odds.squad.map((u, i) => (
+          <li key={`${u.member.id}${i}`} className={`vs-mini enemy ${u.member.rank}`} title={u.member.description}>
+            <img src={gangPortrait(u.gang, u.member.id)} alt="" width={34} height={34} draggable={false} />
+            <b>{u.power}</b>
+            <span>{u.member.alias ?? u.member.name}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -406,6 +465,7 @@ export function ClaimCheckDialog({
       ? ` 원래 주민 ${stayed}명이 남았지만 아직 겁을 먹고 있습니다.`
       : ` 원래 주민 ${stayed}명이 남아 우리를 지켜봅니다.`
     : "";
+  const stakesOld = b.owner !== "player" ? (b.oldFacility ?? bestOldFacility(b)) : null;
   const won = !!done && result.won;
   const lost = !!done && !result.won;
   const leaders = odds.squad.filter((u) => u.member.rank !== "grunt");
@@ -446,37 +506,18 @@ export function ClaimCheckDialog({
       }
     >
       {secure ? (
-        <div className="claim-battle">
-          <Lineup
-            tone="ours"
-            title="우리 진영"
-            total={odds.oursTotal}
-            totalLabel="전투력"
-            action={
-              phase === "ready" && (
-                <button type="button" className="claim-pick-toggle" aria-expanded={picking} onClick={() => setPicking((v) => !v)}>
-                  출전자 {odds.team.length}/{ACTIONS.maxTeam} {picking ? "닫기" : "바꾸기"}
-                </button>
-              )
-            }
-          >
-            {odds.team.map((p) => (
-              <OurUnit key={p.id} game={game} p={p} />
-            ))}
-          </Lineup>
-          {picking && phase === "ready" && <TeamPicker game={game} team={team} onChange={setTeam} />}
-          <div className="claim-vs" aria-hidden>
-            VS
+        <div className="claim-battle vs">
+          <VsStage game={game} odds={odds} theirName={theirName} />
+          <div className="vs-gauge" aria-label={`전투력 ${odds.oursTotal} 대 ${odds.theirsTotal}`}>
+            <strong className="ours">{odds.oursTotal}</strong>
+            <div className="vs-bar">
+              <i className="ours" style={{ width: `${(odds.oursTotal / Math.max(1, odds.oursTotal + odds.theirsTotal)) * 100}%` }} />
+              <i className="theirs" />
+            </div>
+            <strong className="theirs">{odds.theirsTotal}</strong>
           </div>
-          {odds.squad.length ? (
-            <Lineup tone="theirs" title={theirName} total={odds.theirsTotal} totalLabel="전투력">
-              {odds.squad.map((u, i) => (
-                <EnemyCard key={`${u.member.id}${i}`} u={u} />
-              ))}
-            </Lineup>
-          ) : (
-            <Side title={theirName} rows={odds.theirs} total={odds.theirsTotal} totalLabel="방어력" />
-          )}
+          <VsRows game={game} odds={odds} canPick={phase === "ready"} onPick={() => setPicking((v) => !v)} />
+          {picking && phase === "ready" && <TeamPicker game={game} team={team} onChange={setTeam} />}
         </div>
       ) : (
         <>
@@ -499,14 +540,48 @@ export function ClaimCheckDialog({
           )}
         </>
       )}
-      <div className="claim-dice">
+      <div className={`claim-dice ${secure ? "with-ring" : ""}`}>
         <Die phase={phase} face={ourFace} tone="ours" label={`우리 ${signed(odds.mod)}`} won={won} lost={lost} onClick={roll} />
+        {secure && (
+          <div
+            className={`vs-ring ${won ? "won" : ""} ${lost ? "lost" : ""}`}
+            style={{ "--p": `${done ? 100 : chance}%` } as CSSProperties}
+          >
+            <div>
+              {done ? (
+                <>
+                  <b>{won ? "성공" : "실패"}</b>
+                  <span>
+                    {result.die + (result.mod ?? 0)} 대 {result.enemyDie ?? "-"}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>성공</span>
+                  <b>{chance}%</b>
+                  <span>보정 {signed(odds.mod)}</span>
+                </>
+              )}
+            </div>
+          </div>
+        )}
         <Die phase={phase} face={theirFace} tone="theirs" label="상대" won={false} lost={false} onClick={roll} />
       </div>
-      <p className="claim-need">{resultLine}</p>
+      {secure && phase === "ready" && (
+        <ul className="vs-chips" aria-label="걸린 것">
+          <li>식량 {odds.team.length * ACTIONS.battleFoodPerPerson}</li>
+          <li className="risk">지면 큰 부상</li>
+          <li>이기면 자재 +{b.loot}</li>
+          {stakesOld && <li>낡은 {facilityName(stakesOld)} 가동</li>}
+          {stayed > 0 && <li>원래 주민 {stayed}</li>}
+        </ul>
+      )}
+      {(!secure || done) && <p className="claim-need">{resultLine}</p>}
       {won && <Fanfare big={result?.die === 20} />}
       {phase === "ready" && (
-        <p className="claim-hint">주사위를 눌러 굴리세요 · 우리 눈 20은 대성공, 1은 대실패 · 같으면 지키는 쪽 승</p>
+        <p className="claim-hint">
+          {secure ? "출전자를 눌러 바꾸기 · " : "주사위를 눌러 굴리세요 · "}우리 눈 20 대성공 · 1 대실패 · 같으면 지키는 쪽 승
+        </p>
       )}
     </MessageDialog>
   );

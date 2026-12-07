@@ -475,3 +475,286 @@
 .claim-die-slot.theirs .claim-die-label {
   color: #f0a08c;
 }
+
+/* 정복 전투 B안: 대전 VS 무대(대표 얼굴 대치) + 전투력 게이지 + 작은 초상화 줄 + 확률 원 + 걸린 것 칩 */
+/* 무대는 창 가장자리까지(본문 좌우 여백 22px를 넘어선다) */
+.claim-battle.vs {
+  margin: 12px -22px 0;
+  gap: 0;
+}
+.vs-stage {
+  position: relative;
+  height: 150px;
+  overflow: hidden;
+}
+.vs-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 58%;
+  overflow: hidden;
+}
+.vs-half.ours {
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%);
+  background: linear-gradient(135deg, #3a3020, #141625);
+}
+.vs-half.theirs {
+  right: 0;
+  clip-path: polygon(28% 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(225deg, #4a1c16, #141625);
+}
+.vs-face {
+  position: absolute;
+  bottom: 0;
+  width: 150px;
+  height: 150px;
+  object-fit: cover;
+  object-position: 50% 15%;
+  display: block;
+}
+.vs-half.ours .vs-face {
+  left: 0;
+  -webkit-mask: linear-gradient(90deg, #000 70%, transparent);
+  mask: linear-gradient(90deg, #000 70%, transparent);
+}
+.vs-half.theirs .vs-face {
+  right: 0;
+  -webkit-mask: linear-gradient(270deg, #000 70%, transparent);
+  mask: linear-gradient(270deg, #000 70%, transparent);
+}
+.vs-face.mirror {
+  transform: scaleX(-1);
+  -webkit-mask: linear-gradient(90deg, #000 70%, transparent) !important;
+  mask: linear-gradient(90deg, #000 70%, transparent) !important;
+}
+.vs-face.svg {
+  display: grid;
+  place-items: end center;
+}
+.vs-face.blank {
+  background: #1d1214;
+}
+.vs-cap {
+  position: absolute;
+  bottom: 8px;
+  max-width: 78%;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-shadow: 0 2px 6px #000, 0 0 2px #000;
+  color: #f4ecd6;
+}
+.vs-cap small {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: #d6d0bf;
+}
+.vs-half.ours .vs-cap {
+  left: 10px;
+  text-align: left;
+}
+.vs-half.ours .vs-cap b {
+  color: #e8c77f;
+}
+.vs-half.theirs .vs-cap {
+  right: 10px;
+  text-align: right;
+}
+.vs-half.theirs .vs-cap b {
+  color: #f0866c;
+}
+.vs-badge {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  font: 900 34px "Noto Sans KR", sans-serif;
+  letter-spacing: -1px;
+  color: #fff;
+  text-shadow: 0 0 14px #f0c862, 0 3px 0 #a23c22;
+  pointer-events: none;
+}
+.vs-gauge {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 16px 0;
+}
+.vs-gauge strong {
+  font-size: 22px;
+  font-weight: 800;
+}
+.vs-gauge strong.ours {
+  color: #e8c77f;
+}
+.vs-gauge strong.theirs {
+  color: #f0866c;
+}
+.vs-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #1e2030;
+  border: 1px solid #2c2f45;
+}
+.vs-bar i.ours {
+  background: linear-gradient(90deg, #8a7340, #e8c77f);
+  transition: width 0.3s ease;
+}
+.vs-bar i.theirs {
+  flex: 1;
+  background: linear-gradient(90deg, #f0866c, #7a2c20);
+}
+.vs-rows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 14px 0;
+}
+.vs-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.vs-row.theirs {
+  justify-content: flex-end;
+}
+.vs-mini {
+  width: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b9bccd;
+  font: 500 9.5px "Noto Sans KR", sans-serif;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+.vs-mini:disabled {
+  cursor: default;
+}
+li.vs-mini {
+  cursor: default;
+}
+.vs-mini img,
+.vs-mini .resident-portrait {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 7px !important;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border: 1px solid #cfb27b80;
+  display: block;
+}
+.vs-mini.enemy img {
+  border-color: #e0795c90;
+}
+.vs-mini.lieutenant img {
+  border: 2px solid #f0866c;
+  box-shadow: 0 0 8px #d0533c88;
+}
+.vs-mini.boss img {
+  border: 2px solid #f0c862;
+  box-shadow: 0 0 8px #f0c86288;
+}
+.vs-mini b {
+  font-size: 11px;
+  margin-top: 2px;
+  color: #e8c77f;
+}
+.vs-mini.enemy b {
+  color: #f0866c;
+}
+.vs-mini span {
+  max-width: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vs-mini.empty i {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 1px dashed #4a4e6a;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 16px;
+  color: #8e94b7;
+}
+.claim-battle.vs .claim-picker {
+  margin: 8px 14px 0;
+}
+.claim-dice.with-ring {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 16px 0;
+}
+.claim-dice.with-ring .claim-die {
+  width: 72px;
+  height: 72px;
+}
+.vs-ring {
+  --p: 0%;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#e8c77f 0 var(--p), #3a1e19 var(--p) 100%);
+}
+.vs-ring.won {
+  background: conic-gradient(#8fd18a 0 100%);
+}
+.vs-ring.lost {
+  background: conic-gradient(#e0795c 0 100%);
+}
+.vs-ring > div {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: #12141f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #a7aabf;
+  line-height: 1.15;
+}
+.vs-ring b {
+  font-size: 21px;
+  color: #f0eadb;
+}
+.vs-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin: 10px 14px 0;
+  padding: 0;
+}
+.vs-chips li {
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #0b0c14;
+  border: 1px solid #2a2d42;
+  color: #b9bccd;
+}
+.vs-chips li.risk {
+  border-color: #e0795c55;
+  color: #f0a08c;
+}
