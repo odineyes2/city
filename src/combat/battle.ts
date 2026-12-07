@@ -147,9 +147,9 @@ function makeAlly(a: AllyInput, i: number): Unit {
     hp: maxHp,
     shield: 0,
     atk: raw * pos.atk * (1 + (item.atk ?? 0)),
-    care: raw * (1 + (item.heal ?? 0)) * (kit.cls === "tinker" ? 1.25 : 1),
+    care: raw * (1 + (item.heal ?? 0)) * (kit.cls === "tech" ? 1.25 : 1),
     def: pos.def + (item.def ?? 0),
-    crit: BAL.critBase + (kit.cls === "fighter" ? 0.1 : 0) + (item.crit ?? 0),
+    crit: BAL.critBase + (kit.cls === "solo" ? 0.1 : 0) + (item.crit ?? 0),
     speed: pos.speed + (item.speed ?? 0),
     stunBonus: item.stun ?? 0,
     cd: {},
@@ -222,7 +222,7 @@ export function targetsFor(s: BattleState, u: Unit, k: Skill): Unit[] {
 
 function gain(s: BattleState, side: Side, n: number, who?: Unit) {
   if (!hasUltimate(s, side)) return;
-  s.gauge[side] = Math.min(100, s.gauge[side] + n * (who?.cls === "runner" ? 1.5 : 1));
+  s.gauge[side] = Math.min(100, s.gauge[side] + n * (who?.cls === "netrunner" ? 1.5 : 1));
 }
 
 function finishCheck(s: BattleState, ev: BattleEvent[]) {

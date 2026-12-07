@@ -1,14 +1,14 @@
-// 턴제 전투의 사람별 구성: 계열(싸움꾼·회선꾼·공구꾼) · 포지션(탱커·힐러·딜러) · 아이템 · 기술.
+// 턴제 전투의 사람별 구성: 계열(솔로·넷러너·테키) · 포지션(탱커·힐러·딜러) · 아이템 · 기술.
 // 직업(src/data/roster.json의 jobs) 하나가 이 넷을 모두 정한다. 명부 밖 사람(옛 저장)은 게임 역할로 대신 고른다.
 import type { Person, Role } from "../model";
 
-export type CombatClass = "fighter" | "runner" | "tinker";
+export type CombatClass = "solo" | "netrunner" | "tech";
 export type Position = "tank" | "healer" | "dealer";
 
 export const CLASS_INFO: Record<CombatClass, { name: string; passive: string }> = {
-  fighter: { name: "싸움꾼", passive: "치명타 확률 +10%" },
-  runner: { name: "회선꾼", passive: "기세가 1.5배로 찬다" },
-  tinker: { name: "공구꾼", passive: "회복·보호막 +25%" },
+  solo: { name: "솔로", passive: "치명타 확률 +10%" },
+  netrunner: { name: "넷러너", passive: "기세가 1.5배로 찬다" },
+  tech: { name: "테키", passive: "회복·보호막 +25%" },
 };
 export const POSITION_INFO: Record<Position, { name: string; short: string }> = {
   tank: { name: "탱커", short: "막기" },
@@ -66,8 +66,8 @@ const dmg = (mult: number, extra: Partial<Extract<Effect, { kind: "damage" }>> =
 
 /** 계열마다 같은 기본기(재사용 대기 없음) */
 const BASIC: Record<CombatClass, Skill> = {
-  fighter: { id: "strike", name: "후려치기", desc: "가장 믿는 한 방.", target: "enemy", effects: [dmg(1)], cooldown: 0 },
-  runner: {
+  solo: { id: "strike", name: "후려치기", desc: "가장 믿는 한 방.", target: "enemy", effects: [dmg(1)], cooldown: 0 },
+  netrunner: {
     id: "jab",
     name: "회선 찌르기",
     desc: "약한 공격과 함께 약점을 1턴 드러낸다.",
@@ -75,7 +75,7 @@ const BASIC: Record<CombatClass, Skill> = {
     effects: [dmg(0.85), { kind: "expose", turns: 1, amount: 0.2 }],
     cooldown: 0,
   },
-  tinker: { id: "wrench", name: "공구 휘두르기", desc: "손에 든 공구로 친다.", target: "enemy", effects: [dmg(0.9)], cooldown: 0 },
+  tech: { id: "wrench", name: "공구 휘두르기", desc: "손에 든 공구로 친다.", target: "enemy", effects: [dmg(0.9)], cooldown: 0 },
 };
 
 type Def = { cls: CombatClass; position: Position; item: Item; skills: [Skill, Skill, Skill] };
@@ -92,7 +92,7 @@ const s = (
 /** 직업별 구성: 기술 두 개(재사용 대기) + 필살기 */
 const JOB_KITS: Record<string, Def> = {
   bodyguard: {
-    cls: "fighter",
+    cls: "solo",
     position: "tank",
     item: { name: "접이식 방탄 방패", desc: "받는 피해 -10%", def: 0.1 },
     skills: [
@@ -102,7 +102,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   scrap: {
-    cls: "fighter",
+    cls: "solo",
     position: "tank",
     item: { name: "고철 덧댄 갑옷", desc: "체력 +20%", hp: 0.2 },
     skills: [
@@ -112,7 +112,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   brawler: {
-    cls: "fighter",
+    cls: "solo",
     position: "dealer",
     item: { name: "강화 너클", desc: "공격력 +10%", atk: 0.1 },
     skills: [
@@ -122,7 +122,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   sniper: {
-    cls: "fighter",
+    cls: "solo",
     position: "dealer",
     item: { name: "개조 저격총", desc: "치명타 확률 +15%", crit: 0.15 },
     skills: [
@@ -132,7 +132,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   guide: {
-    cls: "fighter",
+    cls: "solo",
     position: "dealer",
     item: { name: "손때 묻은 도시 지도", desc: "속도 +3", speed: 3 },
     skills: [
@@ -142,7 +142,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   signal: {
-    cls: "runner",
+    cls: "netrunner",
     position: "dealer",
     item: { name: "도청 안테나", desc: "기절 확률 +10%", stun: 0.1 },
     skills: [
@@ -152,7 +152,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   data: {
-    cls: "runner",
+    cls: "netrunner",
     position: "dealer",
     item: { name: "옛 저장 장치", desc: "치명타 확률 +8%", crit: 0.08 },
     skills: [
@@ -162,7 +162,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   pilot: {
-    cls: "runner",
+    cls: "netrunner",
     position: "dealer",
     item: { name: "관제 고글", desc: "공격력 +5% · 속도 +2", atk: 0.05, speed: 2 },
     skills: [
@@ -172,7 +172,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   neon: {
-    cls: "runner",
+    cls: "netrunner",
     position: "healer",
     item: { name: "골목 단골 명함", desc: "회복 +15%", heal: 0.15 },
     skills: [
@@ -182,7 +182,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   limb: {
-    cls: "tinker",
+    cls: "tech",
     position: "healer",
     item: { name: "현장 수리 키트", desc: "회복 +20%", heal: 0.2 },
     skills: [
@@ -192,7 +192,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   cook: {
-    cls: "tinker",
+    cls: "tech",
     position: "healer",
     item: { name: "보온 도시락통", desc: "회복 +10% · 체력 +10%", heal: 0.1, hp: 0.1 },
     skills: [
@@ -202,7 +202,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   hydro: {
-    cls: "tinker",
+    cls: "tech",
     position: "healer",
     item: { name: "약초 분무기", desc: "회복 +15%", heal: 0.15 },
     skills: [
@@ -212,7 +212,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   solder: {
-    cls: "tinker",
+    cls: "tech",
     position: "dealer",
     item: { name: "개조 테이저", desc: "기절 확률 +10%", stun: 0.1 },
     skills: [
@@ -222,7 +222,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   grid: {
-    cls: "tinker",
+    cls: "tech",
     position: "dealer",
     item: { name: "절연 장갑", desc: "공격력 +5% · 받는 피해 -5%", atk: 0.05, def: 0.05 },
     skills: [
@@ -232,7 +232,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   drone: {
-    cls: "tinker",
+    cls: "tech",
     position: "tank",
     item: { name: "호위 드론", desc: "체력 +15%", hp: 0.15 },
     skills: [
@@ -242,7 +242,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   fungus: {
-    cls: "tinker",
+    cls: "tech",
     position: "dealer",
     item: { name: "포자 주머니", desc: "공격력 +5%", atk: 0.05 },
     skills: [
