@@ -55,7 +55,7 @@
 
 ## 전투·협상 전 장면과 결과 한마디
 
-- 처음 맞닥뜨릴 때만 큰 장면 대화(`SceneDialogue` cinematic, `src/game/city/GangScene.tsx`): 갱단 첫 정복 전투·첫 평화 협상(`FIRST_SCENE`, 갱단원 → 지도자 → 갱단원), 행동대장·두목과의 첫 대면(조직원 `lines.battle`/`lines.negotiate`). 순서: 비교 창(출전자·확률 확인) → 주사위 굴리기 → 대치 장면 → 장면 끝 "주사위를 굴린다"면 그대로 주사위, "물러난다"면 비용 없이 닫힘.
+- 처음 맞닥뜨릴 때만 큰 장면 대화(`SceneDialogue` cinematic, `src/game/city/GangScene.tsx`): 갱단 첫 정복 전투·첫 평화 협상(`FIRST_SCENE`, 갱단원 → 지도자 → 갱단원), 행동대장·두목과의 첫 대면(조직원 `lines.battle`/`lines.negotiate`). 순서: 비교 창(출전자·확률 확인) → "싸우기"·"협상하기"(또는 주사위) → 대치 장면 → 장면 끝 "계속"이면 비교 창으로 돌아와 주사위를 눌러 굴림, "물러난다"면 비용 없이 닫힘.
 - 본 장면은 게임 저장 `scenes`에 기록(명령 `scene`), 장면 동안 시간을 멈춘다.
 - 판정 뒤 결과 장면(큰 장면, 상대 한마디 `lines.after` → 지도자 대답 `lines.reply`, 첫 대면은 `FIRST_AFTER`): 앞 장면을 본 시도면 승패와 상관없이, 아니면 행동대장·두목을 이겼을 때. 결과 장면이 없으면(간부 재도전 패배 등) 결과 창 안에 한마디만.
 - 새 갱단은 행동대장·두목 정의에 `lines`만 쓰면 같은 장면이 나온다. 자리표시 `{building}`·`{buildingObj}`(을/를)·`{buildingTopic}`(은/는)·`{gang}`·`{gangTopic}`·`{leader}`.

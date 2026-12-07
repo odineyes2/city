@@ -9,7 +9,7 @@ test("실제 개척 명령: 복구 외형과 작업자, 완료 후 가동/예비
   await page.getByRole("button", { name: "지도", exact: true }).click();
   await page.getByLabel("옛 식료품점 선택", { exact: true }).click();
   await page.getByRole("button", { name: "평화 협상", exact: true }).click();
-  await page.getByRole("button", { name: "주사위 굴리기", exact: true }).click();
+  await page.getByRole("button", { name: "협상하기", exact: true }).click();
   await page.getByRole("button", { name: "확인", exact: true }).click();
   await page.getByRole("button", { name: "건물 관리", exact: true }).click();
   await page

@@ -24,7 +24,7 @@ describe("정복 전투 창", () => {
       expect(document.querySelector(".vs-half.theirs")!.textContent).toContain(GANG);
       expect(document.body.textContent).toContain(`${GANG}을 몰아냅니다`);
       expect(document.body.textContent).not.toContain("토착 주민");
-      fireEvent.click(screen.getByRole("button", { name: "주사위 굴리기" }));
+      fireEvent.click(screen.getByRole("button", { name: "싸우기" }));
       expect(document.querySelector(".claim-fanfare")).toBeNull();
       flush(() => { vi.advanceTimersByTime(1300); });
       expect(screen.getByRole("heading", { name: "정복 전투 성공" })).toBeTruthy();

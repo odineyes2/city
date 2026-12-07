@@ -98,7 +98,8 @@ export function ClaimButtons({
   const [scene, setScene] = useState<{ kind: Kind; scene: PendingScene; after: Outcome } | null>(null);
   // 결과 장면 뒤에 이어 보여 줄 합류 요청
   const [nextRecruit, setNextRecruit] = useState<{ visitor: string; gang: string } | null>(null);
-  // 비교 창을 먼저 연다. 처음 맞닥뜨리는 장면은 비교 창에서 "주사위 굴리기"를 누르면 나오고, 이어서 주사위가 굴러간다.
+  // 비교 창을 먼저 연다. 처음 맞닥뜨리는 장면은 비교 창에서 "싸우기"·"협상하기"(또는 주사위)를 누르면 나오고,
+  // 장면이 끝나면 비교 창으로 돌아와 주사위를 눌러 굴린다.
   const start = (kind: Kind) => setOpen(kind);
   const visible = game.buildings[building]?.status === "discovered";
   return (
@@ -601,7 +602,7 @@ export function ClaimCheckDialog({
       cancel={phase === "ready" ? { label: "물러나기", onClick: () => onClose() } : undefined}
       confirm={
         phase === "ready"
-          ? { label: "주사위 굴리기", onClick: roll, disabled: secure && !odds.team.length }
+          ? { label: secure ? "싸우기" : "협상하기", onClick: roll, disabled: secure && !odds.team.length }
           : {
               label: done && result.recruit && game.visitors.some((v) => v.id === result.recruit) ? "확인 · 합류 요청 보기" : "확인",
               onClick: () => onClose(closeInfo()),
@@ -705,14 +706,19 @@ export function ClaimCheckDialog({
           onDone={(go) => {
             setStaging(false);
             setIntroDone(true);
-            if (go) doRoll();
-            else onClose();
+            // 장면이 끝나면 비교 창으로 돌아온다(주사위를 눌러 굴린다)
+            if (!go) onClose();
           }}
         />
       )}
       {phase === "ready" && (
         <p className="claim-hint">
-          {secure ? "출전자를 눌러 바꾸기 · " : "주사위를 눌러 굴리세요 · "}우리 눈 20 대성공 · 1 대실패 · 같으면 지키는 쪽 승
+          {introDone
+            ? "주사위를 눌러 굴리세요 · "
+            : secure
+              ? "출전자를 눌러 바꾸기 · 주사위를 눌러도 시작 · "
+              : "주사위를 눌러도 시작 · "}
+          우리 눈 20 대성공 · 1 대실패 · 같으면 지키는 쪽 승
         </p>
       )}
     </MessageDialog>

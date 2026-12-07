@@ -1,6 +1,6 @@
 // 전투·협상 전 이야기 장면(큰 장면 대화): 갱단 첫 대면(전투·협상 각각 한 번), 행동대장·두목과의 첫 대면.
-// 한 판에 한 번만(본 장면은 게임 저장의 scenes에 기록). 비교 창에서 출전자·확률을 보고 "주사위 굴리기"를 누르면 나오고,
-// 장면 끝에서 "주사위를 굴린다"를 고르면 그대로 주사위가 굴러간다. 장면이 떠 있는 동안 시간을 멈춘다.
+// 한 판에 한 번만(본 장면은 게임 저장의 scenes에 기록). 비교 창에서 출전자·확률을 보고 "싸우기"·"협상하기"를 누르면 나오고,
+// 장면 끝에서 "계속"을 누르면 비교 창으로 돌아가 주사위를 눌러 굴린다. 장면이 떠 있는 동안 시간을 멈춘다.
 import { useEffect, useRef } from "react";
 import SceneDialogue, { type SceneSpeaker } from "../dialogue/SceneDialogue";
 import { enemySquad, gangAt, gangLeadersAt } from "../../engine";
@@ -130,12 +130,7 @@ export default function GangScene({
       ]}
       choices={[
         { label: "물러난다", hint: "비용 없이 돌아간다", onClick: () => finish(false) },
-        {
-          label: "주사위를 굴린다",
-          hint: battle ? "정한 출전자로 싸운다" : "조건을 걸고 담판을 짓는다",
-          primary: true,
-          onClick: () => finish(true),
-        },
+        { label: "계속", hint: "판정 창으로 돌아가 주사위를 굴린다", primary: true, onClick: () => finish(true) },
       ]}
     />
   );
