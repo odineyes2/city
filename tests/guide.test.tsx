@@ -2,7 +2,6 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
 import {act,cleanup,fireEvent,render,screen} from "@testing-library/react";
 import {newGame} from "../src/engine";
-import {presentGame} from "../src/game/presentation/GamePresentation";
 import {guideMessage,LESSON_COUNT} from "../src/game/guide/guide";
 import GuideDialogue from "../src/game/guide/GuideDialogue";
 beforeEach(()=>{
@@ -14,41 +13,34 @@ beforeEach(()=>{
   }});
 });
 afterEach(()=>cleanup());
-describe("서린의 상태 안내",()=>{
-  it("실제 원장의 미공급과 주민·작위·계승을 읽고 게임은 변경하지 않는다",()=>{
-    const game=newGame(77), snapshot=structuredClone(game), p=presentGame(game,0);
-    expect(guideMessage(game,p,"status",0).text).toContain("일시정지");
-    p.feedback.water.unmet=1;
-    expect(guideMessage(game,p,"economy",0)).toMatchObject({expression:"concern"});
-    expect(guideMessage(game,p,"economy",0).text).toContain("식수");
-    expect(guideMessage(game,p,"people",0).text).toContain(String(game.people.filter(p=>p.alive).length));
-    expect(game).toEqual(snapshot);
-    game.pendingSuccession=true;
-    expect(guideMessage(game,p,"status",0).text).toContain("계승");
-    game.pendingSuccession=false;game.title="baron";
-    expect(guideMessage(game,p,"diplomacy",0).title).toContain("남작");
-  });
-  it("초기 안내·건너뛰기·접기와 다시 열기·캠페인 UI 저장을 지원한다",()=>{
-    const game=newGame(78), onNavigate=vi.fn(), props={game,presentation:presentGame(game,0),active:true,onNavigate};
-    const {unmount}=render(<GuideDialogue {...props}/>);
+describe("서린의 첫 안내",()=>{
+  it("새 게임 처음에만 보이고, 건너뛰거나 끝내면 그 판에서는 다시 나오지 않는다",()=>{
+    const game=newGame(78), onNavigate=vi.fn(), props={game,active:true,onNavigate};
+    const {unmount,container}=render(<GuideDialogue {...props}/>);
     expect(screen.getByText(`처음 안내 1 / ${LESSON_COUNT}`)).toBeTruthy();
     fireEvent.click(screen.getByRole("button",{name:"다음"}));
     fireEvent.click(screen.getByRole("button",{name:"거점 내부 살펴보기"}));
     expect(onNavigate).toHaveBeenCalledWith("building");
     fireEvent.click(screen.getByRole("button",{name:"안내 건너뛰기"}));
-    fireEvent.click(screen.getByRole("button",{name:"서린 안내 접기"}));
-    expect(screen.getByRole("button",{name:"서린의 안내"})).toBeTruthy();
+    expect(container.querySelector(".guide-dialogue")).toBeNull();
+    expect(screen.queryByRole("button",{name:"서린의 안내"})).toBeNull();
     unmount(); render(<GuideDialogue {...props}/>);
-    expect(screen.getByRole("button",{name:"서린의 안내"})).toBeTruthy();
-    fireEvent.click(screen.getByRole("button",{name:"서린의 안내"}));
-    fireEvent.click(screen.getByRole("button",{name:"처음 안내 다시 보기"}));
-    expect(screen.getByText(`처음 안내 1 / ${LESSON_COUNT}`)).toBeTruthy();
+    expect(document.querySelector(".guide-dialogue")).toBeNull();
+  });
+  it("안내 기록이 없는 오래된 판과 옛 물어보기 상태의 판에서는 보이지 않는다",()=>{
+    const old=newGame(83); old.hour=48;
+    const a=render(<GuideDialogue game={old} active onNavigate={vi.fn()}/>);
+    expect(a.container.querySelector(".guide-dialogue")).toBeNull(); a.unmount();
+    const g=newGame(84);
+    window.localStorage.setItem("ashen-city-guide-v1",JSON.stringify({campaign:g.campaignId,open:true,topic:"status",step:0}));
+    const b=render(<GuideDialogue game={g} active onNavigate={vi.fn()}/>);
+    expect(b.container.querySelector(".guide-dialogue")).toBeNull();
   });
   it("첫 안내는 지도 위 하단 대사창으로, 짚는 요소를 빛내고 지도를 움직이면 다음으로 넘어간다",()=>{
     vi.useFakeTimers();
     try {
       document.body.insertAdjacentHTML("beforeend",'<div class="city-foundation"><canvas id="map"></canvas></div><div class="world-stock">자원</div><details class="city-index"><summary>구역 건물</summary></details>');
-      const game=newGame(80), props={game,presentation:presentGame(game,0),active:true,onNavigate:vi.fn()};
+      const game=newGame(80), props={game,active:true,onNavigate:vi.fn()};
       const {container}=render(<GuideDialogue {...props}/>);
       expect(container.querySelector(".guide-dialogue--strip")).toBeTruthy();
       const portrait=screen.getByRole("img",{name:"서린"});
@@ -68,20 +60,18 @@ describe("서린의 상태 안내",()=>{
       fireEvent.click(screen.getByRole("button",{name:"안내 건너뛰기"}));
       expect(container.querySelector(".guide-dialogue--strip")).toBeNull();
       expect(document.querySelector(".guide-spot")).toBeNull();
-      expect(screen.getByRole("navigation",{name:"서린에게 물어보기"})).toBeTruthy();
     } finally { vi.useRealTimers(); document.querySelectorAll(".city-foundation,.world-stock,.city-index").forEach(e=>e.remove()); }
   });
   it("손가락 화면이면 첫 안내가 손가락 조작을 알려 준다",()=>{
-    const game=newGame(81), p=presentGame(game,0);
-    expect(guideMessage(game,p,"intro",0).text).toContain("휠");
-    expect(guideMessage(game,p,"intro",0,true).text).toContain("두 손가락");
-    expect(guideMessage(game,p,"intro",1,true).text).not.toContain("손가락");
+    expect(guideMessage(0).text).toContain("휠");
+    expect(guideMessage(0,true).text).toContain("두 손가락");
+    expect(guideMessage(1,true).text).not.toContain("손가락");
   });
   it("대사는 한 글자씩 나오고, 누르면 바로 끝까지 보이며 화면 낭독용 전체 문장은 늘 있다",()=>{
     vi.useFakeTimers();
     try {
-      const game=newGame(82), p=presentGame(game,0), props={game,presentation:p,active:true,onNavigate:vi.fn()};
-      const full=guideMessage(game,p,"intro",0).text;
+      const game=newGame(82), props={game,active:true,onNavigate:vi.fn()};
+      const full=guideMessage(0).text;
       const {container}=render(<GuideDialogue {...props}/>);
       const typed=()=>container.querySelector(".guide-typed")!.textContent!;
       expect(container.querySelector(".guide-sr")!.textContent).toBe(full);
@@ -95,7 +85,7 @@ describe("서린의 상태 안내",()=>{
   });
   it("다른 오버레이에서는 숨기고 손상된 UI 저장을 게임 저장과 분리한다",()=>{
     window.localStorage.setItem("ashen-city-guide-v1",'{broken');
-    const game=newGame(79), props={game,presentation:presentGame(game,0),onNavigate:vi.fn()};
+    const game=newGame(79), props={game,onNavigate:vi.fn()};
     const {rerender}=render(<GuideDialogue {...props} active={false}/>);
     expect(screen.queryByRole("button",{name:"다음"})).toBeNull();
     rerender(<GuideDialogue {...props} active/>);

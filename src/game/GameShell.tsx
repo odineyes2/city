@@ -259,7 +259,7 @@ export default function GameShell({
             ))}
           </nav>
         )}
-        <GuideDialogue key={game.campaignId} game={game} presentation={presentation} active={active}
+        <GuideDialogue key={game.campaignId} game={game} active={active}
           onNavigate={(next)=>{if(next==="building") {const home=presentation.city.find(b=>b.owned);if(home) onSelect(home.id);} onView(next);}} />
         {!active && (
           <OverlayHeader

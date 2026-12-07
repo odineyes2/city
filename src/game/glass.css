@@ -1381,3 +1381,8 @@
   font-style: normal;
   text-align: center;
 }
+
+/* 성능 표시는 백틱(`)으로 켤 때만 보인다(RendererStats.tsx) */
+.renderer-stats[hidden] {
+  display: none !important;
+}
