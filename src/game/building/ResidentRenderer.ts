@@ -39,7 +39,7 @@ export class ResidentRenderer {
   private patrol = 0;
   private departed = false;
   private chosen = false;
-  /** ?chibi=seorin 미리보기: 도형 대신 서린 치비 */
+  /** ?chibi=seorin|frames 미리보기: 도형 대신 서린 치비 */
   private chibi: SeorinChibi | null = null;
   constructor(
     person: ResidentPresentation,
@@ -71,8 +71,9 @@ export class ResidentRenderer {
       leftArm: this.leftArm, rightArm: this.rightArm,
     }, person.role, seed, look, person.gender === "female");
     this.body.addChild(this.gear);
-    if (chibiPreview()) {
-      this.chibi = new SeorinChibi(seed);
+    const chibi = chibiPreview();
+    if (chibi) {
+      this.chibi = new SeorinChibi(seed, chibi === "frames");
       this.body.visible = false;
       this.container.addChild(this.chibi.container);
     }

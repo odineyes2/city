@@ -1,9 +1,11 @@
 // 서린 치비(그림 조각 인형) — 실제 게임 화면 미리보기용.
 // 주소에 ?chibi=seorin을 붙이면 켜지고(이 브라우저에 기억), ?chibi=off로 끈다. 켜지면 건물 안 주민이 모두 서린 치비로 그려진다.
+// ?chibi=frames는 걷기·서 있기를 AI 영상에서 뽑은 프레임 그림(seorin-frames)으로, 나머지는 조각 인형으로 그린다(비교 시험).
 // 조각·관절 값은 art/chibi/seorin/rig.json(시안 cut2.py가 만든 것). 옆모습(S)·정면(F)·앉기(T) 세 몸과 표정별 머리.
 import { Assets, Container, Sprite, Texture } from "pixi.js";
 import type { AnimationState } from "../presentation/GamePresentation";
 import rigJson from "./art/chibi/seorin/rig.json";
+import frameMeta from "./art/chibi/seorin-frames/meta.json";
 
 type Kind = "F" | "S" | "T";
 type Mood = "neutral" | "joy" | "tired" | "sad";
@@ -22,16 +24,34 @@ function loadTextures() {
   return loading;
 }
 
-/** 미리보기 스위치. 주소의 ?chibi=seorin|off를 브라우저에 기억한다. */
-export function chibiPreview(): boolean {
+export type ChibiMode = "seorin" | "frames";
+/** 미리보기 스위치. 주소의 ?chibi=seorin|frames|off를 브라우저에 기억한다. */
+export function chibiPreview(): ChibiMode | null {
   try {
     const q = new URLSearchParams(location.search).get("chibi");
-    if (q === "seorin") localStorage.setItem("city.chibi", "seorin");
+    if (q === "seorin" || q === "frames") localStorage.setItem("city.chibi", q);
     if (q === "off") localStorage.removeItem("city.chibi");
-    return localStorage.getItem("city.chibi") === "seorin";
+    const v = localStorage.getItem("city.chibi");
+    return v === "seorin" || v === "frames" ? v : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+// 프레임 그림(걷기 17장 = 두 걸음, 서 있기 60장 = 5초 반복). 오른쪽을 본 옆모습·정면.
+const frameFiles = import.meta.glob("./art/chibi/seorin-frames/*/*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+type Clip = "walk" | "idle";
+const clipUrls = (clip: Clip) =>
+  Object.keys(frameFiles).filter((k) => k.includes(`/seorin-frames/${clip}/`)).sort().map((k) => frameFiles[k]);
+const clipTextures: Record<Clip, (Texture | null)[]> = { walk: [], idle: [] };
+let framesLoading: Promise<void> | null = null;
+function loadFrames() {
+  framesLoading ??= Promise.all((["walk", "idle"] as Clip[]).map(async (clip) => {
+    const urls = clipUrls(clip);
+    clipTextures[clip] = urls.map(() => null);
+    await Promise.allSettled(urls.map(async (u, i) => { clipTextures[clip][i] = await Assets.load<Texture>(u); }));
+  })).then(() => undefined);
+  return framesLoading;
 }
 
 /** 사기 → 기분(시안 임시 경계: 70 이상 높음, 50 미만 낮음, 30 미만 슬픔) */
@@ -103,7 +123,8 @@ export class SeorinChibi {
   readonly container = new Container();
   private bodies: Record<Kind, Body>;
   private holder = new Container();
-  constructor(private seed: number) {
+  private film: Sprite | null = null;
+  constructor(private seed: number, frames = false) {
     this.bodies = {
       S: new Body("S", [["far", "arm"], ["legB", "legBack"], ["legF", "legFront"], ["body", "body"], ["arm", "arm"]]),
       F: new Body("F", [["legL", "legL"], ["legR", "legR"], ["body", "body"], ["armL", "armL"], ["armR", "armR"]]),
@@ -114,10 +135,36 @@ export class SeorinChibi {
     this.container.addChild(this.holder);
     for (const b of Object.values(this.bodies)) this.holder.addChild(b.root);
     void loadTextures();
+    if (frames) {
+      this.film = new Sprite(Texture.EMPTY);
+      this.film.anchor.set(0.5, 1);
+      this.film.visible = false;
+      this.container.addChild(this.film);
+      void loadFrames();
+    }
+  }
+
+  /** 프레임 그림으로 그릴 수 있으면 그리고 true. phase로 장을 골라 게임 배속·일시정지를 따른다 */
+  private drawFilm(state: AnimationState, mood: Mood, phase: number, facing: number) {
+    const clip: Clip | null = state === "walking" ? "walk" : state === "idle" ? "idle" : null;
+    if (!this.film || !clip) return false;
+    const list = clipTextures[clip], meta = (frameMeta as Record<Clip, { count: number; fps: number }>)[clip];
+    const rate = clip === "walk" ? MOOD[mood].speed : 1;
+    const tex = list.length ? list[Math.floor(phase * meta.fps * rate + this.seed) % list.length] : null;
+    if (!tex) return false;   // 아직 못 받았으면 조각 인형으로
+    this.film.texture = tex;
+    const k = HEIGHT / tex.height;
+    this.film.scale.set(k * (clip === "walk" ? facing : 1), k);
+    this.film.visible = true;
+    this.holder.visible = false;
+    return true;
   }
 
   draw(state: AnimationState, morale: number, phase: number, facing: number) {
     const mood = moodOf(morale);
+    if (this.drawFilm(state, mood, phase, facing)) return;
+    if (this.film) this.film.visible = false;
+    this.holder.visible = true;
     const m = MOOD[mood];
     const kind: Kind = state === "resting" || state === "injured" ? "T" : state === "idle" ? "F" : "S";
     for (const [k, b] of Object.entries(this.bodies)) b.root.visible = k === kind;
