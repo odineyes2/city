@@ -61,7 +61,7 @@ export const crewPeople = (s: GameState, job: { crew?: string[] }) =>
   (job.crew ?? [])
     .map((id) => s.people.find((p) => p.id === id && p.alive))
     .filter((p): p is GameState["people"][number] => !!p);
-/** 공사가 지금 진행되는 속도(1/ms). 일시정지·종료 중에는 멈춘다. */
+/** 공사가 지금 진행되는 속도(1/ms). 게임 배속을 따르고, 일시정지·종료 중에는 멈춘다. */
 export function jobRate(s: GameState, job: JobRef["job"], crew = crewPeople(s, job)) {
   if (!s.clock.speed || s.ended || s.pendingSuccession || !job.durationMs) return 0;
   if (!crew.length) return 0;
@@ -69,8 +69,11 @@ export function jobRate(s: GameState, job: JobRef["job"], crew = crewPeople(s, j
   if (!hasForeman(crew, (job as { foreman?: number }).foreman ?? 0)) return 0;
   const skill =
     crew.reduce((n, p) => n + repairFactor(p), 0) / crew.length;
-  return (crewFactor(crew.length) * skill) / job.durationMs;
+  // 배속을 따른다(2배속이면 2배 빠르게). 부재 중에는 저장을 불러올 때 1배속으로 정산한다(save.ts).
+  return (crewFactor(crew.length) * skill * s.clock.speed) / job.durationMs;
 }
+/** 화면에 보이는 공사 예상 시간의 배속(일시정지면 1배속 기준으로 보여 준다) */
+export const jobSpeed = (s: GameState) => s.clock.speed || 1;
 /** 지금 시각 기준 진행률(0~100) */
 export function liveProgress(s: GameState, ref: JobRef, now: number) {
   const since = Math.max(0, now - (ref.job.tickedAt ?? now));
@@ -91,6 +94,18 @@ export function settleJobs(s: GameState, now: number) {
       s.people.some((p) => p.id === id && p.alive),
     );
   }
+}
+/** 부재 중 공사 정산: 배속과 상관없이 1배속(실제 시간)으로 now까지 진행한다. 흐른 시간이 없으면 건드리지 않는다. */
+export function settleOffline(s: GameState, now: number) {
+  const speed = s.clock.speed;
+  if (speed <= 1) return;
+  s.clock.speed = 1;
+  for (const ref of listJobs(s))
+    if (now > (ref.job.tickedAt ?? now)) {
+      ref.setProgress(liveProgress(s, ref, now));
+      ref.job.tickedAt = now;
+    }
+  s.clock.speed = speed;
 }
 /** 정산이 필요한가: 끝난 공사, 사라진 인원, 오래된 정산 */
 export function needsSettle(s: GameState, now: number) {

@@ -25,6 +25,7 @@ import {
   findJob,
   formatDuration,
   jobOf,
+  jobSpeed,
   listJobs,
   liveProgress,
   remainingMs,
@@ -152,6 +153,9 @@ export function CrewPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [limit, need],
   );
+  // 예상 시간은 지금 배속 기준(공사는 배속을 따른다)
+  const speed = jobSpeed(game),
+    dur = (k: number) => formatDuration(ms / speed / crewFactor(k));
   const toggle = (id: string) =>
     onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   const chosen = selected.map((id) => people.find((p) => p.id === id)).filter((p): p is Person => !!p);
@@ -177,14 +181,14 @@ export function CrewPicker({
         </div>
         <div className="crew-time" aria-label="인원별 예상 시간">
           <span>완료까지</span>
-          <b>{n ? formatDuration(ms / crewFactor(n)) : "인원 없음"}</b>
+          <b>{n ? dur(n) : "인원 없음"}</b>
           <span>
-            {n}/{limit}명
+            {n}/{limit}명{speed > 1 ? ` · ${speed}배속` : ""}
           </span>
           <div className="crew-scale">
             {Array.from({ length: limit }, (_, i) => i + 1).map((k) => (
-              <span key={k} className={k === n ? "on" : ""} title={formatDuration(ms / crewFactor(k))}>
-                {k}명 {formatDuration(ms / crewFactor(k))}
+              <span key={k} className={k === n ? "on" : ""} title={dur(k)}>
+                {k}명 {dur(k)}
               </span>
             ))}
           </div>

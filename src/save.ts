@@ -23,6 +23,7 @@ import { genderFor } from "./data";
 import { BACKGROUNDS, MAPS, TRAITS } from "./origins";
 import { DEFAULT_PRIORITIES, RESOURCES, TIME } from "./config";
 import { offlineElapsed } from "./time";
+import { settleOffline } from "./jobs";
 import { blankReign, needHarm, REIGN_COUNTS } from "./reign";
 import type { Assignment, GameState, JobCrew, ResidentLookChoice, Resource, Stock } from "./model";
 const roles = ["farmer", "engineer", "scavenger", "guard"],
@@ -910,6 +911,8 @@ export function deserialize(
 ): GameState {
   valid(num(now, 0, 1e15));
   const s = decodeSave(raw);
+  // 부재 중 공사는 배속과 상관없이 실제 시간(1배속)으로 진행한다(접속 중에만 배속을 따른다)
+  if (options.offline !== false) settleOffline(s, now);
   if ((options.consumedThrough ?? 0) > s.lastSavedAt)
     s.clock.offlineRemainderMs = 0;
   const elapsed =

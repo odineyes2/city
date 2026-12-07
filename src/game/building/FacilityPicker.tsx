@@ -21,7 +21,7 @@ import {
   jobForemanNeed,
   jobQuote,
 } from "../../engine";
-import { formatDuration } from "../../jobs";
+import { formatDuration, jobSpeed } from "../../jobs";
 import { CrewPicker, suggestCrew } from "../../JobControls";
 import { kindForFacility } from "../presentation/GamePresentation";
 import type { RoomPresentation } from "../presentation/GamePresentation";
@@ -382,7 +382,7 @@ export default function FacilityPicker({
                     <small>{FACILITIES[selected].name} 1단계 · 업그레이드하면 {facilityName(selected, 2)} → {facilityName(selected, 3)}</small>
                     <small>{FACILITIES[selected].description}</small>
                     <small>
-                      1명 {formatDuration(quote.ms)} · 자재 {roomQuote(b, index, selected).materials}
+                      1명 {formatDuration(quote.ms / jobSpeed(game))} · 자재 {roomQuote(b, index, selected).materials}
                     </small>
                   </div>
                 </div>

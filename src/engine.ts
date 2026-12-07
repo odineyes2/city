@@ -103,6 +103,7 @@ import {
   crewPeople,
   findJob,
   formatDuration,
+  jobSpeed,
   listJobs,
   needsSettle,
   settleJobs,
@@ -1813,10 +1814,13 @@ export function dispatch(source: GameState, command: Command): Result {
     ].slice(-256);
   return result;
 }
-const timeText = (q: { ms: number; crew: number }, crew?: string[]) =>
-  crew?.length
-    ? `${crew.length}명 약 ${formatDuration(q.ms / crewFactor(crew.length))}`
-    : `1명 ${formatDuration(q.ms)} ~ ${q.crew}명 ${formatDuration(q.ms / crewFactor(q.crew))}`;
+/** 공사 예상 시간 문구(지금 배속 기준) */
+const timeText = (s: GameState, q: { ms: number; crew: number }, crew?: string[]) => {
+  const ms = q.ms / jobSpeed(s);
+  return crew?.length
+    ? `${crew.length}명 약 ${formatDuration(ms / crewFactor(crew.length))}`
+    : `1명 ${formatDuration(ms)} ~ ${q.crew}명 ${formatDuration(ms / crewFactor(q.crew))}`;
+};
 /** 진행 중인 공사의 배정 한도 */
 export function jobCrewLimit(s: GameState, ref: JobRef) {
   const b = ref.building;
@@ -1920,20 +1924,20 @@ export function actionInfo(s: GameState, command: Command) {
     if (b) {
       const q = restoreQuote(b);
       const open = roomSlots(b) - b.rooms.filter((r) => r.facility).length;
-      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)} · ${needsRepair(b) ? "수리 중 시설 멈춤 · 완료 후 효율 100%, " : "완료 후 "}빈 칸 ${open}개`;
+      cost = `자재 ${q.materials} 선납 · ${timeText(s, q, command.crew)} · ${needsRepair(b) ? "수리 중 시설 멈춤 · 완료 후 효율 100%, " : "완료 후 "}빈 칸 ${open}개`;
     }
   }
   if (command.type === "room") {
     const b = s.buildings[command.building];
     if (b?.rooms[command.room]) {
       const q = roomQuote(b, command.room, command.facility);
-      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)} · 적합 ×${q.fit.toFixed(2)}`;
+      cost = `자재 ${q.materials} 선납 · ${timeText(s, q, command.crew)} · 적합 ×${q.fit.toFixed(2)}`;
     }
   }
   if (command.type === "upgrade") {
     const b = s.buildings[command.building],
       q = b ? upgradeQuote(b, command.room) : null;
-    if (q) cost = `자재 ${q.materials} · 부품 ${q.parts} 선납 · ${timeText(q, command.crew)} · ${q.next}단계`;
+    if (q) cost = `자재 ${q.materials} · 부품 ${q.parts} 선납 · ${timeText(s, q, command.crew)} · ${q.next}단계`;
   }
   if (command.type === "expedition") {
     const n = command.people?.length || 1;
@@ -1954,7 +1958,7 @@ export function actionInfo(s: GameState, command: Command) {
                 ),
               );
       const need = jobForemanNeed(s, command);
-      cost = `자재 ${q.materials} 선납 · ${timeText(q, command.crew)}${need ? ` · 시공 ${need} 책임자 필요` : ""}${main.id === 0 && command.type === "expand" ? " · 완료 후 빈 칸 +1 · 굴착 중에도 운영" : " · 공사 중 생산 중단"}`;
+      cost = `자재 ${q.materials} 선납 · ${timeText(s, q, command.crew)}${need ? ` · 시공 ${need} 책임자 필요` : ""}${main.id === 0 && command.type === "expand" ? " · 완료 후 빈 칸 +1 · 굴착 중에도 운영" : " · 공사 중 생산 중단"}`;
     }
   }
   return { allowed: !result.error, reason: result.error ?? "", cost };
