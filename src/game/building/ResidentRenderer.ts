@@ -10,6 +10,7 @@ import { rect, label } from "./RoomRenderer";
 import { residentLook } from "./residentLook";
 import { dressRefugeResident, type FaceRig } from "./RefugeResidentArt";
 import { drawBubble, residentBubble, type BubbleKind } from "./ResidentBubble";
+import { chibiPreview, SeorinChibi } from "./SeorinChibi";
 // 화면 전환 동안만 표시 위치를 보존한다. 게임 저장에는 쓰지 않으며 캠페인 변경 시 폐기한다.
 const memory = new Map<
   string,
@@ -38,6 +39,8 @@ export class ResidentRenderer {
   private patrol = 0;
   private departed = false;
   private chosen = false;
+  /** ?chibi=seorin 미리보기: 도형 대신 서린 치비 */
+  private chibi: SeorinChibi | null = null;
   constructor(
     person: ResidentPresentation,
     private model: BuildingPresentation,
@@ -68,6 +71,11 @@ export class ResidentRenderer {
       leftArm: this.leftArm, rightArm: this.rightArm,
     }, person.role, seed, look, person.gender === "female");
     this.body.addChild(this.gear);
+    if (chibiPreview()) {
+      this.chibi = new SeorinChibi(seed);
+      this.body.visible = false;
+      this.container.addChild(this.chibi.container);
+    }
     this.container.addChild(this.bubble);
     this.name = label(person.name, -20, -72, 9, 0xe6dfbb);
     this.name.visible = false;
@@ -157,6 +165,11 @@ export class ResidentRenderer {
         ? "walking"
         : this.current.state,
       p = residentPose(state, this.phase, this.current.area, this.seed);
+    if (this.chibi) {
+      this.chibi.draw(state, this.current.morale, this.phase, this.motion.facing);
+      this.drawBubble(p.sit);
+      return;
+    }
     // 통통한 몸: 숨쉬기·걸음에 맞춰 살짝 눌렸다 늘어난다(발밑 기준)
     this.body.scale.set(this.motion.facing, p.squash);
     this.body.rotation = p.lean;
@@ -170,13 +183,7 @@ export class ResidentRenderer {
     // 깜빡임(사람마다 박자가 다르다), 쉬는 사람은 눈을 감는다
     const blink = (this.phase + (this.seed % 7) * 0.53) % (3.2 + (this.seed % 5) * 0.4) < 0.13;
     this.face.eyes.scale.y = state === "resting" || blink ? 0.15 : 1;
-    const kind = residentBubble(this.current, this.phase, this.seed);
-    if (kind !== this.bubbleKind) {
-      this.bubbleKind = kind;
-      drawBubble(this.bubble, kind);
-    }
-    this.bubble.visible = !!kind;
-    this.bubble.position.set(10, -64 + Math.sin(this.phase * 2.2) * 1.5 + (p.sit ? 6 : 0));
+    this.drawBubble(p.sit);
     this.gear.clear();
     if (this.current.state === "injured") {
       // 팔걸이 붕대
@@ -210,6 +217,15 @@ export class ResidentRenderer {
         .stroke({ color: 0xced0ae, width: 2.4 });
       this.gear.circle(12, -20, 2).fill(0x8a8f78);
     }
+  }
+  private drawBubble(sit: boolean) {
+    const kind = residentBubble(this.current, this.phase, this.seed);
+    if (kind !== this.bubbleKind) {
+      this.bubbleKind = kind;
+      drawBubble(this.bubble, kind);
+    }
+    this.bubble.visible = !!kind;
+    this.bubble.position.set(10, -64 + Math.sin(this.phase * 2.2) * 1.5 + (sit ? 6 : 0));
   }
   get id() {
     return this.current.id;
