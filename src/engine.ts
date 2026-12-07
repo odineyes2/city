@@ -724,7 +724,9 @@ export function advance(
     s.visitors = s.visitors.filter((v) => {
       if (s.hour < v.leaves) return true;
       const home = v.from !== undefined ? s.buildings[v.from] : undefined;
-      if (home?.locals) {
+      if (home && v.onSite) {
+        log(s, `${josa(v.name, "은", "는")} ${home.name}에 남아 기다리기로 했습니다.`, "system");
+      } else if (home?.locals) {
         home.locals.trust = Math.max(0, home.locals.trust - LIBERATION.declinePenalty);
         log(s, `답이 없어 ${v.name}은(는) ${home.name}으로 돌아갔습니다. 원래 주민들의 신뢰가 조금 내려갔습니다.`, "system");
       } else log(s, `답이 없어 ${v.name}을(를) 돌려보냈습니다. 다른 곳을 찾아 떠났습니다.`, "system");
@@ -1200,6 +1202,9 @@ function execute(source: GameState, command: Command): Result {
         home.locals.trust = Math.max(0, home.locals.trust - LIBERATION.joinTrustCost);
       }
       log(s, `${v.name} 합류${local ? `(${home!.name} 원래 주민)` : ""}. 새벽 공동체가 ${living(s).length}명이 되었습니다.`, "work", true);
+    } else if (v.onSite) {
+      // 그 자리에서 청한 사람은 "다음에"로 미뤄도 원래 주민으로 남고, 신뢰가 쌓이면 다시 찾아온다
+      log(s, `${josa(v.name, "은", "는")} ${home?.name ?? "살던 곳"}에 남기로 했습니다. 신뢰가 쌓이면 다시 찾아올 겁니다.`, "system");
     } else {
       if (local && home?.locals) home.locals.trust = Math.max(0, home.locals.trust - LIBERATION.declinePenalty);
       log(s, `${v.name}을(를) 돌려보냈습니다.${local ? " 원래 주민들의 신뢰가 조금 내려갔습니다." : ""}`, "system");
@@ -1433,7 +1438,8 @@ function execute(source: GameState, command: Command): Result {
       const lock = gangLock(s, b);
       if (lock) return fail(lock);
       // 갱단 건물이면 확보한 뒤 행동대장·두목 처리를 위해 미리 잡아 둔다(확보하면 owner가 바뀐다)
-      const gang = gangAt(s, b);
+      const gang = gangAt(s, b),
+        leaderHere = gangLeadersAt(s, b).length > 0;
       if (command.type === "negotiate") {
         const f = s.factions.find((f) => f.id === b.owner);
         // 행동대장·두목이 지키는 곳은 협상 보급이 두 배
@@ -1565,6 +1571,24 @@ function execute(source: GameState, command: Command): Result {
         }${locals ? ` 원래 주민 ${locals}명이 남아 일합니다.` : ""}`,
         "work",
       );
+      // 그 자리에서 원래 주민 한 명이 합류를 청할 수 있다(대성공이면 반드시). 받을지는 대화 창에서 고른다.
+      const chance =
+        (battle ? LIBERATION.recruitBattle : LIBERATION.recruitNegotiate) +
+        (leaderHere ? LIBERATION.recruitLeader : 0);
+      if (
+        locals > 0 &&
+        !s.visitors.some((v) => v.from === b.id) &&
+        (s.lastCheck?.die === 20 || random(s) < chance)
+      ) {
+        const v = makeVisitor(s);
+        v.from = b.id;
+        v.onSite = battle ? "battle" : "negotiate";
+        v.story = `${b.name}에서 갱단 밑에 살아왔다. ${v.story}`.slice(0, 500);
+        v.leaves = s.hour + LIBERATION.stay;
+        s.visitors.push(v);
+        if (s.lastCheck) s.lastCheck.recruit = v.id;
+        log(s, `${b.name}의 원래 주민 ${josa(v.name, "이", "가")} 그 자리에서 합류를 청합니다.`, "system", true);
+      }
     }
     if (command.type === "room") {
       const index = command.room,

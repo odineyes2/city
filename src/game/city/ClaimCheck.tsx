@@ -26,6 +26,7 @@ import { GANGS, gangPortrait } from "../../gangs";
 import type { Command, GameState, Person } from "../../model";
 import ResidentPortrait from "../building/ResidentPortrait";
 import { josa } from "../../korean";
+import RecruitScene from "./RecruitScene";
 import "./claim-check.css";
 
 type Act = (command: Command) => void;
@@ -89,6 +90,8 @@ export function ClaimButtons({
 }) {
   // 판정 창은 건물이 확보돼 버튼이 사라진 뒤에도 결과를 보여 줘야 해서, 버튼과 따로 상태를 둔다.
   const [open, setOpen] = useState<Kind | null>(null);
+  // 이긴 그 자리에서 합류를 청한 사람(판정 창을 닫으면 대화 장면으로 이어진다)
+  const [recruit, setRecruit] = useState<{ visitor: string; gang: string } | null>(null);
   const visible = game.buildings[building]?.status === "discovered";
   return (
     <>
@@ -131,8 +134,14 @@ export function ClaimButtons({
           act={act}
           building={building}
           kind={open}
-          onClose={() => setOpen(null)}
+          onClose={(next) => {
+            setOpen(null);
+            if (next) setRecruit(next);
+          }}
         />
+      )}
+      {recruit && (
+        <RecruitScene game={game} act={act} visitor={recruit.visitor} gang={recruit.gang} onClose={() => setRecruit(null)} />
       )}
     </>
   );
@@ -404,7 +413,8 @@ export function ClaimCheckDialog({
   act: Act;
   building: number;
   kind: Kind;
-  onClose: () => void;
+  /** 판정 뒤 합류를 청한 사람이 있으면 그 방문자와 갱단 이름을 넘긴다 */
+  onClose: (recruit?: { visitor: string; gang: string }) => void;
 }) {
   const b = game.buildings[building];
   const secure = kind === "secure";
@@ -467,6 +477,7 @@ export function ClaimCheckDialog({
     : "";
   const stakesOld = b.owner !== "player" ? (b.oldFacility ?? bestOldFacility(b)) : null;
   const won = !!done && result.won;
+  const recruitNote = done && result.recruit ? " 원래 주민 한 명이 그 자리에서 합류를 청합니다." : "";
   const lost = !!done && !result.won;
   const leaders = odds.squad.filter((u) => u.member.rank !== "grunt");
   const leaderNote = leaders.length
@@ -477,8 +488,8 @@ export function ClaimCheckDialog({
       ? secure
         ? (names.faction
             ? `${josa(b.name, "을", "를")} 무력으로 확보했습니다.`
-            : `${josa(names.gang, "을", "를")} 몰아내고 ${josa(b.name, "을", "를")} 되찾았습니다.`) + stayNote
-        : `${josa(theirName, "이", "가")} 조건을 받아들여 ${josa(b.name, "을", "를")} 넘겨주었습니다.` + stayNote
+            : `${josa(names.gang, "을", "를")} 몰아내고 ${josa(b.name, "을", "를")} 되찾았습니다.`) + stayNote + recruitNote
+        : `${josa(theirName, "이", "가")} 조건을 받아들여 ${josa(b.name, "을", "를")} 넘겨주었습니다.` + stayNote + recruitNote
       : secure
         ? "공격이 막혔습니다. 출전한 사람들이 부상을 입고 물러났습니다."
         : "협상이 결렬되었습니다. 성의 표시로 보급 절반을 썼습니다."
@@ -497,12 +508,21 @@ export function ClaimCheckDialog({
       title={done ? `${CLAIM_LABEL[kind]} ${won ? "성공" : "실패"}` : CLAIM_LABEL[kind]}
       message={message}
       wide
-      onDismiss={phase === "rolling" ? undefined : onClose}
-      cancel={phase === "ready" ? { label: "물러나기", onClick: onClose } : undefined}
+      onDismiss={phase === "rolling" ? undefined : () => onClose()}
+      cancel={phase === "ready" ? { label: "물러나기", onClick: () => onClose() } : undefined}
       confirm={
         phase === "ready"
           ? { label: "주사위 굴리기", onClick: roll, disabled: secure && !odds.team.length }
-          : { label: "확인", onClick: onClose, disabled: phase === "rolling" }
+          : {
+              label: done && result.recruit && game.visitors.some((v) => v.id === result.recruit) ? "확인 · 합류 요청 보기" : "확인",
+              onClick: () =>
+                onClose(
+                  done && result.recruit && game.visitors.some((v) => v.id === result.recruit)
+                    ? { visitor: result.recruit, gang: names.faction ?? names.gang }
+                    : undefined,
+                ),
+              disabled: phase === "rolling",
+            }
       }
     >
       {secure ? (

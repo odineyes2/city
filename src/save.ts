@@ -364,7 +364,8 @@ export function decodeSave(raw: string): GameState {
           text(v.story, 500) &&
           num(v.arrived, 0, 1e9) &&
           num(v.leaves, 0, 1e9) &&
-          (v.from === undefined || integer(v.from, 1, 19)),
+          (v.from === undefined || integer(v.from, 1, 19)) &&
+          (v.onSite === undefined || v.onSite === "battle" || v.onSite === "negotiate"),
       ),
   );
   valid(

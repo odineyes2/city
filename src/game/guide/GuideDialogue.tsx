@@ -5,6 +5,7 @@ import type { GameState } from "../../model";
 import type { GamePresentation } from "../presentation/GamePresentation";
 import { guideMessage, LESSON_COUNT, type GuideTopic } from "./guide";
 import SeorinPortrait from "./SeorinPortrait";
+import { useTyping } from "../dialogue/useTyping";
 import "./guide.css";
 
 const INTRO_OBJECTIVES = [
@@ -16,22 +17,6 @@ const INTRO_OBJECTIVES = [
 ] as const;
 
 const KEY = "ashen-city-guide-v1";
-const TYPE_MS = 30;
-/** 대사를 한 글자씩 보여 준다. 누르면 바로 끝까지. 동작 줄이기 설정이면 처음부터 전부. */
-function useTyping(text: string) {
-  const instant = (() => { try { return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false; } catch { return false; } })();
-  const [count, setCount] = useState(instant ? text.length : 0);
-  useEffect(() => {
-    if (instant) { setCount(text.length); return; }
-    setCount(0);
-    // 타이머가 늦게 와도(3D 화면이 바쁠 때) 흐른 시간만큼 따라잡는다
-    const start = Date.now();
-    const id = window.setInterval(() => { const n = Math.floor((Date.now() - start) / TYPE_MS); setCount(n); if (n >= text.length) window.clearInterval(id); }, TYPE_MS);
-    return () => window.clearInterval(id);
-  }, [text, instant]);
-  const typing = count < text.length;
-  return { shown: typing ? text.slice(0, count) : text, typing, skip: () => setCount(text.length) };
-}
 interface GuideSession { campaign: string; open: boolean; topic: GuideTopic; step: number }
 function restore(campaign: string): GuideSession {
   const fallback: GuideSession = {campaign,open:true,topic:"intro",step:0};

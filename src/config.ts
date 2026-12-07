@@ -170,6 +170,10 @@ export const LIBERATION = {
   stableBonus: 4,
   repairedBonus: 4,
   shortagePenalty: 8,
+  /** 되찾은 그 자리에서 원래 주민 한 명이 합류를 청할 확률(대성공이면 반드시, 행동대장·두목이 있던 곳이면 더해서) */
+  recruitNegotiate: 0.35,
+  recruitBattle: 0.2,
+  recruitLeader: 0.15,
   /** 이만큼 믿으면 한 명이 합류를 청한다 */
   joinAt: 70,
   /** 한 명 합류하면 남은 사람들 신뢰가 이만큼 내려간다(다음 사람은 다시 쌓여야) */

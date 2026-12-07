@@ -85,6 +85,8 @@ export interface Visitor extends RosterInfo {
   leaves: number;
   /** 되찾은 구역의 원래 주민이면 그 건물 id(받으면 그 건물 시설 일꾼이 된다) */
   from?: number;
+  /** 되찾은 그 자리에서 합류를 청한 사람(전투·협상). 돌려보내도 원래 주민 신뢰가 내려가지 않는다 */
+  onSite?: "battle" | "negotiate";
   /** 명부 사람의 고정 외모 */
   look?: ResidentLookChoice | null;
 }
@@ -320,6 +322,8 @@ export interface CheckResult {
   /** 우리 보정치(수치 비교로 정해짐) */
   mod?: number;
   won: boolean;
+  /** 이 판정으로 그 자리에서 합류를 청한 방문자 아이디 */
+  recruit?: string;
 }
 export type GangLieutenantStatus = "waiting" | "active" | "defeated" | "surrendered";
 /** 맵의 갱단 하나의 진행(정의는 src/gangs.ts) */

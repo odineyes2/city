@@ -1,0 +1,155 @@
+/* 장면 대화(SceneDialogue.tsx): 화면 아래 대사창, 말하는 사람 상반신이 창 위로 솟는다(서린 첫 안내와 같은 계열) */
+.scene-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  background: linear-gradient(180deg, #04050900 30%, #040509cc);
+  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  animation: scene-fade 0.2s ease-out;
+}
+.scene-box {
+  --acc: #f0c862;
+  --portrait: 170px;
+  position: relative;
+  width: min(760px, 100%);
+  border: 1px solid #536177;
+  border-radius: 12px;
+  background: #141c2bf2;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 16px 44px #000a;
+  color: #f0f2f3;
+}
+.scene-portrait {
+  position: absolute;
+  bottom: 100%;
+  width: var(--portrait);
+  height: var(--portrait);
+  margin-bottom: -18px;
+  pointer-events: none;
+  animation: scene-in 0.25s ease-out;
+  -webkit-mask: linear-gradient(180deg, #000 78%, transparent);
+  mask: linear-gradient(180deg, #000 78%, transparent);
+}
+.scene-box.left .scene-portrait {
+  left: 10px;
+}
+.scene-box.right .scene-portrait {
+  right: 10px;
+}
+.scene-portrait .resident-portrait {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  object-position: 50% 15%;
+  border-radius: 12px 12px 0 0 !important;
+}
+.scene-body {
+  padding: 12px 14px 12px;
+}
+.scene-box.right .scene-body header {
+  justify-content: flex-end;
+}
+.scene-body header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.scene-body header b {
+  font-size: 16px;
+  color: var(--acc);
+}
+.scene-body header small {
+  font-size: 11px;
+  color: #b7c5d4;
+}
+.scene-speech {
+  min-height: 52px;
+  padding: 6px 0 4px;
+  cursor: pointer;
+}
+.scene-speech p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.scene-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.scene-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.scene-actions small {
+  display: flex;
+  gap: 5px;
+  margin-right: auto;
+}
+.scene-actions small i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #55607a;
+}
+.scene-actions small i[data-on] {
+  background: var(--acc);
+}
+.scene-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid #63688988;
+  background: #1d213a;
+  color: #dfe6cf;
+  font: 600 13px "Noto Sans KR", sans-serif;
+  cursor: pointer;
+}
+.scene-actions button.primary {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #1a2331;
+  font-weight: 750;
+}
+@keyframes scene-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (max-width: 700px) {
+  .scene-box {
+    --portrait: 130px;
+  }
+  .scene-speech p {
+    font-size: 13.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-backdrop,
+  .scene-portrait {
+    animation: none;
+  }
+}
