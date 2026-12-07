@@ -24,3 +24,9 @@
 .resident-trait.android {
   color: #9fdcf5;
 }
+/* '전 직업' 꼬리표 */
+.resident-origin .roster-label {
+  margin-right: 4px;
+  font-size: 0.85em;
+  opacity: 0.65;
+}

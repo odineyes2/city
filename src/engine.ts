@@ -467,6 +467,8 @@ export function negotiationOdds(s: GameState, b: Building): CheckOdds {
     enemy = squad.length ? squad.reduce((n, u) => n + u.power, 0) : defense(b),
     stable = Math.floor(stability(s) / 34),
     merchant = living(s).some((p) => p.background === "merchant") ? 2 : 0,
+    // 전직 갱단원이 있으면 갱단의 말과 셈법을 안다
+    exGang = gangAt(s, b) && living(s).some((p) => p.background === "gang") ? 2 : 0,
     relation = f ? Math.floor(Math.max(0, f.relation) / 20) : 0,
     size = living(s).length >= 6 ? 1 : 0,
     resolve = leaders.reduce((n, m) => n + (m.resolve ?? 0), 0);
@@ -478,6 +480,7 @@ export function negotiationOdds(s: GameState, b: Building): CheckOdds {
         LIBERATION.negotiateBonus +
         stable +
         merchant +
+        exGang +
         relation +
         size -
         Math.round(resolve / 2),
@@ -488,6 +491,7 @@ export function negotiationOdds(s: GameState, b: Building): CheckOdds {
       { label: "무력 시위", value: threat },
       { label: "안정도", value: stable },
       { label: "상인 출신", value: merchant },
+      ...(exGang ? [{ label: "전직 갱단원", value: exGang }] : []),
       { label: f ? "관계" : "공동체 규모", value: f ? relation : size },
     ],
     theirs: [

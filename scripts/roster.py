@@ -78,7 +78,7 @@ P = [
     ("아라", "F", "한국", 28, "sniper", "sharpshooter", None, 2, 3, "ponytail", "옥상에서 옥상으로 옮겨 다니며 동네를 지켜 왔다."),
     ("누리", "M", "한국", 24, "scrap", "diligent", None, 0, 3, "crop", "남들이 버린 것에서 쓸 것을 귀신같이 찾는다."),
     ("예린", "F", "한국", 36, "solder", "timid", "engineer", 2, 4, "long", "사람 앞에선 말을 더듬지만 회로 앞에선 막힘이 없다."),
-    ("준호", "M", "한국", 33, "scrap", "glutton", None, 1, 3, "short", "세 끼를 다섯 번에 나눠 먹는다. 골목 시비는 주먹 한 번이면 끝난다."),
+    ("준호", "M", "한국", 33, "scrap", "glutton", "gang", 1, 3, "short", "옛 골목 패거리 출신. 세 끼를 다섯 번에 나눠 먹고, 시비는 주먹 한 번으로 끝냈다."),
     # 일본 7
     ("하루카", "F", "일본", 27, "drone", "diligent", "engineer", 2, 3, "bob", "배달 드론을 만들던 기술자. 마지막 배달을 끝내지 못했다."),
     ("렌", "M", "일본", 30, "signal", "handy", None, 2, 3, "swept", "옛 통신사 지하 회선을 손바닥 보듯 안다."),
@@ -101,7 +101,7 @@ P = [
     ("마이", "F", "베트남", 24, "hydro", "cheerful", "farmer", 1, 3, "ponytail", "논 대신 수조에 벼를 심어 보려는 중."),
     # 필리핀 3
     ("마리솔", "F", "필리핀", 34, "limb", "tough", None, 1, 3, "bob", "배 위의 수리공이었다. 파도 위에서도 나사를 떨어뜨리지 않는다."),
-    ("파올로", "M", "필리핀", 28, "guide", "cheerful", None, 1, 3, "short", "노래를 부르며 골목을 돈다. 패거리 싸움도 상대가 먼저 웃으면 끝난다."),
+    ("파올로", "M", "필리핀", 28, "guide", "cheerful", "gang", 1, 3, "short", "패거리가 흩어진 뒤에도 노래를 부르며 골목을 돈다. 싸움도 상대가 먼저 웃으면 끝난다."),
     ("제니", "F", "필리핀", 22, "data", "diligent", None, 1, 4, "ponytail", "콜센터 시스템을 통째로 외운다. 목소리만 듣고 사람을 찾는다."),
     # 미국 6
     ("레이철", "F", "미국", 32, "pilot", "sharpshooter", "guard", 2, 6, "ponytail", "치안 드론 편대장이었다. 하늘이 조용해지자 땅으로 내려왔다."),
@@ -218,7 +218,9 @@ NEGATIVE_MALE = "1girl, female, feminine, breasts, long eyelashes, makeup"
 
 # 갱단 풀(2026-12-07 사용자 결정): 현역 갱단원이라 처음엔 우리 무리에 들어올 수 없다. 시작 인원·방문자·원래 주민·
 # 지도자 고르기에 나오지 않고, 나중에 설계할 이벤트(투항·전향 등)로만 '전직 갱단원'이 되어 합류한다. 값 = 소속 갱단 id
-GANG_POOL = {"태오": "rust-crows", "준호": "rust-crows", "파올로": "rust-crows", "타일러": "rust-crows"}
+GANG_POOL = {"태오": "rust-crows", "타일러": "rust-crows"}
+# 전직 갱단원(출신 gang): 조직이 무너져 흩어진 사람. 다른 사람처럼 바로 합류할 수 있다. 값 = 있던 조직
+FORMER_GANG = {"준호": "스트리트 갱", "파올로": "스트리트 갱"}
 
 
 def main():
@@ -236,6 +238,9 @@ def main():
             "job": job, "role": JOBS[job][1], "trait": trait, "background": bg, "skill": skill_of(rid),
             "look": {"skin": skin, "hair": hair, "style": style}, "story": story,
         }
+        if name in FORMER_GANG:
+            assert bg == "gang", name
+            e["formerGang"] = FORMER_GANG[name]
         if name in GANG_POOL:
             e["pool"] = "gang"
             e["affiliation"] = GANG_POOL[name]
@@ -252,7 +257,7 @@ def main():
 def write_doc(people, jobs):
     roles = {"farmer": "재배", "engineer": "기술", "scavenger": "수색", "guard": "경비"}
     traits = {"diligent": "부지런함", "handy": "손재주", "tough": "튼튼함", "cheerful": "낙천적", "sharpshooter": "명사수", "glutton": "대식가", "timid": "겁쟁이"}
-    bgs = {"guard": "전직 경비대", "engineer": "기술자 집안", "farmer": "농가 출신", "merchant": "떠돌이 상인", None: "—"}
+    bgs = {"guard": "전직 경비대", "engineer": "기술자 집안", "farmer": "농가 출신", "merchant": "떠돌이 상인", "gang": "전직 갱단원", None: "—"}
     from collections import Counter
     nat = Counter(p["nation"] for p in people)
     rc = Counter(roles[p["role"]] for p in people)

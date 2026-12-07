@@ -32,7 +32,8 @@ export interface Project extends Partial<JobCrew> {
 export type Role = "farmer" | "engineer" | "scavenger" | "guard";
 export type Gender = "female" | "male";
 export type TraitId = "diligent" | "handy" | "tough" | "cheerful" | "sharpshooter" | "glutton" | "timid";
-export type BackgroundId = "guard" | "engineer" | "farmer" | "merchant";
+/** 출신 배경. gang = 전직 갱단원(무너진 조직에서 흩어진 사람, 어느 조직이었는지는 명부 formerGang) */
+export type BackgroundId = "guard" | "engineer" | "farmer" | "merchant" | "gang";
 /** 직접 고른(또는 뽑은) 외모: 피부·머리색은 목록 번호, 머리 모양은 이름 */
 export interface ResidentLookChoice {
   skin: number;

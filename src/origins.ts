@@ -19,7 +19,10 @@ export const BACKGROUNDS: Record<BackgroundId, { name: string; description: stri
   engineer: { name: "기술자 집안", description: "본인 복구·칸 공사 속도 ×1.2 · 시공 숙련 +1(바로 굴착 가능)" },
   farmer: { name: "농가 출신", description: "본인 식량 생산 ×1.1" },
   merchant: { name: "떠돌이 상인", description: "지도자일 때 선물 보급 관계 +4" },
+  gang: { name: "전직 갱단원", description: "갱단 건물 협상 보정 +2 · 합류할 때 사기 -10" },
 };
+/** 합류할 때 깎이는 사기(전직 갱단원: 다른 주민이 아직 경계한다) */
+export const GANG_JOIN_MORALE = 10;
 
 export const TRAITS: Record<TraitId, { name: string; description: string; good: boolean }> = {
   diligent: { name: "부지런함", description: "생산 +15% · 작업 숙련 경험 ×1.25", good: true },
@@ -66,7 +69,8 @@ export interface PersonDraft extends RosterInfo {
 }
 /** 무작위로 뽑는 사람이 출신 배경을 가질 확률 */
 export const BACKGROUND_CHANCE = 0.3;
-export const BACKGROUND_IDS = Object.keys(BACKGROUNDS) as BackgroundId[];
+/** 무작위로 굴릴 수 있는 출신(전직 갱단원은 명부에서 정한 사람만) */
+export const BACKGROUND_IDS = (Object.keys(BACKGROUNDS) as BackgroundId[]).filter((b) => b !== "gang");
 /** 무작위 숙련(0.9~1.4) */
 export const rollSkill = (random: () => number = Math.random) => Math.round((0.9 + random() * 0.5) * 10) / 10;
 /** 역할·특성·배경·숙련을 뽑는다(부하·방문자·지도자 숙련 모두 같은 규칙) */
@@ -104,6 +108,7 @@ export function personFrom(draft: PersonDraft, id: string, extra: Partial<Person
     workplace: null,
     home: null,
     ...extra,
+    ...(draft.background === "gang" ? { morale: Math.max(0, (extra.morale ?? 78) - GANG_JOIN_MORALE) } : {}),
   };
 }
 

@@ -674,16 +674,15 @@
    "job": "scrap",
    "role": "scavenger",
    "trait": "glutton",
-   "background": null,
+   "background": "gang",
    "skill": 1.1,
    "look": {
     "skin": 1,
     "hair": 3,
     "style": "short"
    },
-   "story": "세 끼를 다섯 번에 나눠 먹는다. 골목 시비는 주먹 한 번이면 끝난다.",
-   "pool": "gang",
-   "affiliation": "rust-crows",
+   "story": "옛 골목 패거리 출신. 세 끼를 다섯 번에 나눠 먹고, 시비는 주먹 한 번으로 끝냈다.",
+   "formerGang": "스트리트 갱",
    "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, East Asian, tan skin, black hair, short hair, layered scavenger gear, utility belt, scratched goggles pushed up, sky blue bandana, sky blue armband, relaxed grin, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
   },
   {
@@ -1056,16 +1055,15 @@
    "job": "guide",
    "role": "scavenger",
    "trait": "cheerful",
-   "background": null,
+   "background": "gang",
    "skill": 0.9,
    "look": {
     "skin": 1,
     "hair": 3,
     "style": "short"
    },
-   "story": "노래를 부르며 골목을 돈다. 패거리 싸움도 상대가 먼저 웃으면 끝난다.",
-   "pool": "gang",
-   "affiliation": "rust-crows",
+   "story": "패거리가 흩어진 뒤에도 노래를 부르며 골목을 돈다. 싸움도 상대가 먼저 웃으면 끝난다.",
+   "formerGang": "스트리트 갱",
    "prompt": "1boy, solo, male focus, adult man, masculine face, defined jawline, adult, Southeast Asian, tan skin, black hair, short hair, weathered long coat, map case, flashlight on strap, pink scarf, pink armband, bright smile, upper body portrait, looking at viewer, simple warm gradient background, clean anime illustration, soft daylight, high quality"
   },
   {

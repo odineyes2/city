@@ -30,6 +30,8 @@ export interface RosterEntry {
   pool?: "gang";
   /** 갱단 풀: 소속 갱단 id(src/gangs.ts) */
   affiliation?: string;
+  /** 전직 갱단원(출신 gang): 어느 조직이었는지 */
+  formerGang?: string;
 }
 export const JOBS = data.jobs as Record<string, Job>;
 /** 명부 전체(갱단 풀 포함). 초상화·아이디 찾기용 */

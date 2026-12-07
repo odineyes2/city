@@ -129,7 +129,7 @@ describe("없어진 직업 이관", () => {
 import { ALL_ROSTER, GANG_POOL, pickRoster, ROSTER } from "../src/roster";
 describe("갱단 풀", () => {
   it("현역 갱단원은 따로 두고 게임에 나오는 명부·뽑기에서 빠진다(초상화·아이디로는 찾을 수 있다)", () => {
-    expect(GANG_POOL.map((e) => e.name).sort()).toEqual(["준호", "타일러", "태오", "파올로"]);
+    expect(GANG_POOL.map((e) => e.name).sort()).toEqual(["타일러", "태오"]);
     expect(GANG_POOL.every((e) => e.affiliation === "rust-crows")).toBe(true);
     expect(ROSTER.length + GANG_POOL.length).toBe(ALL_ROSTER.length);
     const gangIds = new Set(GANG_POOL.map((e) => e.id));
@@ -145,5 +145,29 @@ describe("갱단 풀", () => {
     expect(f.job).toBe("bouncer");
     expect(kitOf(f).cls).toBe("solo");
     expect(kitOf(f).position).toBe("tank");
+  });
+});
+
+import { BACKGROUND_IDS, personFrom } from "../src/origins";
+import { negotiationOdds } from "../src/engine";
+describe("전직 갱단원", () => {
+  it("준호·파올로는 전직 갱단원(스트리트 갱)으로 일반 명부에 있고, 무작위 출신으로는 나오지 않는다", () => {
+    for (const n of ["준호", "파올로"]) {
+      const e = ROSTER.find((x) => x.name === n)!;
+      expect(e.background).toBe("gang");
+      expect(e.formerGang).toBe("스트리트 갱");
+    }
+    expect(BACKGROUND_IDS).not.toContain("gang");
+  });
+  it("합류할 때 사기 -10, 갱단 건물 협상 보정 +2", () => {
+    const e = ROSTER.find((x) => x.name === "준호")!;
+    const p = personFrom({ ...e, look: e.look }, e.id, { morale: 70 });
+    expect(p.morale).toBe(60);
+    const s = newGame(131);
+    const before = negotiationOdds(s, s.buildings[1]);
+    s.people.push(personFrom({ ...e, look: e.look }, e.id));
+    const after = negotiationOdds(s, s.buildings[1]);
+    expect(after.ours.some((r) => r.label === "전직 갱단원" && r.value === 2)).toBe(true);
+    expect(after.mod).toBeGreaterThanOrEqual(before.mod + 1);
   });
 });
