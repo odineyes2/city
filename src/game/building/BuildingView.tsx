@@ -25,11 +25,11 @@ import { visualDiagnostics, type RenderMetrics } from "../performance";
 import FacilityPicker, { CrewDialog } from "./FacilityPicker";
 import RoomPeople from "./RoomPeople";
 import { openTavern } from "../hud/Tavern";
-import { JobProgress } from "../../JobControls";
+import { JobButton, JobProgress } from "../../JobControls";
 import { actionInfo, roomWorkBlocker } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
 import { LEVELS, levelOutput, roomLevel, upgradeBlocker, upgradeQuote } from "../../progression";
-import { complexMain, growthStage, nextExpandLevel } from "../../buildings";
+import { complexMain, growthStage, needsRepair, nextExpandLevel, roomSlots } from "../../buildings";
 import { FACILITIES, facilityName, stageLabel } from "../../data";
 import { MASTERY_NAMES, masteryLevel, type MasteryArea } from "../../residents";
 import {
@@ -284,6 +284,48 @@ function AdjacencyList({ building, index }: { building: Building; index: number 
   );
 }
 
+/** 수리가 필요한가: 확보만 한 폐허, 낡은 시설이 낮은 효율로 도는 건물, 수리 공사 중 */
+function repairState(game: GameState, building: Building): "needed" | "working" | null {
+  const main = complexMain(game, building);
+  if (main.owner !== "player") return null;
+  if (main.status === "restoring" && (main.project?.kind ?? "restore") === "restore") return "working";
+  if (main.status === "secured" || (main.status === "operating" && needsRepair(main))) return "needed";
+  return null;
+}
+/** 건물 수리(건물 조작 패널 맨 위): 수리 전이면 효율·비용과 수리 시작(인원 고르기), 수리 중이면 진행 막대·인원 조정 */
+function RepairControl({
+  game,
+  act,
+  building,
+}: {
+  game: GameState;
+  act: (c: Command) => void;
+  building: Building;
+}) {
+  const main = complexMain(game, building),
+    state = repairState(game, building);
+  if (!state) return null;
+  const old = main.rooms[0]?.facility ?? null,
+    pct = Math.round((main.condition ?? 1) * 100),
+    open = roomSlots(main),
+    sub = old
+      ? `낡은 ${facilityName(old)} · 효율 ${pct}% → 수리하면 100% · 빈 칸 ${open}개`
+      : `폐허 · 수리하면 빈 칸 ${open}개`;
+  if (state === "working")
+    return (
+      <ActionBlock label="수리 중" sub={sub}>
+        <JobProgress game={game} act={act} building={main.id} />
+      </ActionBlock>
+    );
+  return (
+    <ActionBlock label={main.scars === "battle" ? "전투 피해 수리" : "건물 수리"} sub={sub}>
+      <JobButton primary game={game} act={act} command={{ type: "restore", building: main.id }}>
+        수리 시작
+      </JobButton>
+    </ActionBlock>
+  );
+}
+
 /**
  * 막힌 칸: 쉘터는 암반 굴착(한 번에 한 칸), 다른 건물은 증축(한 번에 한 층 · 단지 동마다 칸 +2).
  * 누르면 바로 인원 고르기, 공사 중이면 진행 막대.
@@ -365,9 +407,10 @@ export default function BuildingView({
     [metrics, setMetrics] = useState<RenderMetrics | null>(null),
     [motion, setMotion] = useState(0),
     // 오른쪽 건물 조작 패널. 기본은 접힘, 오른쪽 손잡이(휴대폰은 '조작' 버튼도)로 접고 편다.
-    [panel, setPanel] = useState(false),
+    // 수리가 필요한 건물이면 들어오자마자 펼쳐 둔다
+    [panel, setPanel] = useState(() => !!game.buildings[b.id] && repairState(game, game.buildings[b.id]) === "needed"),
     // 오른쪽 조작 패널의 접고 펴는 구역
-    [sections, setSections] = useState({ growth: true, rooms: true }),
+    [sections, setSections] = useState({ repair: true, growth: true, rooms: true }),
     // 칸·주민 정보 창의 마지막 위치(끌어서 옮긴 자리)
     inspectorPos = useRef<Point | null>(null),
     // 고른 방의 단면 이미지(주민 포함). 열려 있는 동안 몇 초마다 다시 찍어 움직임을 반영한다.
@@ -590,6 +633,19 @@ export default function BuildingView({
               ×
             </button>
           </div>
+          {repairState(game, raw) && (
+            <details
+              className="panel-section panel-repair"
+              open={sections.repair}
+              onToggle={(e) => {
+                const open = e.currentTarget.open;
+                setSections((s) => (s.repair === open ? s : { ...s, repair: open }));
+              }}
+            >
+              <summary>건물 수리</summary>
+              <RepairControl game={game} act={act} building={raw} />
+            </details>
+          )}
           <details
             className="panel-section"
             open={sections.growth}
@@ -618,6 +674,19 @@ export default function BuildingView({
             <RoomControls game={game} building={raw} act={act} collapsed />
           </details>
         </aside>
+      )}
+      {controls && repairState(game, raw) === "needed" && !panel && (
+        // 수리가 필요하다는 띠: 누르면 건물 조작 패널의 수리 칸을 펼친다
+        <button
+          className="repair-banner"
+          onClick={() => {
+            setPanel(true);
+            setSections((s) => ({ ...s, repair: true }));
+          }}
+        >
+          🔧 {raw.scars === "battle" ? "전투 피해 · 수리 필요" : "수리 필요"}
+          <small>눌러서 수리</small>
+        </button>
       )}
       <div className="interior-lists">
         {troubles.length > 0 && (

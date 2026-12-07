@@ -866,3 +866,38 @@
     opacity: 0;
   }
 }
+
+/* 블록 창의 수리 상태(RepairNote): 누르면 내부 보기에서 수리 */
+.city-selection .repair-note {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #f0b85a66;
+  background: #2a2112cc;
+  color: #f6d9a0;
+  font: 700 12.5px "Noto Sans KR", sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.city-selection .repair-note small {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #c9b48a;
+}
+.repair-note-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #3a3220;
+  overflow: hidden;
+}
+.repair-note-bar > i {
+  display: block;
+  height: 100%;
+  background: #f0b85a;
+}

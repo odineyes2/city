@@ -32,7 +32,9 @@ import { supportsWebGL } from "./WebGLSupport";
 import { ActionButton } from "../../Management";
 import { ClaimButtons } from "./ClaimCheck";
 import DistrictInfo from "./DistrictInfo";
-import { JobButton, JobProgress } from "../../JobControls";
+import { JobButton, JobProgress, useNow } from "../../JobControls";
+import { crewPeople, findJob, formatDuration, liveProgress, remainingMs } from "../../jobs";
+import type { Building, GameState } from "../../model";
 import { complexMain, needsRepair } from "../../buildings";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import RendererStats from "../hud/RendererStats";
@@ -560,17 +562,9 @@ export default function CityView({
           building={b.id}
           className="city-quick-actions"
         />
-        {raw && (raw.status === "secured" || (raw.status === "operating" && needsRepair(raw))) && (
-          <JobButton
-            compact
-            game={game}
-            act={act}
-            command={{ type: "restore", building: b.id }}
-          >
-            수리 시작
-          </JobButton>
-        )}
-        {b.owned && (complexMain(game, raw).status === "restoring" || complexMain(game, raw).project?.kind === "expand") && (
+        {/* 수리는 내부 보기의 '건물 조작'에서 한다. 블록 창에는 상태 한 줄과 안내만 */}
+        {raw && b.owned && <RepairNote game={game} building={raw} onOpen={() => onView("building")} />}
+        {b.owned && complexMain(game, raw).project?.kind === "expand" && (
           <JobProgress game={game} act={act} building={complexMain(game, raw).id} compact />
         )}
         {/* 시장 건물을 확보·복구하면 그 안의 선술집에 들어갈 수 있다 */}
@@ -590,5 +584,37 @@ export default function CityView({
       </section>}
       <RendererStats metrics={metrics} />
     </div>
+  );
+}
+
+/** 블록 창의 수리 상태: 수리 전이면 안내, 수리 중이면 진행 한 줄. 누르면 내부 보기(수리 칸이 펼쳐진 채)로 */
+function RepairNote({ game, building, onOpen }: { game: GameState; building: Building; onOpen: () => void }) {
+  useNow(1000);
+  const main = complexMain(game, building),
+    working = main.status === "restoring" && (main.project?.kind ?? "restore") === "restore",
+    needed = main.status === "secured" || (main.status === "operating" && needsRepair(main));
+  if (!working && !needed) return null;
+  const ref = working ? findJob(game, main.id) : undefined,
+    now = Date.now(),
+    pct = ref ? Math.floor(liveProgress(game, ref, now)) : 0,
+    crew = ref ? crewPeople(game, ref.job).length : 0,
+    left = ref ? remainingMs(game, ref, now) : Infinity;
+  return (
+    <button className={`repair-note ${working ? "working" : ""}`} onClick={onOpen}>
+      <span>
+        🔧{" "}
+        {working
+          ? `수리 중 ${pct}% · ${crew ? `${crew}명 · 남은 ${formatDuration(left)}` : "인원 없음 · 멈춤"}`
+          : main.scars === "battle"
+            ? "전투 피해 · 수리 필요"
+            : "수리 필요"}
+      </span>
+      {working && (
+        <i className="repair-note-bar">
+          <i style={{ width: `${pct}%` }} />
+        </i>
+      )}
+      <small>내부 보기에서 {working ? "인원 조정" : "수리"}</small>
+    </button>
   );
 }

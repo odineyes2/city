@@ -884,3 +884,42 @@
   color: #e7a46b;
 }
 
+
+/* 수리가 필요한 건물: 위쪽 가운데 띠(누르면 건물 조작 패널의 수리 칸을 펼친다) */
+.repair-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #f0b85a88;
+  background: #2a2112ee;
+  color: #f6d9a0;
+  font: 700 13px "Noto Sans KR", sans-serif;
+  box-shadow: 0 6px 18px #0008;
+  cursor: pointer;
+  animation: repair-banner-pulse 2.4s ease-in-out infinite;
+}
+.repair-banner small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #c9b48a;
+}
+@keyframes repair-banner-pulse {
+  50% {
+    box-shadow: 0 6px 18px #0008, 0 0 0 5px #f0b85a22;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .repair-banner {
+    animation: none;
+  }
+}
+.panel-repair > summary {
+  color: #f0c27a;
+}
