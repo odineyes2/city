@@ -272,6 +272,8 @@ export interface Building {
   oldFacility?: Facility | null;
   /** 수리 전 시설 효율(0~1). 없으면 수리됐거나 처음부터 온전한 건물(1) */
   condition?: number;
+  /** 되찾은 방식(수리 전 겉모습): 전투면 부서지고 연기·불꽃, 협상이면 낡은 티만. 수리가 끝나면 사라진다 */
+  scars?: "battle" | "negotiate";
   /** 갱단과 협상해 넘겨받은 건물: 갱단이 무너질 때까지 생산의 일부(share)를 그 갱단에 바친다 */
   tribute?: { gang: string; share: number };
 }

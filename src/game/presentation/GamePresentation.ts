@@ -93,6 +93,8 @@ export interface CityBuildingPresentation {
   expedition: number | null;
   /** 갱단 표지(본거지·행동대장), 없으면 null */
   gangMark: string | null;
+  /** 수리 전 겉모습: battle = 전투로 부서짐(연기·불꽃 등), worn = 협상으로 넘겨받아 낡음, null = 멀쩡함 */
+  wear: "battle" | "worn" | null;
   /** 이 건물에서 그리는 연결동: 상대 건물까지의 x/z 거리, 공사 중이면 pending */
   links: { dx: number; dz: number; pending: boolean }[];
 }
@@ -397,6 +399,13 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         return e ? Math.max(0, e.returns - s.hour) : null;
       })(),
       gangMark: gangMarkOf(s, b),
+      // 되찾고 아직 수리하지 않은(수리 중 포함) 우리 건물
+      wear:
+        b.owner === "player" && b.scars && (needsRepair(b) || b.status === "secured" || b.status === "restoring")
+          ? b.scars === "battle"
+            ? ("battle" as const)
+            : ("worn" as const)
+          : null,
       links: [
         // 같은 단지의 맞닿은 동 사이에 연결동 하나(큰 id 쪽에서 그림)
         ...s.buildings

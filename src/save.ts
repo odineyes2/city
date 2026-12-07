@@ -487,6 +487,7 @@ export function decodeSave(raw: string): GameState {
         (b.locals === undefined ||
           (!!b.locals && integer(b.locals.count, 0, 20) && num(b.locals.trust, 0, 100))) &&
         (b.condition === undefined || num(b.condition, 0, 1)) &&
+        (b.scars === undefined || b.scars === "battle" || b.scars === "negotiate") &&
         (b.tribute === undefined ||
           (!!b.tribute && text(b.tribute.gang, 60) && num(b.tribute.share, 0, 1))) &&
         (b.oldFacility === undefined || b.oldFacility === null || facilities.includes(b.oldFacility)),

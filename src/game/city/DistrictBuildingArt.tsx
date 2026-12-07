@@ -31,12 +31,18 @@ const fade = (hex: string, t: number) => {
 export const hasDistrictKit = (type: string) => !!kits[type];
 
 export default function DistrictBuildingArt({
-  type, id, w, h, d, condition, live,
-}: { type: string; id: number; w: number; h: number; d: number; condition: number; live: boolean }) {
+  type, id, w, h, d, condition, live, wear = null,
+}: {
+  type: string; id: number; w: number; h: number; d: number; condition: number; live: boolean;
+  /** 되찾고 수리 전: battle = 전투로 부서짐(지붕 무너짐·그을음·깨진 창·잔해), worn = 협상으로 넘겨받아 낡음(바랜 칠·판자 창) */
+  wear?: "battle" | "worn" | null;
+}) {
   const items = useMemo(() => {
     const [kitWall, kitAccent, feature] = kits[type] ?? kits.warehouse;
-    const wall = live ? kitWall : fade(kitWall, 0.55), accent = live ? kitAccent : fade(kitAccent, 0.65);
-    const damaged = condition < 99;
+    // 낡은 건물은 살아 있어도 칠이 조금 바랜다
+    const wornFade = wear ? (wear === "battle" ? 0.3 : 0.22) : 0;
+    const wall = live ? fade(kitWall, wornFade) : fade(kitWall, 0.55), accent = live ? fade(kitAccent, wornFade) : fade(kitAccent, 0.65);
+    const damaged = condition < 99 || wear === "battle";
     const x = w / 2, z = d / 2;
     const roof = h * (damaged ? .84 : 1);
     const batch: BoxItem[] = [];
@@ -170,7 +176,39 @@ export default function DistrictBuildingArt({
       const xx = (-.42 + noise(id + 19) * .64) * w;
       b([xx, roof * .54, z + .145], [w * .19, .14, .10], "#c8643c", [0, 0, -.24]);
     }
+    // 되찾은 흔적: 판자로 막은 창(둘 다), 전투면 그을음·깨진 창·발밑 잔해
+    if (wear) {
+      const plank = "#7a5a3c", soot = "#26222a", glassDark = "#14161d";
+      const boards = wear === "battle" ? 3 : 2;
+      for (let i = 0; i < boards; i++) {
+        const xx = (-.38 + noise(id * 7 + i) * .7) * w, yy = 1.3 + Math.floor(noise(id * 13 + i) * Math.max(1, roof / 3.2 - 1)) * 3.2;
+        if (yy > roof - .8) continue;
+        b([xx, yy, z + .16], [.95, .22, .06], plank, [0, 0, .5 - i * .4]);
+        b([xx, yy, z + .17], [.95, .22, .06], plank, [0, 0, -.45 + i * .3]);
+      }
+      if (wear === "battle") {
+        // 벽을 타고 오른 그을음 자국(앞·옆)
+        for (let i = 0; i < 3; i++) {
+          const xx = (-.4 + noise(id * 31 + i) * .8) * w, hh = roof * (.35 + noise(id * 37 + i) * .4);
+          b([xx, hh * .5 + .4, z + .12], [.9 + noise(id + i) * .8, hh, .04], soot);
+        }
+        b([x + .12, roof * .45, (noise(id * 41) - .5) * d * .6], [.04, roof * .5, 1.2], soot);
+        // 불탄 지붕: 무너진 쪽에 검게 탄 판과 삐져나온 철골
+        b([.32 * w, h * .6 + .05, 0], [w * .34, .14, d * .9], soot);
+        for (let i = 0; i < 4; i++)
+          b([.22 * w + i * .09 * w, h * .6 + .9, (-.3 + i * .2) * d], [.14, 1.9, .14], "#2a2a30", [.5 - i * .3, 0, .4 - i * .2]);
+        // 깨진 창(검게 뚫린 구멍)
+        for (let i = 0; i < 2; i++)
+          b([(-.3 + noise(id * 53 + i) * .6) * w, 1.35 + i * 3.2, z + .15], [.85, 1.1, .05], glassDark);
+        // 발밑 잔해 더미
+        for (let i = 0; i < 6; i++) {
+          const s = .35 + noise(id * 61 + i) * .55;
+          b([(-.45 + noise(id * 67 + i) * .9) * w, s * .4, z + .9 + noise(id * 71 + i) * 1.2], [s, s * .7, s * .8],
+            i % 2 ? "#8e9093" : "#6f6a64", [noise(i) * .6, noise(i + 3) * 1.2, noise(i + 5) * .5]);
+        }
+      }
+    }
     return batch;
-  }, [type, id, w, h, d, condition, live]);
+  }, [type, id, w, h, d, condition, live, wear]);
   return <BoxBatch items={items} />;
 }

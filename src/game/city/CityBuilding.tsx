@@ -10,6 +10,7 @@ import { FLOOR_H, shapes } from "./CityShapes";
 import { Glow } from "./CityGlow";
 import CityConstruction from "./CityConstruction";
 import CityFacilityLife from "./CityFacilityLife";
+import CityDamageFx from "./CityDamageFx";
 import { GROWTH } from "../../config";
 function CityBuilding({
   building: b,
@@ -51,7 +52,9 @@ function CityBuilding({
     owned = b.owned,
     known = b.known,
     // 운영 중인 우리 건물만 "살아 있는" 색을 쓰고, 그 밖(멈춘 우리 건물·남의 건물·미확보)은 회색으로 바랜다.
-    live = owned && b.status === "operating";
+    live = owned && b.status === "operating",
+    // 부서진 모양: 복구 전 폐허(구조 손상)이거나, 전투로 되찾고 아직 수리하지 않은 건물
+    broken = b.condition < 99 || b.wear === "battle";
   const tint = !known
     ? "#7f8d97"
     : live
@@ -71,7 +74,7 @@ function CityBuilding({
     for (let floor = 0; floor < floors; floor++)
       for (let col = 0; col < Math.floor(w / 1.7); col++) {
         if (
-          b.condition < 99 &&
+          broken &&
           floor > floors - 2 &&
           col > 1 &&
           noise(b.id + floor * 17 + col) > 0.55
@@ -108,7 +111,7 @@ function CityBuilding({
           });
       }
     return result;
-  }, [b.id, b.active, b.powerSupply, b.condition, live, w, h, d]);
+  }, [b.id, b.active, b.powerSupply, broken, live, w, h, d]);
   const litWindows = useMemo(
     () => windows.filter((i) => i.color === "#ffc46e"),
     [windows],
@@ -222,6 +225,10 @@ function CityBuilding({
           seed={b.id * 11}
         />
       )}
+      {/* 되찾고 수리 전 피해 연출(연기·불길·스파크·물 샘, 종류에 맞게). 수리 중이면 공사 연출이 대신한다 */}
+      {details && b.wear && b.status !== "restoring" && (
+        <CityDamageFx type={b.type} wear={b.wear} w={w} d={d} h={h} paused={paused} seed={b.id * 13} />
+      )}
       {/* 공사 진행: 진행률만큼 비계·새 층, 인력이 일할 때만 크레인·인부·불꽃이 움직인다 */}
       {(b.status === "restoring" && (b.projectKind !== "expand" && b.projectKind !== "merge" ? true : building)) ||
       b.roomBuild !== null ? (
@@ -315,10 +322,10 @@ function CityBuilding({
         size={[w + 0.8, 0.45, d + 0.8]}
         color={live ? "#b49c7c" : "#8e9093"}
       />
-      {!open && b.condition >= 99 && (
+      {!open && !broken && (
         <Block at={[0, baseH * 0.5, 0]} size={[w, baseH, d]} color={tint} />
       )}
-      {!open && b.condition >= 99 && extra > 0 && (
+      {!open && !broken && extra > 0 && (
         <>
           {/* 새로 올린 층: 밝은 재건 콘크리트와 이음 띠 */}
           <Block
@@ -333,17 +340,17 @@ function CityBuilding({
           />
         </>
       )}
-      {!open && b.condition < 99 && (
+      {!open && broken && (
         <>
           <Block
             at={[0, 0.36, 0]}
             size={[w + 0.8, 0.45, d + 0.8]}
             color="#8e9093"
           />
-          {!open && b.condition >= 99 && (
+          {!open && !broken && (
             <Block at={[0, h * 0.5, 0]} size={[w, h, d]} color={tint} />
           )}
-          {!open && b.condition < 99 && (
+          {!open && broken && (
             <>
               <Block
                 at={[-w * 0.1, h * 0.42, 0]}
@@ -435,7 +442,7 @@ function CityBuilding({
             />
           </>
         )}
-        {lit && b.condition >= 99 && (
+        {lit && !broken && (
           <NeonSign type={b.type} w={w} h={h} d={d} power={b.powerSupply} open={open} />
         )}
         {owned && b.powered && (
@@ -479,7 +486,7 @@ function CityBuilding({
         </>
       )}
       {district && <DistrictBuildingArt
-        type={b.type} id={b.id} w={w} h={h} d={d} condition={b.condition} live={live}
+        type={b.type} id={b.id} w={w} h={h} d={d} condition={b.condition} live={live} wear={b.wear}
       />}
       {b.type === "residential" && (
         <>
@@ -800,6 +807,7 @@ export default memo(
     a.building.warning === b.building.warning &&
     a.building.workerCount === b.building.workerCount &&
     a.building.condition === b.building.condition &&
+    a.building.wear === b.building.wear &&
     a.building.level === b.building.level &&
     a.building.complexSize === b.building.complexSize &&
     a.building.projectKind === b.building.projectKind &&

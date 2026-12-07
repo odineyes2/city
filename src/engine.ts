@@ -886,6 +886,8 @@ function finishJob(s: GameState, ref: JobRef) {
           const kept = project.rooms;
           project.rooms = Array.from({ length: roomSlots(project) }, (_, i) => kept[i] ?? emptyRoom());
           delete project.condition;
+          // 수리가 끝나면 전투·협상 흔적도 사라진다
+          for (const m of members) delete m.scars;
           if (done?.target)
             project.rooms
               .slice(0, ROOMS.base)
@@ -1600,6 +1602,7 @@ function execute(source: GameState, command: Command): Result {
         b.condition = battle ? LIBERATION.battleCondition : LIBERATION.negotiateCondition;
         syncFacility(b);
       } else b.status = "secured";
+      b.scars = battle ? "battle" : "negotiate";
       b.locals = {
         count: locals,
         trust: locals ? (battle ? LIBERATION.battleTrust : LIBERATION.negotiateTrust) : 0,

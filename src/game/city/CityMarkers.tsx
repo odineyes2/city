@@ -180,6 +180,19 @@ function GangMark({ b }: { b: CityBuildingPresentation }) {
   );
 }
 
+/** 되찾고 아직 수리하지 않은 건물: "수리 필요" 표지(고장·침수 "!"와 다른 호박색) */
+function RepairMark({ b }: { b: CityBuildingPresentation }) {
+  const material = usePill(b.wear === "battle" ? "🔧 전투 피해 · 수리" : "🔧 수리 필요", "#f0b85a", false),
+    sprite = useRef<Sprite>(null),
+    base = topOf(b) + 2.8,
+    phase = b.id * 0.8;
+  useFrame(({ clock }) => {
+    if (sprite.current) sprite.current.position.y = base + (reduced ? 0 : Math.sin(clock.elapsedTime * 1.8 + phase) * 0.3);
+  });
+  const w = (2.8 * ((material.map?.image as HTMLCanvasElement | undefined)?.width ?? 256)) / 96;
+  return <sprite ref={sprite} position={[b.position[0], base, b.position[2]]} scale={[w, 2.8, 1]} material={material} renderOrder={25} />;
+}
+
 /** 탐사대가 가 있는 폐허: 위아래로 떠 있는 "탐사 중 · 3h" 표지 */
 function Expedition({ b }: { b: CityBuildingPresentation }) {
   const material = usePill(`탐사 중 · ${b.expedition}h`, "#8fd3e0", false),
@@ -241,6 +254,11 @@ function CityMarkers({
           <GangMark key={`g${b.id}:${b.gangMark}`} b={b} />
         ))}
       {buildings
+        .filter((b) => b.wear && b.status !== "restoring" && !problemKind(b) && b.expedition === null)
+        .map((b) => (
+          <RepairMark key={`r${b.id}:${b.wear}`} b={b} />
+        ))}
+      {buildings
         .filter((b) => b.expedition !== null)
         .map((b) => (
           <Expedition key={`e${b.id}`} b={b} />
@@ -271,6 +289,8 @@ export default memo(
         problemKind(x) === problemKind(y) &&
         x.expedition === y.expedition &&
         x.gangMark === y.gangMark &&
+        x.wear === y.wear &&
+        x.status === y.status &&
         x.level === y.level &&
         x.complexSize === y.complexSize
       );
