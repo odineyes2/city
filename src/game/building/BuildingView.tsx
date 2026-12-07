@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { nameWithTitles } from "../../titles";
 import PersonName from "../../PersonName";
 import { Application } from "pixi.js";
-import { loadDistrictRooms } from "./DistrictRoomArt";
+import { loadDistrictRooms, roomArtUrl } from "./DistrictRoomArt";
 import {
   ChevronsUp,
   ChevronLeft,
@@ -462,21 +462,20 @@ export default function BuildingView({
   useEffect(() => {
     scene.current?.update(b, room, person);
   }, [b, room, person]);
+  // 칸 정보 창 위쪽 그림: 칸 그림이 있으면 고정 그림, 없는 칸(선술집·화학 창고·빈 칸 등)만 단면을 한 번 찍는다
+  // (예전엔 3초마다 단면을 다시 찍었다)
+  const heroKind = b.rooms.find((r) => r.id === room)?.kind;
   useEffect(() => {
     setRoomImage(null);
-    if (!room || !ready) return;
+    if (!room || !ready || !heroKind || roomArtUrl(heroKind)) return;
     let alive = true;
-    const shoot = () =>
-      void scene.current?.snapshot(room).then((src) => {
-        if (alive && src) setRoomImage(src);
-      });
-    shoot();
-    const t = window.setInterval(shoot, 3000);
+    void scene.current?.snapshot(room).then((src) => {
+      if (alive && src) setRoomImage(src);
+    });
     return () => {
       alive = false;
-      window.clearInterval(t);
     };
-  }, [room, ready, b.layoutKey]);
+  }, [room, ready, b.layoutKey, heroKind]);
   const selectedRoom = b.rooms.find((r) => r.id === room),
     selectedPerson = b.residents.find((r) => r.id === person),
     visible = b.residents.filter((r) => r.present),
@@ -694,8 +693,8 @@ export default function BuildingView({
             selectedRoom && (
               <>
                 <div className="room-hero">
-                  {roomImage ? (
-                    <img src={roomImage} alt={`${selectedRoom.label} 모습`} />
+                  {(roomArtUrl(selectedRoom.kind) ?? roomImage) ? (
+                    <img src={roomArtUrl(selectedRoom.kind) ?? roomImage!} alt={`${selectedRoom.label} 모습`} />
                   ) : (
                     <div className="room-hero-empty" aria-hidden />
                   )}

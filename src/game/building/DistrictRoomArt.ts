@@ -15,6 +15,8 @@ const urls: Partial<Record<RoomKind, string>> = {
   repair: new URL("./art/district-repair.webp", import.meta.url).href,
 };
 export type RoomTextures = Partial<Record<RoomKind, Texture>>;
+/** 칸 그림 주소(그림이 없는 칸 종류면 null). 시설 고르기·칸 정보 창처럼 정지 그림이 필요한 곳에서 쓴다 */
+export const roomArtUrl = (kind: RoomKind) => urls[kind] ?? null;
 
 // Vite fingerprints the files; Pixi caches successful decodes between interior visits.
 export async function loadDistrictRooms(kinds: RoomKind[]): Promise<RoomTextures> {

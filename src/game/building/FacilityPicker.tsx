@@ -1,6 +1,6 @@
 // 칸 개척·재개발: 큰 창에서 ① 지을 시설을 그림으로 고르고 ② 공사 인원을 정해 착수한다.
-// 시설 그림은 건물 단면과 같은 RoomRenderer로 그린다. 정지 그림 6장을 한 번 찍어 두고,
-// 고른 카드 하나만 실제로 움직이는 캔버스를 얹는다(휴대폰 부담을 줄이려고).
+// 시설 그림은 칸 그림(art/, 건물 단면과 같은 그림)을 그대로 쓴다. 칸 그림이 없는 시설(선술집·화학 창고)만
+// 건물 단면과 같은 RoomRenderer로 정지 그림을 한 번 찍고, 고른 카드에 움직이는 캔버스를 얹는다.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Application, Container, Rectangle } from "pixi.js";
@@ -26,10 +26,13 @@ import { CrewPicker, suggestCrew } from "../../JobControls";
 import { kindForFacility } from "../presentation/GamePresentation";
 import type { RoomPresentation } from "../presentation/GamePresentation";
 import { RoomRenderer } from "./RoomRenderer";
+import { roomArtUrl } from "./DistrictRoomArt";
 import "./facility-picker.css";
 
 type Act = (command: Command) => void;
 const ORDER = Object.keys(FACILITIES) as Facility[];
+/** 칸 그림이 있는 시설은 그 그림, 없으면 null(도형으로 찍는다) */
+const artOf = (f: Facility) => roomArtUrl(kindForFacility[f]);
 const W = 300,
   H = 136;
 
@@ -100,7 +103,7 @@ function useFacilityArt(selected: Facility | null) {
         }
         app.current = a;
         const shots: Partial<Record<Facility, string>> = {};
-        for (const f of ORDER) {
+        for (const f of ORDER.filter((f) => !artOf(f))) {
           const r = previewRoom(f);
           a.stage.addChild(r.container);
           try {
@@ -140,7 +143,8 @@ function useFacilityArt(selected: Facility | null) {
       l.room.container.destroy({ children: true });
       l.room = null;
     }
-    if (selected) {
+    // 칸 그림이 있는 시설은 정지 그림이면 충분하다(움직이는 캔버스를 만들지 않는다)
+    if (selected && !artOf(selected)) {
       l.room = previewRoom(selected);
       l.stage.addChild(l.room.container);
     }
@@ -284,8 +288,8 @@ export default function FacilityPicker({
                     onClick={() => choose(f)}
                   >
                     <div className="fp-art">
-                      {images[f] ? <img src={images[f]} alt="" /> : <div className="fp-art-empty" />}
-                      {on && <LiveSlot canvas={canvas} />}
+                      {artOf(f) ?? images[f] ? <img src={artOf(f) ?? images[f]} alt="" /> : <div className="fp-art-empty" />}
+                      {on && !artOf(f) && <LiveSlot canvas={canvas} />}
                       {disabled && (
                         <span className="fp-badge">
                           {current
@@ -370,8 +374,8 @@ export default function FacilityPicker({
               <div className="fp-crew">
                 <div className="fp-chosen">
                   <div className="fp-art small">
-                    {images[selected] && <img src={images[selected]} alt="" />}
-                    <LiveSlot canvas={canvas} />
+                    {(artOf(selected) ?? images[selected]) && <img src={artOf(selected) ?? images[selected]} alt="" />}
+                    {!artOf(selected) && <LiveSlot canvas={canvas} />}
                   </div>
                   <div>
                     <b>{facilityName(selected)}</b>
