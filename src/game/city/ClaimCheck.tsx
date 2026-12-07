@@ -28,6 +28,7 @@ import ResidentPortrait from "../building/ResidentPortrait";
 import { josa } from "../../korean";
 import RecruitScene from "./RecruitScene";
 import GangScene, { pendingGangScene, type PendingScene } from "./GangScene";
+import type { Outcome } from "../../gangs";
 import "./claim-check.css";
 
 type Act = (command: Command) => void;
@@ -94,9 +95,14 @@ export function ClaimButtons({
   // 이긴 그 자리에서 합류를 청한 사람(판정 창을 닫으면 대화 장면으로 이어진다)
   const [recruit, setRecruit] = useState<{ visitor: string; gang: string } | null>(null);
   // 전투·협상 전 이야기 장면(처음 맞닥뜨릴 때만)
-  const [scene, setScene] = useState<{ kind: Kind; scene: PendingScene } | null>(null);
+  const [scene, setScene] = useState<{ kind: Kind; scene: PendingScene; after?: Outcome } | null>(null);
+  // 이번 시도에서 앞 장면을 봤으면 그 상대(결과 장면도 같은 사람이 말한다)
+  const [intro, setIntro] = useState<PendingScene | null>(null);
+  // 결과 장면 뒤에 이어 보여 줄 합류 요청
+  const [nextRecruit, setNextRecruit] = useState<{ visitor: string; gang: string } | null>(null);
   const start = (kind: Kind) => {
     const pending = pendingGangScene(game, building, kind);
+    setIntro(pending);
     if (pending) setScene({ kind, scene: pending });
     else setOpen(kind);
   };
@@ -142,9 +148,17 @@ export function ClaimButtons({
           act={act}
           building={building}
           kind={open}
-          onClose={(next) => {
+          introShown={!!intro}
+          onClose={(info) => {
+            const kind = open;
             setOpen(null);
-            if (next) setRecruit(next);
+            // 결과 장면: 앞 장면을 본 시도면 승패와 상관없이, 아니면 행동대장·두목을 이겼을 때
+            const speaker = intro ?? (info?.outcome?.endsWith("Won") && info.leader ? info.leader : null);
+            setIntro(null);
+            if (info?.outcome && speaker) {
+              setScene({ kind, scene: speaker, after: info.outcome });
+              setNextRecruit(info.recruit ?? null);
+            } else if (info?.recruit) setRecruit(info.recruit);
           }}
         />
       )}
@@ -155,10 +169,14 @@ export function ClaimButtons({
           building={building}
           kind={scene.kind}
           scene={scene.scene}
+          after={scene.after}
           onDone={(go) => {
-            const kind = scene.kind;
+            const { kind, after } = scene;
             setScene(null);
-            if (go) setOpen(kind);
+            if (after) {
+              if (nextRecruit) setRecruit(nextRecruit);
+              setNextRecruit(null);
+            } else if (go) setOpen(kind);
           }}
         />
       )}
@@ -439,14 +457,21 @@ export function ClaimCheckDialog({
   act,
   building,
   kind,
+  introShown = false,
   onClose,
 }: {
   game: GameState;
   act: Act;
   building: number;
   kind: Kind;
-  /** 판정 뒤 합류를 청한 사람이 있으면 그 방문자와 갱단 이름을 넘긴다 */
-  onClose: (recruit?: { visitor: string; gang: string }) => void;
+  /** 이번 시도에서 앞 장면을 봤는가(그러면 결과 한마디는 뒤 장면에서 한다) */
+  introShown?: boolean;
+  /** 판정 뒤: 결과, 합류를 청한 사람, 결과 장면에서 말할 행동대장·두목 */
+  onClose: (info?: {
+    outcome?: Outcome;
+    recruit?: { visitor: string; gang: string };
+    leader?: PendingScene;
+  }) => void;
 }) {
   const b = game.buildings[building];
   const secure = kind === "secure";
@@ -516,8 +541,25 @@ export function ClaimCheckDialog({
   const lost = !!done && !result.won;
   const leaders = odds.squad.filter((u) => u.member.rank !== "grunt");
   const speaking = leaders.find((u) => u.member.rank === "boss" && u.member.lines) ?? leaders.find((u) => u.member.lines);
+  const outcome: Outcome | null = done ? (secure ? (result.won ? "battleWon" : "battleLost") : result.won ? "negotiateWon" : "negotiateLost") : null;
+  // 결과 장면이 이어지면(앞 장면을 봤거나 간부를 이겼으면) 창 안 한마디는 생략
+  const sceneFollows = done && (introShown || (result.won && !!speaking?.member.lines));
+  // 창을 닫을 때 넘길 것: 결과, 합류를 청한 사람, 결과 장면에서 말할 간부
+  const closeInfo = () =>
+    done && outcome
+      ? {
+          outcome,
+          recruit:
+            result.recruit && game.visitors.some((v) => v.id === result.recruit)
+              ? { visitor: result.recruit, gang: names.faction ?? names.gang }
+              : undefined,
+          leader: speaking?.member.lines
+            ? { key: "", gang: speaking.gang, speaker: speaking.member, lines: speaking.member.lines[secure ? "battle" : "negotiate"] }
+            : undefined,
+        }
+      : undefined;
   const afterLine =
-    done && speaking?.member.lines
+    done && !sceneFollows && speaking?.member.lines
       ? {
           gang: speaking.gang,
           member: speaking.member,
@@ -554,19 +596,14 @@ export function ClaimCheckDialog({
       title={done ? `${CLAIM_LABEL[kind]} ${won ? "성공" : "실패"}` : CLAIM_LABEL[kind]}
       message={message}
       wide
-      onDismiss={phase === "rolling" ? undefined : () => onClose()}
+      onDismiss={phase === "rolling" ? undefined : () => onClose(closeInfo())}
       cancel={phase === "ready" ? { label: "물러나기", onClick: () => onClose() } : undefined}
       confirm={
         phase === "ready"
           ? { label: "주사위 굴리기", onClick: roll, disabled: secure && !odds.team.length }
           : {
               label: done && result.recruit && game.visitors.some((v) => v.id === result.recruit) ? "확인 · 합류 요청 보기" : "확인",
-              onClick: () =>
-                onClose(
-                  done && result.recruit && game.visitors.some((v) => v.id === result.recruit)
-                    ? { visitor: result.recruit, gang: names.faction ?? names.gang }
-                    : undefined,
-                ),
+              onClick: () => onClose(closeInfo()),
               disabled: phase === "rolling",
             }
       }

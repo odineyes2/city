@@ -9,13 +9,17 @@
 import type { GangLieutenantStatus, GangState } from "./model";
 
 export type GangRank = "grunt" | "lieutenant" | "boss";
-/** 이름 있는 조직원(행동대장·두목)의 대사. {building}은 건물 이름({buildingObj}는 을/를이 붙은 꼴), {leader}는 우리 지도자 이름으로 바뀐다 */
+/** 판정 결과(우리 쪽에서 본 것) */
+export type Outcome = "battleWon" | "battleLost" | "negotiateWon" | "negotiateLost";
+/** 이름 있는 조직원(행동대장·두목)의 대사. {building}은 건물 이름({buildingObj}·{buildingTopic}는 을/를·은/는이 붙은 꼴, {gangTopic}도 같음), {leader}는 우리 지도자 이름으로 바뀐다 */
 export interface GangLines {
   /** 전투·협상 전 장면: 조직원 → 우리 지도자 → 조직원 순서로 세 줄 */
   battle: [string, string, string];
   negotiate: [string, string, string];
-  /** 판정 결과 뒤 한마디 */
-  after: { battleWon: string; battleLost: string; negotiateWon: string; negotiateLost: string };
+  /** 판정 결과 뒤 한마디(결과 장면의 첫 줄) */
+  after: Record<Outcome, string>;
+  /** 결과 장면에서 우리 지도자가 받는 말 */
+  reply: Record<Outcome, string>;
 }
 export interface GangMember {
   id: string;
@@ -93,6 +97,12 @@ export const GANGS: Record<string, GangDef> = {
             negotiateWon: "좋습니다. 오늘부로 까마귀단 해산 방송입니다. 마지막 곡은… 당신이 고르시죠.",
             negotiateLost: "협상 결렬! 시청자 여러분, 박수!",
           },
+          reply: {
+            battleWon: "방송은 끝났어. 이제 이 도시는 우리가 지킨다.",
+            battleLost: "…끝난 게 아니야, 마그누스. 다시 올라온다.",
+            negotiateWon: "그럼 마지막 곡은… '새벽'으로 하지.",
+            negotiateLost: "다시 오지. 그땐 네 방송을 끝낸다.",
+          },
         },
       },
       {
@@ -124,6 +134,12 @@ export const GANGS: Record<string, GangDef> = {
             negotiateWon: "좋아, 이번엔 물러나 주지. 대신 우리 몫은 꼬박꼬박 챙길 거야.",
             negotiateLost: "그 정도 조건으론 어림없어.",
           },
+          reply: {
+            battleWon: "다음은 없어. 이 구역에서 물러나.",
+            battleLost: "…다시 온다. 그땐 그 가위부터 부러뜨리지.",
+            negotiateWon: "몫은 주지. 대신 우리 사람들은 건드리지 마.",
+            negotiateLost: "그럼 다른 방법을 찾을 수밖에.",
+          },
         },
       },
       {
@@ -154,6 +170,12 @@ export const GANGS: Record<string, GangDef> = {
             battleLost: "……돌아가라.",
             negotiateWon: "……약속은 지킨다. 너희도 지켜라.",
             negotiateLost: "……안 된다.",
+          },
+          reply: {
+            battleWon: "좋은 싸움이었어. 이제 가.",
+            battleLost: "…다음엔 물러서지 않아.",
+            negotiateWon: "우리도 지킨다. 약속해.",
+            negotiateLost: "…알았어. 다시 오지.",
           },
         },
       },
@@ -244,6 +266,13 @@ export const FIRST_SCENE: Record<"battle" | "negotiate", [string, string, string
     "싸우러 온 게 아니야. {buildingObj} 넘겨받고 싶어. 조건을 말해 봐.",
     "조건이라… 하나는 확실해. 공짜는 없어. 넘겨받으면 거기서 나는 것 일부는 계속 우리 몫이야.",
   ],
+};
+/** 갱단 첫 대면 뒤 결과 장면: 갱단원 → 우리 지도자 */
+export const FIRST_AFTER: Record<Outcome, [string, string]> = {
+  battleWon: ["크윽… 위에 알려야겠어. {gangTopic} 오늘 일을 잊지 않을 거다!", "전해. {buildingTopic} 이제 우리 구역이라고."],
+  battleLost: ["거 봐, 통행세는 피로도 내는 거야. 꺼져!", "…다음엔 더 준비해서 온다."],
+  negotiateWon: ["좋아, 거래 성립. 우리 몫은 잊지 마.", "약속은 지킨다. 너희도 지켜."],
+  negotiateLost: ["말로는 안 돼. 다음엔 더 가져와.", "…다시 오지."],
 };
 export const gangDef = (id: string) => GANGS[id];
 export const gangMember = (gang: string, member: string) =>

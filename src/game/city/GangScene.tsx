@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import SceneDialogue, { type SceneSpeaker } from "../dialogue/SceneDialogue";
 import { enemySquad, gangAt, gangLeadersAt } from "../../engine";
-import { FIRST_SCENE, GANGS, gangCutout, type GangMember } from "../../gangs";
+import { FIRST_AFTER, FIRST_SCENE, GANGS, gangCutout, type GangMember, type Outcome } from "../../gangs";
 import { cutoutOf } from "../../roster";
 import { josa } from "../../korean";
 import type { Command, GameState, Speed } from "../../model";
@@ -44,6 +44,7 @@ export default function GangScene({
   building,
   kind,
   scene,
+  after,
   onDone,
 }: {
   game: GameState;
@@ -51,7 +52,9 @@ export default function GangScene({
   building: number;
   kind: Kind;
   scene: PendingScene;
-  /** go: 판정 창으로 이어 가기, false면 물러나기 */
+  /** 있으면 판정 뒤 결과 장면(상대 한마디 → 지도자의 대답) */
+  after?: Outcome;
+  /** go: 판정 창으로 이어 가기, false면 물러나기(결과 장면은 늘 true) */
   onDone: (go: boolean) => void;
 }) {
   // 장면 동안 시간을 멈추고, 끝나면 원래 속도로
@@ -64,7 +67,7 @@ export default function GangScene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const finish = (go: boolean) => {
-    act({ type: "scene", scene: scene.key });
+    if (!after) act({ type: "scene", scene: scene.key });
     if (resume.current) act({ type: "speed", speed: resume.current });
     onDone(go);
   };
@@ -73,8 +76,10 @@ export default function GangScene({
   const us = game.people.find((p) => p.id === game.leader && p.alive) ?? game.people.find((p) => p.alive);
   const fill = (s: string) =>
     s
+      .replaceAll("{gangTopic}", josa(def?.name ?? "갱단", "은", "는"))
       .replaceAll("{gang}", def?.name ?? "갱단")
       .replaceAll("{buildingObj}", josa(b?.name ?? "이곳", "을", "를"))
+      .replaceAll("{buildingTopic}", josa(b?.name ?? "이곳", "은", "는"))
       .replaceAll("{building}", b?.name ?? "이곳")
       .replaceAll("{leader}", us?.name ?? "지도자");
   const them: SceneSpeaker = {
@@ -90,6 +95,26 @@ export default function GangScene({
     ? { id: us.id, name: us.name, note: "지도자", gender: us.gender, role: us.role, look: us.look, cutout: cutoutOf(us.id), side: "left" }
     : { id: "leader", name: "지도자", gender: "female", role: "guard", side: "left" };
   const battle = kind === "secure";
+  if (after) {
+    const pair: [string, string] = scene.speaker.lines
+      ? [scene.speaker.lines.after[after], scene.speaker.lines.reply[after]]
+      : FIRST_AFTER[after];
+    const won = after === "battleWon" || after === "negotiateWon";
+    return (
+      <SceneDialogue
+        variant="cinematic"
+        label={`${b?.name ?? ""} ${battle ? "전투" : "협상"} 뒤 대화`}
+        place={`${b?.name ?? ""} · ${battle ? "정복 전투" : "평화 협상"} ${won ? (battle ? "승리" : "성공") : battle ? "패배" : "결렬"}`}
+        kicker={won ? (battle ? "VICTORY" : "DEAL") : battle ? "DEFEAT" : "NO DEAL"}
+        speakers={{ them, us: ours }}
+        lines={[
+          { speaker: "them", text: fill(pair[0]) },
+          { speaker: "us", text: fill(pair[1]) },
+        ]}
+        choices={[{ label: "확인", primary: true, onClick: () => finish(true) }]}
+      />
+    );
+  }
   return (
     <SceneDialogue
       variant="cinematic"
