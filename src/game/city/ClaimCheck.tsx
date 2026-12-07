@@ -94,18 +94,12 @@ export function ClaimButtons({
   const [open, setOpen] = useState<Kind | null>(null);
   // 이긴 그 자리에서 합류를 청한 사람(판정 창을 닫으면 대화 장면으로 이어진다)
   const [recruit, setRecruit] = useState<{ visitor: string; gang: string } | null>(null);
-  // 전투·협상 전 이야기 장면(처음 맞닥뜨릴 때만)
-  const [scene, setScene] = useState<{ kind: Kind; scene: PendingScene; after?: Outcome } | null>(null);
-  // 이번 시도에서 앞 장면을 봤으면 그 상대(결과 장면도 같은 사람이 말한다)
-  const [intro, setIntro] = useState<PendingScene | null>(null);
+  // 판정 뒤 결과 장면(처음 맞닥뜨린 시도, 또는 행동대장·두목을 이겼을 때)
+  const [scene, setScene] = useState<{ kind: Kind; scene: PendingScene; after: Outcome } | null>(null);
   // 결과 장면 뒤에 이어 보여 줄 합류 요청
   const [nextRecruit, setNextRecruit] = useState<{ visitor: string; gang: string } | null>(null);
-  const start = (kind: Kind) => {
-    const pending = pendingGangScene(game, building, kind);
-    setIntro(pending);
-    if (pending) setScene({ kind, scene: pending });
-    else setOpen(kind);
-  };
+  // 비교 창을 먼저 연다. 처음 맞닥뜨리는 장면은 비교 창에서 "주사위 굴리기"를 누르면 나오고, 이어서 주사위가 굴러간다.
+  const start = (kind: Kind) => setOpen(kind);
   const visible = game.buildings[building]?.status === "discovered";
   return (
     <>
@@ -148,13 +142,11 @@ export function ClaimButtons({
           act={act}
           building={building}
           kind={open}
-          introShown={!!intro}
           onClose={(info) => {
             const kind = open;
             setOpen(null);
             // 결과 장면: 앞 장면을 본 시도면 승패와 상관없이, 아니면 행동대장·두목을 이겼을 때
-            const speaker = intro ?? (info?.outcome?.endsWith("Won") && info.leader ? info.leader : null);
-            setIntro(null);
+            const speaker = info?.intro ?? (info?.outcome?.endsWith("Won") && info.leader ? info.leader : null);
             if (info?.outcome && speaker) {
               setScene({ kind, scene: speaker, after: info.outcome });
               setNextRecruit(info.recruit ?? null);
@@ -170,13 +162,10 @@ export function ClaimButtons({
           kind={scene.kind}
           scene={scene.scene}
           after={scene.after}
-          onDone={(go) => {
-            const { kind, after } = scene;
+          onDone={() => {
             setScene(null);
-            if (after) {
-              if (nextRecruit) setRecruit(nextRecruit);
-              setNextRecruit(null);
-            } else if (go) setOpen(kind);
+            if (nextRecruit) setRecruit(nextRecruit);
+            setNextRecruit(null);
           }}
         />
       )}
@@ -457,20 +446,19 @@ export function ClaimCheckDialog({
   act,
   building,
   kind,
-  introShown = false,
   onClose,
 }: {
   game: GameState;
   act: Act;
   building: number;
   kind: Kind;
-  /** 이번 시도에서 앞 장면을 봤는가(그러면 결과 한마디는 뒤 장면에서 한다) */
-  introShown?: boolean;
   /** 판정 뒤: 결과, 합류를 청한 사람, 결과 장면에서 말할 행동대장·두목 */
   onClose: (info?: {
     outcome?: Outcome;
     recruit?: { visitor: string; gang: string };
     leader?: PendingScene;
+    /** 이번 시도에서 본 앞 장면(결과 장면도 같은 사람이 말한다) */
+    intro?: PendingScene;
   }) => void;
 }) {
   const b = game.buildings[building];
@@ -480,6 +468,10 @@ export function ClaimCheckDialog({
   const [team, setTeam] = useState<string[]>(() => party(game).map((p) => p.id));
   const [picking, setPicking] = useState(false);
   const startN = useRef(game.lastCheck?.n ?? 0);
+  // 처음 맞닥뜨리는 장면(창을 열 때 정한다). staging: 장면을 띄운 중, introDone: 이번 시도에서 봤음
+  const [intro] = useState(() => pendingGangScene(game, building, kind));
+  const [staging, setStaging] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
   // 굴리기 직전 수치를 붙잡아 둔다(확보 뒤엔 건물 주인이 바뀌어 수치가 달라진다)
   const live = useMemo(
     () => (secure ? battleOdds(game, b, team) : negotiationOdds(game, b)),
@@ -514,6 +506,14 @@ export function ClaimCheckDialog({
   if (!b) return null;
   const roll = () => {
     if (phase !== "ready" || (secure && !odds.team.length)) return;
+    // 처음 맞닥뜨리는 상대면 주사위 전에 대치 장면(장면 끝에서 주사위를 굴린다)
+    if (!introDone && intro) {
+      setStaging(true);
+      return;
+    }
+    doRoll();
+  };
+  const doRoll = () => {
     startN.current = game.lastCheck?.n ?? 0;
     setFrozen(live);
     setPicking(false);
@@ -543,7 +543,7 @@ export function ClaimCheckDialog({
   const speaking = leaders.find((u) => u.member.rank === "boss" && u.member.lines) ?? leaders.find((u) => u.member.lines);
   const outcome: Outcome | null = done ? (secure ? (result.won ? "battleWon" : "battleLost") : result.won ? "negotiateWon" : "negotiateLost") : null;
   // 결과 장면이 이어지면(앞 장면을 봤거나 간부를 이겼으면) 창 안 한마디는 생략
-  const sceneFollows = done && (introShown || (result.won && !!speaking?.member.lines));
+  const sceneFollows = done && ((introDone && !!intro) || (result.won && !!speaking?.member.lines));
   // 창을 닫을 때 넘길 것: 결과, 합류를 청한 사람, 결과 장면에서 말할 간부
   const closeInfo = () =>
     done && outcome
@@ -556,6 +556,7 @@ export function ClaimCheckDialog({
           leader: speaking?.member.lines
             ? { key: "", gang: speaking.gang, speaker: speaking.member, lines: speaking.member.lines[secure ? "battle" : "negotiate"] }
             : undefined,
+          intro: introDone && intro ? intro : undefined,
         }
       : undefined;
   const afterLine =
@@ -694,6 +695,21 @@ export function ClaimCheckDialog({
         </div>
       )}
       {won && <Fanfare big={result?.die === 20} />}
+      {staging && intro && (
+        <GangScene
+          game={game}
+          act={act}
+          building={building}
+          kind={kind}
+          scene={intro}
+          onDone={(go) => {
+            setStaging(false);
+            setIntroDone(true);
+            if (go) doRoll();
+            else onClose();
+          }}
+        />
+      )}
       {phase === "ready" && (
         <p className="claim-hint">
           {secure ? "출전자를 눌러 바꾸기 · " : "주사위를 눌러 굴리세요 · "}우리 눈 20 대성공 · 1 대실패 · 같으면 지키는 쪽 승
