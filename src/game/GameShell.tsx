@@ -27,6 +27,7 @@ import { Compass, Flag, House, Map as MapIcon, Users } from "lucide-react";
 import { outingCount } from "./hud/Outings";
 import GuideDialogue from "./guide/GuideDialogue";
 import { buildingList, visitorCard } from "./hud/hudEvents";
+import IncidentReport from "./hud/IncidentReport";
 import MessageDialog from "../MessageDialog";
 import { CrisisDialog } from "../LeaderDialogs";
 const CityView = lazy(() => import("./city/CityView"));
@@ -328,6 +329,7 @@ export default function GameShell({
           visitor={openVisitor}
           onClose={() => setOpenVisitor(null)}
         />
+        <IncidentReport game={game} act={act} active={active} blocked={openVisitor !== null} />
         {view !== "management" && (notice || saveError) && (
           <div className="world-notice" role="status">
             {saveError ? "저장 오류 · 관리에서 진행을 내보내세요." : notice}

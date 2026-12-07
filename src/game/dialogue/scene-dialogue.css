@@ -69,6 +69,11 @@
   font: 700 13px "Noto Sans KR", sans-serif;
   cursor: pointer;
 }
+.scene-actions button:disabled,
+.cine-cards button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .scene-actions button.primary {
   background: #f0c862;
   border-color: #f0c862;

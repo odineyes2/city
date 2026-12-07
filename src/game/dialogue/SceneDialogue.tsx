@@ -30,6 +30,8 @@ export interface SceneChoice {
   hint?: string;
   onClick: () => void;
   primary?: boolean;
+  /** 고를 수 없으면(자재 부족 등) 흐리게, 이유는 hint */
+  disabled?: boolean;
 }
 
 /** 서 있는 인물: 배경 없는 그림, 실패하면 원본 초상 */
@@ -121,7 +123,7 @@ export default function SceneDialogue({
           {ready ? (
             <div className="cine-cards">
               {choices.map((c) => (
-                <button key={c.label} className={c.primary ? "primary" : ""} onClick={c.onClick}>
+                <button key={c.label} className={c.primary ? "primary" : ""} disabled={c.disabled} onClick={c.onClick}>
                   {c.label}
                   {c.hint && <small>{c.hint}</small>}
                 </button>
@@ -159,7 +161,7 @@ export default function SceneDialogue({
           {dots}
           {ready
             ? choices.map((c) => (
-                <button key={c.label} className={c.primary ? "primary" : ""} title={c.hint} onClick={c.onClick}>
+                <button key={c.label} className={c.primary ? "primary" : ""} title={c.hint} disabled={c.disabled} onClick={c.onClick}>
                   {c.label}
                 </button>
               ))
