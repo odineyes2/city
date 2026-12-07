@@ -39,7 +39,7 @@ describe("서린의 첫 안내",()=>{
   it("첫 안내는 지도 위 하단 대사창으로, 짚는 요소를 빛내고 지도를 움직이면 다음으로 넘어간다",()=>{
     vi.useFakeTimers();
     try {
-      document.body.insertAdjacentHTML("beforeend",'<div class="city-foundation"><canvas id="map"></canvas></div><div class="world-stock">자원</div><details class="city-index"><summary>구역 건물</summary></details>');
+      document.body.insertAdjacentHTML("beforeend",'<div class="city-foundation"><canvas id="map"></canvas></div><div class="world-stock">자원</div><nav class="world-dock"><button aria-current="page">지도</button><button>외교</button></nav>');
       const game=newGame(80), props={game,active:true,onNavigate:vi.fn()};
       const {container}=render(<GuideDialogue {...props}/>);
       expect(container.querySelector(".guide-dialogue--strip")).toBeTruthy();
@@ -50,17 +50,17 @@ describe("서린의 첫 안내",()=>{
       fireEvent.pointerDown(map); fireEvent.pointerUp(map);
       act(()=>{vi.advanceTimersByTime(1000);});
       expect(screen.getByText("첫 쉘터 살펴보기")).toBeTruthy();
-      expect(document.querySelector(".city-index > summary")!.classList.contains("guide-spot")).toBe(true);
+      expect(document.querySelector(".world-dock button[aria-current=page]")!.classList.contains("guide-spot")).toBe(true);
       fireEvent.click(screen.getByRole("button",{name:"다음"}));
       fireEvent.click(screen.getByRole("button",{name:"다음"}));
       expect(document.querySelector(".world-stock")!.classList.contains("guide-spot")).toBe(true);
-      expect(document.querySelector(".city-index > summary")!.classList.contains("guide-spot")).toBe(false);
+      expect(document.querySelector(".world-dock button[aria-current=page]")!.classList.contains("guide-spot")).toBe(false);
       fireEvent.error(screen.getByRole("img",{name:"서린"}));
       expect(screen.getByRole("heading",{name:"주민과 자원의 균형"})).toBeTruthy();
       fireEvent.click(screen.getByRole("button",{name:"안내 건너뛰기"}));
       expect(container.querySelector(".guide-dialogue--strip")).toBeNull();
       expect(document.querySelector(".guide-spot")).toBeNull();
-    } finally { vi.useRealTimers(); document.querySelectorAll(".city-foundation,.world-stock,.city-index").forEach(e=>e.remove()); }
+    } finally { vi.useRealTimers(); document.querySelectorAll(".city-foundation,.world-stock,.world-dock").forEach(e=>e.remove()); }
   });
   it("손가락 화면이면 첫 안내가 손가락 조작을 알려 준다",()=>{
     expect(guideMessage(0).text).toContain("휠");

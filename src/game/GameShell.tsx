@@ -26,6 +26,7 @@ import "./glass.css";
 import { Compass, Flag, House, Map as MapIcon, Users } from "lucide-react";
 import { outingCount } from "./hud/Outings";
 import GuideDialogue from "./guide/GuideDialogue";
+import { buildingList, visitorCard } from "./hud/hudEvents";
 import MessageDialog from "../MessageDialog";
 import { CrisisDialog } from "../LeaderDialogs";
 const CityView = lazy(() => import("./city/CityView"));
@@ -137,6 +138,15 @@ export default function GameShell({
     if (fresh.length) setOpenVisitor(fresh[fresh.length - 1]);
     else setOpenVisitor((open) => (open && ids.includes(open) ? open : null));
   }, [visitorKey]);
+  // 운영실 주민 탭의 합류 대기에서 "결정": 지도로 돌아가 결정 카드를 연다
+  useEffect(
+    () =>
+      visitorCard.on((id) => {
+        close();
+        setOpenVisitor(id);
+      }),
+    [close],
+  );
   const world = {
     game,
     act,
@@ -226,7 +236,7 @@ export default function GameShell({
         {active && (
           // 하단 도크(모바일에서는 탭 막대): 지도와 운영실의 주요 탭으로 바로 간다.
           <nav className="world-dock" aria-label="게임 화면 이동">
-            <button aria-current="page">
+            <button aria-current="page" onClick={() => buildingList.emit()} title="구역 건물 목록">
               <MapIcon size={19} />
               <span>지도</span>
             </button>
@@ -255,6 +265,17 @@ export default function GameShell({
                     {out}
                   </em>
                 )}
+                {/* 떠 있던 창 대신: 경고는 쉘터 운영, 합류 대기는 주민 탭 배지 */}
+                {tab === "shelter" && presentation.warnings.length > 0 && (
+                  <em className="dock-badge warn" aria-label={`운영 경고 ${presentation.warnings.length}건`}>
+                    {presentation.warnings.length}
+                  </em>
+                )}
+                {tab === "people" && game.visitors.length > 0 && (
+                  <em className="dock-badge visitor" aria-label={`합류 대기 ${game.visitors.length}명`}>
+                    {game.visitors.length}
+                  </em>
+                )}
               </button>
             ))}
           </nav>
@@ -280,19 +301,6 @@ export default function GameShell({
             }}
             onGuide={onOpenGuide}
           />
-        )}
-        {active && presentation.warnings.length > 0 && (
-          // 지도 오른쪽 위: 운영 경고와 세력 의뢰를 위아래로 쌓는다
-          <div className="world-right-stack">
-            {presentation.warnings.length > 0 && (
-              <details className="world-alerts">
-                <summary>운영 경고 {presentation.warnings.length}건</summary>
-                {presentation.warnings.map((w) => (
-                  <p key={w}>{w}</p>
-                ))}
-              </details>
-            )}
-          </div>
         )}
         <div className="overlay-content" hidden={active}>
           <ManagementView

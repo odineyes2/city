@@ -1,4 +1,3 @@
-import { constructionLevel } from "../../construction";
 import {
   Component,
   useCallback,
@@ -26,8 +25,6 @@ import LandmarkCard from "./LandmarkCard";
 import { landmarkById, type LandmarkId } from "./landmarks";
 import CityGridLegend from "./CityGridLegend";
 import BuildingPortrait from "./BuildingPortrait";
-import ResidentPortrait from "../building/ResidentPortrait";
-import { ROLE_NAMES } from "../../data";
 import { diffEvents, EVENT_SECONDS } from "./cityEvents";
 import type { PlayingEvent } from "./CityEventEffects";
 import type { CameraAction, CameraIntent } from "./CityCamera";
@@ -40,6 +37,7 @@ import { complexMain, needsRepair } from "../../buildings";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import RendererStats from "../hud/RendererStats";
 import { openTavern } from "../hud/Tavern";
+import { buildingList } from "../hud/hudEvents";
 import "./city.css";
 import { PointerGesture } from "./CityInteraction";
 const cameraOptions = {
@@ -101,6 +99,9 @@ export default function CityView({
     setLandmark(id);
   }, []);
   // 같은 건물을 다시 눌러도 카드를 연다. 선택 ID는 카메라·관리 화면에서 계속 쓴다.
+  // 구역 건물 목록(하단 "지도" 탭을 다시 누르면 열고 닫는다)
+  const [listOpen, setListOpen] = useState(false);
+  useEffect(() => buildingList.on(() => setListOpen((v) => !v)), []);
   const selectBuilding = useCallback((id: number) => {
     setSelectionVisible(true);
     setLandmark(null);
@@ -444,52 +445,37 @@ export default function CityView({
           <Undo2 size={17} />
         </button>
       </div>
-      <div className="city-side">
-      {game.visitors.length > 0 && (
-        // 합류를 기다리는 사람들(누르면 결정 카드). 답하지 않으면 시간이 지나 자연히 돌려보낸다.
-        <details className="city-index city-visitors" open>
-          <summary>합류 대기 · {game.visitors.length}명</summary>
-          <div>
-            {game.visitors.map((v) => (
-              <button key={v.id} aria-label={`${v.name} 합류 결정`} onClick={() => onOpenVisitor?.(v.id)}>
-                <ResidentPortrait id={v.id} name={v.name} gender={v.gender} role={v.role} morale={60} injured={false} size={30} />
-                <span className="visitor-row">
-                  <b>{v.name}</b>
-                  <small>
-                    {ROLE_NAMES[v.role]} · 숙련 {v.skill.toFixed(1)}
-                    {constructionLevel(v) > 0 && ` · 시공 ${constructionLevel(v)}`}
+      {listOpen && (
+        // 구역 건물 목록: 하단 "지도" 탭을 다시 누르면 아래에서 올라온다(지도 위에 떠 있던 목록 대신)
+        <div className="city-sheet-backdrop" onClick={() => setListOpen(false)}>
+          <section className="city-sheet" aria-label="구역 건물 목록" onClick={(e) => e.stopPropagation()}>
+            <button className="city-sheet-grab" aria-label="구역 건물 목록 닫기" onClick={() => setListOpen(false)} />
+            <h3>
+              구역 건물 <small>{presentation.city.filter((item) => item.known).length}동 · 미발견 건물은 지도에서 탐색</small>
+            </h3>
+            <div className="city-sheet-list">
+              {presentation.city.filter((item) => item.known).map((item) => (
+                <button
+                  key={item.id}
+                  aria-label={`${item.name} 선택`}
+                  aria-pressed={item.id === selected}
+                  onClick={() => {
+                    selectBuilding(item.id);
+                    camera("focus");
+                    setListOpen(false);
+                  }}
+                >
+                  <span>{String(item.id + 1).padStart(2, "0")}</span>
+                  <b>{item.name}</b>
+                  <small className={item.owned ? "ours" : item.gangMark || !item.owned ? "theirs" : ""}>
+                    {item.gangMark ?? item.statusName}
                   </small>
-                </span>
-                <small>{Math.max(0, v.leaves - game.hour)}시간</small>
-              </button>
-            ))}
-          </div>
-        </details>
-      )}
-      <details className="city-index">
-        <summary>
-          구역 건물 · {presentation.city.filter((item) => item.known).length}동
-        </summary>
-        <div>
-          {/* 미발견 건물은 목록에 넣지 않는다(지도에서 탐색해 찾는다) */}
-          {presentation.city.filter((item) => item.known).map((item) => (
-            <button
-              key={item.id}
-              aria-label={`${item.name} 선택`}
-              aria-pressed={item.id === selected}
-              onClick={() => {
-                selectBuilding(item.id);
-                camera("focus");
-              }}
-            >
-              <span>{String(item.id + 1).padStart(2, "0")}</span>
-              {item.name}
-              <small>{item.statusName}</small>
-            </button>
-          ))}
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
-      </details>
-      </div>
+      )}
       {selectionVisible && landmarkById(landmark) && <LandmarkCard landmark={landmarkById(landmark)!} game={game} act={act} />}
       {selectionVisible && !landmark && <section className="city-selection" aria-label="선택한 건물">
         <div className="selection-hero">

@@ -742,3 +742,127 @@
   font-size: 12px;
   color: #a2a5b9;
 }
+
+/* 구역 건물 목록 시트: 하단 "지도" 탭을 다시 누르면 아래에서 올라온다(도크 위, 지도는 살짝 어둡게) */
+.city-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  background: #04050955;
+  pointer-events: auto;
+  animation: city-sheet-fade 0.18s ease-out;
+}
+.city-sheet {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 96px;
+  width: min(520px, calc(100% - 16px));
+  max-height: 58%;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px 12px;
+  border-radius: 18px;
+  background: #232839f7;
+  border: 1px solid #ffffff22;
+  box-shadow: 0 -14px 40px #0009;
+  color: #e9ebf2;
+  animation: city-sheet-up 0.22s ease-out;
+}
+.city-sheet-grab {
+  align-self: center;
+  width: 44px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  position: relative;
+}
+.city-sheet-grab::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 7px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff40;
+}
+.city-sheet h3 {
+  margin: 0 2px 8px;
+  font-size: 15px;
+}
+.city-sheet h3 small {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #9ea4b8;
+}
+.city-sheet-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.city-sheet-list button {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: #ffffff0a;
+  color: #e9ebf2;
+  font: 500 12.5px "Noto Sans KR", sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.city-sheet-list button[aria-pressed="true"] {
+  border-color: #f0c86288;
+  background: #f0c8621a;
+}
+.city-sheet-list span {
+  font-size: 10px;
+  color: #8e94aa;
+}
+.city-sheet-list b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.city-sheet-list small {
+  font-size: 10px;
+  color: #b8bdcc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 45%;
+}
+.city-sheet-list small.ours {
+  color: #b8d39a;
+}
+.city-sheet-list small.theirs {
+  color: #f0a08c;
+}
+@media (max-width: 700px) {
+  .city-sheet {
+    bottom: calc(var(--a-tabbar, 64px) + 8px);
+  }
+}
+@keyframes city-sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes city-sheet-up {
+  from {
+    transform: translate(-50%, 16px);
+    opacity: 0;
+  }
+}

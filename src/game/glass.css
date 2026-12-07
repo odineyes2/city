@@ -1382,6 +1382,15 @@
   text-align: center;
 }
 
+.world-shell.ui-a .world-dock .dock-badge.warn {
+  background: #e0795c;
+  color: #fff;
+}
+.world-shell.ui-a .world-dock .dock-badge.visitor {
+  background: #f0c862;
+  color: #1a1406;
+}
+
 /* 성능 표시는 백틱(`)으로 켤 때만 보인다(RendererStats.tsx) */
 .renderer-stats[hidden] {
   display: none !important;

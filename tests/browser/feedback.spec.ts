@@ -6,9 +6,8 @@ test("실제 개척 명령: 복구 외형과 작업자, 완료 후 가동/예비
 }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.locator(".city-canvas canvas[data-camera]").waitFor();
-  await page.getByText("구역 건물 · 20동", { exact: true }).click();
+  await page.getByRole("button", { name: "지도", exact: true }).click();
   await page.getByLabel("옛 식료품점 선택", { exact: true }).click();
-  await page.getByText("구역 건물 · 20동", { exact: true }).click();
   await page.getByRole("button", { name: "평화 협상", exact: true }).click();
   await page.getByRole("button", { name: "주사위 굴리기", exact: true }).click();
   await page.getByRole("button", { name: "확인", exact: true }).click();
@@ -109,7 +108,7 @@ test("v2 JSON 가져오기: 무전력 잔여 생산과 허기/갈증, 미공급 
   await expect(
     page.getByLabel("식수 공급 부족", { exact: true }),
   ).toBeVisible();
-  await page.getByText("구역 건물 · 20동", { exact: true }).click();
+  await page.getByRole("button", { name: "지도", exact: true }).click();
   await page.getByLabel("옛 식료품점 선택", { exact: true }).click();
   await page.getByRole("button", { name: "내부 보기", exact: true }).click();
   await expect(

@@ -6,6 +6,7 @@ import GameShell from "./game/GameShell";
 import { needsRepair, restoreQuote } from "./buildings";
 import DistrictInfo from "./game/city/DistrictInfo";
 import ResidentPortrait from "./game/building/ResidentPortrait";
+import { VisitorQueueCard, WarningCard } from "./game/hud/TabAlerts";
 import { formatClock } from "./daytime";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -798,6 +799,7 @@ export default function App({
             )}
             {tab === "shelter" && (
               <div className="tab-body">
+                <WarningCard warnings={flow.warnings} />
                 <div className="summary-grid">
                   <div>
                     <Icon icon={Heart} />
@@ -914,6 +916,7 @@ export default function App({
             )}
             {tab === "people" && (
               <div className="tab-body">
+                <VisitorQueueCard game={game} />
                 <div className="note">
                   <Users size={18} />
                   <p>

@@ -1,0 +1,90 @@
+/* 운영실 탭 맨 위 카드(TabAlerts.tsx): 운영 경고·합류 대기 */
+.tab-alert {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #1c2132;
+  border: 1px solid #2c3350;
+}
+.tab-alert h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #e9ebf2;
+}
+.tab-alert h3 em {
+  font-style: normal;
+  color: #f0c862;
+}
+.tab-alert h3 small {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: #8e94aa;
+}
+.tab-alert.warn {
+  background: #2a1a1a;
+  border-color: #e0795c55;
+}
+.tab-alert.warn h3 em {
+  color: #f0866c;
+}
+.tab-alert.warn p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #f3c3b5;
+}
+.tab-alert-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: #ffffff08;
+}
+.tab-alert-row + .tab-alert-row {
+  margin-top: 6px;
+}
+.tab-alert-row .resident-portrait {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  object-fit: cover;
+  flex: none;
+}
+.tab-alert-row span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tab-alert-row b {
+  font-size: 13px;
+}
+.tab-alert-row small {
+  font-size: 10.5px;
+  color: #9ea4b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-alert-row em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f0c862;
+  white-space: nowrap;
+}
+.tab-alert-row button {
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 11px;
+  background: #f0c862;
+  color: #1a1406;
+  font: 700 12px "Noto Sans KR", sans-serif;
+  cursor: pointer;
+}
