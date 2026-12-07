@@ -314,6 +314,12 @@ export interface Battle {
   won: boolean;
   casualties: string[];
 }
+/** 턴제 전투(src/combat/battle.ts)의 결과: 이겼는지, 몇 라운드, 우리 편 남은 체력 비율(0이면 쓰러짐) */
+export interface BattleOutcome {
+  won: boolean;
+  rounds: number;
+  units: { id: string; hp: number }[];
+}
 /** 가장 최근 정복 전투·평화 협상 맞굴림 판정(화면의 주사위 창이 결과를 읽는다) */
 export interface CheckResult {
   n: number;
@@ -328,6 +334,8 @@ export interface CheckResult {
   won: boolean;
   /** 이 판정으로 그 자리에서 합류를 청한 방문자 아이디 */
   recruit?: string;
+  /** 턴제 전투로 정했으면 그 요약(주사위 대신 화면에 보인다) */
+  battle?: { rounds: number; down: number; perfect: boolean };
 }
 export type GangLieutenantStatus = "waiting" | "active" | "defeated" | "surrendered";
 /** 맵의 갱단 하나의 진행(정의는 src/gangs.ts) */
@@ -440,7 +448,8 @@ export type Command = (
       building: number;
     }
   // team: 정복 전투에 내보낼 주민 1~5명(생략하면 강한 순서로 탐사대 인원만큼)
-  | { type: "secure"; building: number; team?: string[] }
+  // result: 턴제 전투 결과(없으면 예전처럼 주사위 맞굴림으로 정한다)
+  | { type: "secure"; building: number; team?: string[]; result?: BattleOutcome }
   // crew: 공사에 배정할 주민(생략하면 놀고 있는 주민을 자동으로 고른다)
   | { type: "restore" | "expand"; building: number; crew?: string[] }
   | { type: "merge"; building: number; target: number; crew?: string[] }

@@ -1,7 +1,8 @@
 // 발견한 건물을 확보하는 두 길: 정복 전투·평화 협상.
 // 버튼을 누르면 바로 확보되지 않고, 우리 진영과 상대(갱단·세력)를 비교하는 창이 뜬다.
 // 정복 전투는 전투원 1~5명을 골라 내보내고, 갱단 건물이면 상대 조직원의 초상화와 전투력이 보인다.
-// 판정은 맞굴림: 우리 d20 + 보정 > 상대 d20. 주사위를 누르면 둘이 같이 구르고, 엔진이 정한 눈(lastCheck)으로 결과를 보여 준다.
+// 정복 전투는 '싸우기'를 누르면 턴제 전투 화면(BattleScreen)으로 넘어가 결과를 엔진에 넘긴다(비교 창엔 예상 승률).
+// 평화 협상은 맞굴림: 우리 d20 + 보정 > 상대 d20. 주사위를 누르면 둘이 같이 구르고, 엔진이 정한 눈(lastCheck)으로 결과를 보여 준다.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Handshake, Swords } from "lucide-react";
@@ -9,6 +10,7 @@ import MessageDialog from "../../MessageDialog";
 import {
   actionInfo,
   battleOdds,
+  battleSides,
   combatants,
   gangAt,
   negotiationOdds,
@@ -29,6 +31,10 @@ import { josa } from "../../korean";
 import RecruitScene from "./RecruitScene";
 import GangScene, { pendingGangScene, type PendingScene } from "./GangScene";
 import type { Outcome } from "../../gangs";
+import BattleScreen from "../battle/BattleScreen";
+import { BAL, estimateWin } from "../../combat/battle";
+import { CLASS_INFO, kitOf, POSITION_INFO } from "../../combat/kit";
+import type { BattleOutcome } from "../../model";
 import "./claim-check.css";
 
 type Act = (command: Command) => void;
@@ -322,6 +328,7 @@ function VsRows({
               <ResidentPortrait id={p.id} name={p.name} gender={p.gender} role={p.role} morale={p.morale} injured={p.injury > 0} look={p.look} size={34} />
               <b>{personPower(game, p)}</b>
               <span>{p.name}</span>
+              <small className={`vs-pos ${kitOf(p).position}`}>{POSITION_INFO[kitOf(p).position].name}</small>
             </button>
           </li>
         ))}
@@ -347,6 +354,11 @@ function VsRows({
   );
 }
 
+/** 전투 구성 한 줄: 직업 · 계열 · 포지션 */
+const kitLine = (p: Person) => {
+  const k = kitOf(p);
+  return `${jobName(p.job) ?? ROLE_NAMES[p.role]} · ${CLASS_INFO[k.cls].name} · ${POSITION_INFO[k.position].name}`;
+};
 /** 출전자 고르기: 나갈 수 있는 사람 목록, 1~5명 */
 function TeamPicker({
   game,
@@ -387,7 +399,7 @@ function TeamPicker({
               <span className="claim-picker-name">
                 {p.name}
                 <small>
-                  {ROLE_NAMES[p.role]} · 체력 {Math.round(p.health)}
+                  {kitLine(p)} · 체력 {Math.round(p.health)}
                 </small>
               </span>
               <b>{personPower(game, p)}</b>
@@ -468,6 +480,8 @@ export function ClaimCheckDialog({
   const [faces, setFaces] = useState<[number, number]>([20, 20]);
   const [team, setTeam] = useState<string[]>(() => party(game).map((p) => p.id));
   const [picking, setPicking] = useState(false);
+  // 턴제 전투 화면을 띄운 중(양쪽 구성과 씨앗을 붙잡아 둔다)
+  const [fight, setFight] = useState<{ sides: ReturnType<typeof battleSides>; seed: number } | null>(null);
   const startN = useRef(game.lastCheck?.n ?? 0);
   // 처음 맞닥뜨리는 장면(창을 열 때 정한다). staging: 장면을 띄운 중, introDone: 이번 시도에서 봤음
   const [intro] = useState(() => pendingGangScene(game, building, kind));
@@ -488,6 +502,12 @@ export function ClaimCheckDialog({
   });
   const result =
     game.lastCheck && game.lastCheck.n > startN.current ? game.lastCheck : null;
+  // 양쪽 다 자동으로 싸웠을 때의 예상 승률(출전자를 바꾸면 다시 계산)
+  const sides = useMemo(() => (secure && b ? battleSides(game, b, team) : null), [game, b, team, secure]);
+  const winChance = useMemo(
+    () => (sides ? estimateWin(sides.allies, sides.enemies, (game.seed ^ (building * 2654435761)) >>> 0, 100) : 0),
+    [sides, game.seed, building],
+  );
   useEffect(() => {
     if (phase !== "rolling") return;
     const tick = window.setInterval(
@@ -507,12 +527,25 @@ export function ClaimCheckDialog({
   if (!b) return null;
   const roll = () => {
     if (phase !== "ready" || (secure && !odds.team.length)) return;
-    // 처음 맞닥뜨리는 상대면 주사위 전에 대치 장면(장면 끝에서 주사위를 굴린다)
+    // 처음 맞닥뜨리는 상대면 먼저 대치 장면(전투는 장면 끝에서 바로, 협상은 비교 창으로 돌아와 주사위)
     if (!introDone && intro) {
       setStaging(true);
       return;
     }
-    doRoll();
+    if (secure) startFight();
+    else doRoll();
+  };
+  const startFight = () => {
+    if (!sides || !sides.allies.length) return;
+    setFrozen(live);
+    setPicking(false);
+    setFight({ sides, seed: (game.seed ^ (building * 2654435761) ^ (game.hour * 40503)) >>> 0 });
+  };
+  const finishFight = (outcome: BattleOutcome) => {
+    setFight(null);
+    startN.current = game.lastCheck?.n ?? 0;
+    setPhase("done");
+    act({ type: "secure", building, team: (fight?.sides.allies ?? []).map((a) => a.person.id), result: outcome });
   };
   const doRoll = () => {
     startN.current = game.lastCheck?.n ?? 0;
@@ -526,7 +559,7 @@ export function ClaimCheckDialog({
   const done = phase === "done" && result;
   const ourFace = done ? result.die : phase === "ready" ? null : faces[0];
   const theirFace = done ? (result.enemyDie ?? null) : phase === "ready" ? null : faces[1];
-  const chance = Math.round(odds.chance * 100);
+  const chance = Math.round((secure ? winChance : odds.chance) * 100);
   // 되찾은 뒤 남은 원래 주민(싸워서 되찾으면 겁을 먹어 신뢰가 낮다)
   const stayed = b.locals?.count ?? 0;
   const stayNote = stayed
@@ -589,7 +622,9 @@ export function ClaimCheckDialog({
         : `${josa(b.name, "을", "를")} 차지한 ${josa(names.gang, "을", "를")} 몰아냅니다.${leaderNote}`
       : `${josa(theirName, "과", "와")} ${josa(b.name, "을", "를")} 두고 평화 협상을 엽니다.${leaderNote}`;
   const resultLine = done
-    ? `${result.die === 20 ? "대성공 · " : result.die === 1 ? "대실패 · " : ""}우리 ${result.die}${signed(result.mod ?? 0)} = ${result.die + (result.mod ?? 0)} 대 상대 ${result.enemyDie ?? "-"}`
+    ? result.battle
+      ? `${result.battle.perfect ? "대승 · " : ""}${result.battle.rounds}라운드 전투 · 쓰러진 출전자 ${result.battle.down}명`
+      : `${result.die === 20 ? "대성공 · " : result.die === 1 ? "대실패 · " : ""}우리 ${result.die}${signed(result.mod ?? 0)} = ${result.die + (result.mod ?? 0)} 대 상대 ${result.enemyDie ?? "-"}`
     : `성공 확률 ${chance}% · 보정 ${signed(odds.mod)}`;
   return (
     <MessageDialog
@@ -598,7 +633,7 @@ export function ClaimCheckDialog({
       title={done ? `${CLAIM_LABEL[kind]} ${won ? "성공" : "실패"}` : CLAIM_LABEL[kind]}
       message={message}
       wide
-      onDismiss={phase === "rolling" ? undefined : () => onClose(closeInfo())}
+      onDismiss={phase === "rolling" || fight ? undefined : () => onClose(closeInfo())}
       cancel={phase === "ready" ? { label: "물러나기", onClick: () => onClose() } : undefined}
       confirm={
         phase === "ready"
@@ -648,8 +683,8 @@ export function ClaimCheckDialog({
           )}
         </>
       )}
-      <div className={`claim-dice ${secure ? "with-ring" : ""}`}>
-        <Die phase={phase} face={ourFace} tone="ours" label={`우리 ${signed(odds.mod)}`} won={won} lost={lost} onClick={roll} />
+      <div className={`claim-dice ${secure ? "with-ring battle" : ""}`}>
+        {!secure && <Die phase={phase} face={ourFace} tone="ours" label={`우리 ${signed(odds.mod)}`} won={won} lost={lost} onClick={roll} />}
         {secure && (
           <div
             className={`vs-ring ${won ? "won" : ""} ${lost ? "lost" : ""}`}
@@ -658,22 +693,20 @@ export function ClaimCheckDialog({
             <div>
               {done ? (
                 <>
-                  <b>{won ? "성공" : "실패"}</b>
-                  <span>
-                    {result.die + (result.mod ?? 0)} 대 {result.enemyDie ?? "-"}
-                  </span>
+                  <b>{won ? "승리" : "패배"}</b>
+                  <span>{result.battle ? `${result.battle.rounds}라운드` : `${result.die + (result.mod ?? 0)} 대 ${result.enemyDie ?? "-"}`}</span>
                 </>
               ) : (
                 <>
-                  <span>성공</span>
+                  <span>예상 승률</span>
                   <b>{chance}%</b>
-                  <span>보정 {signed(odds.mod)}</span>
+                  <span>자동으로 싸우면</span>
                 </>
               )}
             </div>
           </div>
         )}
-        <Die phase={phase} face={theirFace} tone="theirs" label="상대" won={false} lost={false} onClick={roll} />
+        {!secure && <Die phase={phase} face={theirFace} tone="theirs" label="상대" won={false} lost={false} onClick={roll} />}
       </div>
       {secure && phase === "ready" && (
         <ul className="vs-chips" aria-label="걸린 것">
@@ -706,19 +739,27 @@ export function ClaimCheckDialog({
           onDone={(go) => {
             setStaging(false);
             setIntroDone(true);
-            // 장면이 끝나면 비교 창으로 돌아온다(주사위를 눌러 굴린다)
+            // 장면이 끝나면 전투는 바로 시작하고, 협상은 비교 창으로 돌아온다(주사위를 눌러 굴린다)
             if (!go) onClose();
+            else if (secure) startFight();
           }}
+        />
+      )}
+      {fight && (
+        <BattleScreen
+          allies={fight.sides.allies}
+          enemies={fight.sides.enemies}
+          seed={fight.seed}
+          foe={theirName}
+          place={b.name}
+          onFinish={finishFight}
         />
       )}
       {phase === "ready" && (
         <p className="claim-hint">
-          {introDone
-            ? "주사위를 눌러 굴리세요 · "
-            : secure
-              ? "출전자를 눌러 바꾸기 · 주사위를 눌러도 시작 · "
-              : "주사위를 눌러도 시작 · "}
-          우리 눈 20 대성공 · 1 대실패 · 같으면 지키는 쪽 승
+          {secure
+            ? `출전자를 눌러 바꾸기 · 싸우기를 누르면 턴제 전투 · ${BAL.maxRounds}라운드 안에 몰아내야 이겨요`
+            : `${introDone ? "주사위를 눌러 굴리세요 · " : "주사위를 눌러도 시작 · "}우리 눈 20 대성공 · 1 대실패 · 같으면 지키는 쪽 승`}
         </p>
       )}
     </MessageDialog>

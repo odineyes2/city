@@ -46,7 +46,8 @@ import { siteById } from "./sites";
 import { josa } from "./korean";
 import { GANGS, gangMember, lieutenantThreshold, memberLabel, type GangMember } from "./gangs";
 import type { GangState } from "./model";
-import { pickRoster } from "./roster";
+import { jobName, pickRoster } from "./roster";
+import type { AllyInput, EnemyInput } from "./combat/battle";
 import { homeComfort } from "./adjacency";
 import { blankReign, DEATH_NAMES, needHarm, tally } from "./reign";
 import { needChange, needDamage } from "./needs";
@@ -374,6 +375,39 @@ export function enemySquad(s: GameState, b: Building): EnemyUnit[] {
     return { gang: g.id, member: m, power };
   });
   return [...leaders.map((m) => ({ gang: g.id, member: m, power: m.power })), ...units];
+}
+/** 갱단이 아닌 곳(세력 건물·갱단 정의가 없는 구역)을 지키는 수비대: 방어력에 맞춘 1~5명, 초상화 없음 */
+const GUARD_STYLES = ["근접", "원거리", "방어", "근접", "투척"];
+function guardSquad(s: GameState, b: Building): EnemyInput[] {
+  const total = defense(b),
+    count = Math.max(1, Math.min(ACTIONS.maxTeam, Math.round(total / 8))),
+    faction = s.factions.find((f) => f.id === b.owner);
+  return Array.from({ length: count }, (_, i) => ({
+    name: faction ? `${faction.name} 수비대` : "갱단원",
+    title: GUARD_STYLES[i] === "방어" ? "방패수" : GUARD_STYLES[i] === "원거리" ? "사수" : GUARD_STYLES[i] === "투척" ? "투척수" : "돌격수",
+    style: GUARD_STYLES[i],
+    rank: "guard" as const,
+    power: Math.max(1, Math.round(total / count)),
+  }));
+}
+/** 턴제 전투 양쪽: 우리 출전자(전투력 포함)와 상대(갱단 조직원 또는 수비대) */
+export function battleSides(s: GameState, b: Building, teamIds?: string[]): { allies: AllyInput[]; enemies: EnemyInput[] } {
+  const team = pickTeam(s, teamIds),
+    squad = enemySquad(s, b);
+  return {
+    allies: team.map((p) => ({ person: p, power: personPower(s, p), jobName: jobName(p.job) })),
+    enemies: squad.length
+      ? squad.map((u) => ({
+          name: u.member.alias ?? u.member.name,
+          title: u.member.title,
+          style: u.member.style,
+          rank: u.member.rank,
+          power: u.power,
+          gang: u.gang,
+          memberId: u.member.id,
+        }))
+      : guardSquad(s, b),
+  };
 }
 /** 갱단 건물이면 정복·협상을 막는 이유(본거지 잠김) */
 export function gangLock(s: GameState, b: Building): string | null {
@@ -1516,8 +1550,15 @@ function execute(source: GameState, command: Command): Result {
         s.resources.food -= food;
         const odds = battleOdds(s, b, team.map((p) => p.id)),
           strength = odds.oursTotal,
-          enemy = odds.theirsTotal,
-          { die, enemyDie, won } = rollOpposed(s, odds.mod);
+          enemy = odds.theirsTotal;
+        // 턴제 전투로 정했으면 그 결과를, 아니면 예전처럼 맞굴림. 대성공(20)은 아무도 쓰러지지 않고 체력이 넉넉히 남은 승리
+        const fought = command.type === "secure" ? command.result : undefined,
+          left = new Map((fought?.units ?? []).map((u) => [u.id, Math.max(0, Math.min(1, Number(u.hp) || 0))])),
+          down = team.filter((p) => fought && (left.get(p.id) ?? 0) <= 0).length,
+          perfect = !!fought?.won && down === 0 && team.every((p) => (left.get(p.id) ?? 0) >= 0.5),
+          { die, enemyDie, won } = fought
+            ? { die: perfect ? 20 : fought.won ? 11 : 1, enemyDie: undefined, won: !!fought.won }
+            : rollOpposed(s, odds.mod);
         s.lastCheck = {
           n: (s.lastCheck?.n ?? 0) + 1,
           kind: "secure",
@@ -1526,14 +1567,20 @@ function execute(source: GameState, command: Command): Result {
           enemyDie,
           mod: odds.mod,
           won,
+          ...(fought ? { battle: { rounds: Math.max(1, Math.round(fought.rounds) || 1), down, perfect } } : {}),
         };
         const casualties: string[] = [];
         for (const p of team) {
-          const damage = Math.round(
-            (won ? 5 : 22) +
-              random(s) * (won ? 12 : 28) +
-              Math.max(0, enemy - strength) * 0.45,
-          );
+          // 턴제 전투: 잃은 체력만큼 다친다(쓰러지면 더). 이기면 가볍게, 지면 크게
+          const lost = 1 - (left.get(p.id) ?? 0),
+            ko = (left.get(p.id) ?? 0) <= 0;
+          const damage = fought
+            ? Math.round(won ? 2 + lost * 25 + (ko ? 8 : 0) : 8 + lost * 32 + (ko ? 10 : 0))
+            : Math.round(
+                (won ? 5 : 22) +
+                  random(s) * (won ? 12 : 28) +
+                  Math.max(0, enemy - strength) * 0.45,
+              );
           p.health = Math.max(0, p.health - damage);
           p.injury = Math.min(100, p.injury + damage);
           p.morale = Math.max(0, p.morale + (won ? 4 : -10));
@@ -1559,7 +1606,7 @@ function execute(source: GameState, command: Command): Result {
         tally(s, won ? "battlesWon" : "battlesLost");
         log(
           s,
-          `${b.name} ${won ? "확보 성공" : "전투 패배"} · 주사위 ${die}${odds.mod >= 0 ? "+" : ""}${odds.mod} 대 ${enemyDie} · 아군 ${strength} / 방어 ${enemy}. ${casualties.join(", ")}${faction ? `. ${faction.name} 관계 -20` : ""}`,
+          `${b.name} ${won ? "확보 성공" : "전투 패배"} · ${fought ? `${s.lastCheck.battle!.rounds}라운드 전투${perfect ? "(대승)" : ""}` : `주사위 ${die}${odds.mod >= 0 ? "+" : ""}${odds.mod} 대 ${enemyDie}`} · 아군 ${strength} / 방어 ${enemy}. ${casualties.join(", ")}${faction ? `. ${faction.name} 관계 -20` : ""}`,
           "combat",
         );
         deaths(s, { place: b.name });
@@ -1960,7 +2007,7 @@ export function actionInfo(s: GameState, command: Command) {
   const result = execute(s, command);
   let cost = "즉시 · 비용 없음";
   if (command.type === "secure")
-    cost = `맞굴림 · 식량 한 명당 ${ACTIONS.battleFoodPerPerson}, 패배해도 보급 소모·부상 위험`;
+    cost = `턴제 전투 · 식량 한 명당 ${ACTIONS.battleFoodPerPerson}, 패배해도 보급 소모·부상 위험`;
   if (command.type === "negotiate") {
     const b = s.buildings[command.building];
     const g = b ? gangAt(s, b) : null;

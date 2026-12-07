@@ -1,0 +1,927 @@
+/* 턴제 전투 화면(BattleScreen.tsx). 밤 거리 톤(ART_BIBLE: 깊은 남보라 + 네온 자홍·청록, 검정 대신 남색 그림자) */
+.bt-root {
+  --ind: #1e2550;
+  --ind-deep: #121734;
+  --mag: #e2477e;
+  --cyan: #3fd0e0;
+  --yel: #f2d23c;
+  --gold: #f0c862;
+  --cream: #f3e6c8;
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  overflow: hidden;
+  background: var(--ind-deep);
+  color: var(--cream);
+  font-family: "Noto Sans KR", sans-serif;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- 무대(줌·기울기·흔들림이 걸리는 층) ---------- */
+.bt-world {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 58px minmax(0, 1fr) 34px minmax(0, 0.95fr) var(--bt-cmd, 150px);
+  transform-origin: var(--zx, 50%) var(--zy, 50%);
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.08s;
+}
+.bt-root.zoomed .bt-world {
+  transform: scale(var(--zk, 1.1));
+}
+.bt-root.danger .bt-world {
+  transform: rotate(-3.5deg) scale(1.08);
+}
+.bt-root.shake-s .bt-world {
+  animation: bt-shake-s 0.16s linear;
+}
+.bt-root.shake-l .bt-world {
+  animation: bt-shake-l 0.3s linear;
+}
+@keyframes bt-shake-s {
+  25% { translate: 4px -2px; }
+  50% { translate: -3px 2px; }
+  75% { translate: 2px 1px; }
+}
+@keyframes bt-shake-l {
+  15% { translate: 10px -6px; }
+  30% { translate: -9px 5px; }
+  45% { translate: 7px 4px; }
+  60% { translate: -5px -3px; }
+  80% { translate: 3px 2px; }
+}
+/* 히트스톱: 맞는 순간 모든 움직임을 잠깐 멈춘다 */
+.bt-root.stop * {
+  animation-play-state: paused !important;
+}
+/* 흑백 번쩍(쓰러뜨림·필살기): 1~2프레임 동안 화면을 먹선처럼 뒤집는다 */
+.bt-root.ink .bt-world {
+  filter: grayscale(1) contrast(3.2) brightness(1.5) invert(0.92);
+  transition: none;
+}
+
+.bt-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bt-bg i {
+  position: absolute;
+  inset: 0;
+}
+.bt-bg .sky {
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 30%, rgba(226, 71, 126, 0.32), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 15% 15%, rgba(63, 208, 224, 0.18), transparent 70%),
+    linear-gradient(180deg, #2a2f66 0%, var(--ind) 45%, var(--ind-deep) 100%);
+}
+/* 멀리 보이는 간판 불빛 */
+.bt-bg .signs {
+  background:
+    radial-gradient(circle at 12% 22%, rgba(255, 182, 92, 0.55) 0 3px, transparent 4px),
+    radial-gradient(circle at 20% 30%, rgba(63, 208, 224, 0.6) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 18%, rgba(226, 71, 126, 0.65) 0 3px, transparent 4px),
+    radial-gradient(circle at 88% 28%, rgba(242, 210, 60, 0.55) 0 2px, transparent 3px),
+    radial-gradient(circle at 64% 12%, rgba(63, 208, 224, 0.5) 0 2px, transparent 3px),
+    linear-gradient(90deg, transparent 6%, rgba(18, 23, 52, 0.85) 6% 14%, transparent 14% 70%, rgba(18, 23, 52, 0.85) 70% 79%, transparent 79%);
+  background-size: 100% 46%, 100% 46%, 100% 46%, 100% 46%, 100% 46%, 100% 46%;
+  background-repeat: no-repeat;
+  opacity: 0.9;
+}
+/* 바닥: 젖은 아스팔트 위 원근 격자 */
+.bt-bg .floor {
+  top: 44%;
+  background:
+    linear-gradient(180deg, rgba(63, 208, 224, 0.12), transparent 30%),
+    repeating-linear-gradient(90deg, rgba(63, 208, 224, 0.16) 0 1px, transparent 1px 60px),
+    repeating-linear-gradient(180deg, rgba(226, 71, 126, 0.14) 0 1px, transparent 1px 34px),
+    linear-gradient(180deg, #1c2252, #10142e);
+  transform: perspective(380px) rotateX(48deg);
+  transform-origin: top center;
+  scale: 1.9 1;
+}
+
+/* ---------- 양쪽 줄 ---------- */
+.bt-field {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(2px, 1.4vw, 14px);
+  padding: 0 8px;
+  min-height: 0;
+}
+.bt-field.enemies {
+  grid-row: 2;
+  align-items: flex-end;
+  padding-bottom: 2vh;
+}
+.bt-field.allies {
+  grid-row: 4;
+}
+.bt-slot {
+  position: relative;
+  flex: 0 1 clamp(70px, 21vw, 170px);
+  max-width: 170px;
+  transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.bt-field.enemies .bt-slot:nth-child(odd) {
+  translate: 0 -10px;
+}
+/* 돌진: 상대 쪽으로 튀어 나가며 잔상을 남긴다 */
+.bt-field.allies .bt-slot.dash {
+  transform: translateY(-34px) scale(1.07);
+}
+.bt-field.enemies .bt-slot.dash {
+  transform: translateY(30px) scale(1.06);
+}
+.bt-slot.dash .bt-face {
+  filter: drop-shadow(0 18px 0 rgba(63, 208, 224, 0.35)) drop-shadow(0 34px 0 rgba(226, 71, 126, 0.2));
+}
+.bt-field.enemies .bt-slot.dash .bt-face {
+  filter: drop-shadow(0 -18px 0 rgba(226, 71, 126, 0.4)) drop-shadow(0 -34px 0 rgba(226, 71, 126, 0.18));
+}
+
+.bt-unit {
+  all: unset;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  cursor: default;
+}
+/* 카드는 대상 고를 때만 눌리는 버튼이다(사이트 공통의 '꺼진 버튼은 흐리게'를 받지 않는다) */
+.bt-unit:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.bt-unit.targetable {
+  cursor: pointer;
+}
+.bt-bust {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1.2;
+  overflow: hidden;
+}
+.bt-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  transition: filter 0.12s, transform 0.12s;
+}
+.bt-unit.enemy .bt-face {
+  transform: scaleX(-1);
+}
+.bt-face.svg {
+  display: grid;
+  place-items: end center;
+}
+.bt-face.svg svg {
+  width: 100%;
+  height: auto;
+}
+.bt-face.silhouette {
+  fill: #0d1030;
+  stroke: rgba(226, 71, 126, 0.75);
+  stroke-width: 1.5;
+  transform: none !important;
+}
+/* 상대: 아래쪽이 연기 속으로 사라지는 상반신 */
+.bt-unit.enemy .bt-bust {
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+}
+.bt-unit.leader .bt-bust {
+  transform: scale(1.22);
+  transform-origin: bottom center;
+}
+.bt-field.enemies .bt-slot:has(.leader) {
+  flex-basis: clamp(90px, 27vw, 210px);
+  max-width: 210px;
+  z-index: 1;
+}
+.bt-field.enemies .bt-slot:has(.boss) {
+  flex-basis: clamp(100px, 31vw, 240px);
+  max-width: 240px;
+  z-index: 2;
+}
+/* 우리 편: 아래 가장자리에서 솟은 상반신 */
+.bt-unit.ally .bt-bust {
+  -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 82%, transparent 100%);
+}
+.bt-ring {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 30px;
+  height: 18%;
+  border-radius: 50%;
+  border: 2px solid rgba(63, 208, 224, 0.4);
+  box-shadow: 0 0 14px rgba(63, 208, 224, 0.25) inset;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.bt-unit.enemy .bt-ring {
+  border-color: rgba(226, 71, 126, 0.5);
+  bottom: 34px;
+}
+.bt-unit.acting .bt-ring {
+  opacity: 1;
+  animation: bt-ring 0.9s ease-in-out infinite;
+}
+.bt-unit.targetable .bt-ring {
+  opacity: 1;
+  border-color: var(--yel);
+  box-shadow: 0 0 18px rgba(242, 210, 60, 0.55);
+  animation: bt-ring 0.7s ease-in-out infinite;
+}
+@keyframes bt-ring {
+  50% { transform: scale(1.12); }
+}
+.bt-unit.acting .bt-face {
+  filter: drop-shadow(0 0 10px rgba(63, 208, 224, 0.7));
+}
+.bt-unit.enemy.acting .bt-face {
+  filter: drop-shadow(0 0 10px rgba(226, 71, 126, 0.8));
+}
+.bt-unit.targetable .bt-face {
+  filter: drop-shadow(0 0 8px rgba(242, 210, 60, 0.9));
+}
+.bt-unit.hit .bt-face {
+  filter: brightness(2.4) saturate(0.4);
+  animation: bt-knock 0.18s ease-out;
+}
+.bt-unit.crit .bt-face {
+  filter: brightness(3) saturate(0) contrast(1.4);
+  animation: bt-knock 0.26s ease-out;
+}
+@keyframes bt-knock {
+  30% { translate: 6px -3px; }
+  60% { translate: -4px 2px; }
+}
+.bt-unit.enemy.hit .bt-face,
+.bt-unit.enemy.crit .bt-face {
+  transform: scaleX(-1);
+}
+.bt-unit.down .bt-bust {
+  filter: grayscale(1) brightness(0.45);
+  transform: translateY(14%) scale(0.94);
+  transition: transform 0.4s, filter 0.4s;
+}
+.bt-unit.low:not(.down) .bt-hp .fill {
+  background: linear-gradient(90deg, #ff5c6c, var(--mag));
+}
+
+.bt-plate {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-top: -26px;
+  padding: 4px 5px 3px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(18, 23, 52, 0.55), rgba(18, 23, 52, 0.92));
+  border: 1px solid rgba(243, 230, 200, 0.14);
+  box-sizing: border-box;
+  text-align: left;
+}
+.bt-name {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: clamp(10px, 2.6vw, 12.5px);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-pos {
+  font-style: normal;
+  font-size: 10px;
+  width: 15px;
+  height: 15px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 4px;
+  flex: none;
+}
+.bt-pos.tank {
+  background: #3e8a87;
+}
+.bt-pos.healer {
+  background: #7fa65a;
+}
+.bt-pos.dealer {
+  background: #c8643c;
+}
+.bt-hp {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin: 3px 0 1px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.bt-hp i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  transition: width 0.25s ease-out;
+}
+.bt-hp .fill {
+  background: linear-gradient(90deg, #7fe0b0, var(--cyan));
+}
+.bt-unit.enemy .bt-hp .fill {
+  background: linear-gradient(90deg, #ff9a6c, var(--mag));
+}
+.bt-hp .shield {
+  background: rgba(243, 230, 200, 0.75);
+  mix-blend-mode: screen;
+}
+.bt-plate small {
+  display: block;
+  font-size: 10px;
+  color: rgba(243, 230, 200, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+.bt-chips {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  z-index: 3;
+}
+.bt-chips em {
+  font-style: normal;
+  font-size: 9.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(63, 208, 224, 0.85);
+  color: #0d1030;
+  font-weight: 700;
+}
+.bt-chips em.bad {
+  background: rgba(226, 71, 126, 0.9);
+  color: #fff;
+}
+
+/* 떠오르는 숫자 */
+.bt-floaters {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  z-index: 5;
+}
+.bt-floaters b {
+  font-family: "Barlow Condensed", "Noto Sans KR", sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 0 var(--ind-deep), 0 0 10px rgba(0, 0, 0, 0.5);
+  animation: bt-float 1.05s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  white-space: nowrap;
+}
+.bt-floaters b.crit {
+  font-size: 32px;
+  color: var(--yel);
+  text-shadow: 0 2px 0 #7a2140, 0 0 16px rgba(242, 210, 60, 0.7);
+}
+.bt-floaters b.heal {
+  color: #8ef0b5;
+}
+.bt-floaters b.shield {
+  font-size: 15px;
+  color: var(--cream);
+}
+.bt-floaters b.good {
+  font-size: 13px;
+  color: var(--cyan);
+}
+.bt-floaters b.bad {
+  font-size: 13px;
+  color: #ff8fb3;
+}
+@keyframes bt-float {
+  0% { transform: translateY(8px) scale(0.6); opacity: 0; }
+  18% { transform: translateY(-6px) scale(1.25); opacity: 1; }
+  35% { transform: translateY(-10px) scale(1); }
+  100% { transform: translateY(-38px) scale(1); opacity: 0; }
+}
+
+/* 기술 이름 자막(무대 가운데) */
+.bt-caption {
+  grid-row: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 4;
+}
+.bt-caption span {
+  padding: 4px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ind-deep);
+  background: linear-gradient(90deg, transparent, var(--gold) 12%, var(--gold) 88%, transparent);
+  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+  animation: bt-cap 0.2s ease-out;
+}
+@keyframes bt-cap {
+  from { transform: scaleX(0.3); opacity: 0; }
+}
+
+/* ---------- 겹치는 연출 층 ---------- */
+.bt-lines,
+.bt-vignette,
+.bt-bar {
+  position: absolute;
+  pointer-events: none;
+}
+/* 집중선 */
+.bt-lines {
+  inset: -20%;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0.5) 0 0.6deg, transparent 0.6deg 7deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 22%, #000 60%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 22%, #000 60%);
+  opacity: 0;
+  z-index: 6;
+}
+.bt-root.lines .bt-lines {
+  opacity: 0.55;
+  animation: bt-spin 0.5s linear infinite;
+}
+.bt-root.danger .bt-lines {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(226, 71, 126, 0.7) 0 0.8deg, transparent 0.8deg 6deg);
+}
+@keyframes bt-spin {
+  to { rotate: 7deg; }
+}
+.bt-vignette {
+  inset: 0;
+  z-index: 6;
+  box-shadow: inset 0 0 0 0 rgba(226, 71, 126, 0);
+  transition: box-shadow 0.3s;
+}
+.bt-root.crisis .bt-vignette {
+  animation: bt-crisis 1.1s ease-in-out infinite;
+}
+.bt-root.crisis .bt-world {
+  scale: 1.03;
+  transition: scale 2s ease;
+}
+.bt-root.danger .bt-vignette {
+  box-shadow: inset 0 0 120px 30px rgba(226, 71, 126, 0.55);
+}
+@keyframes bt-crisis {
+  50% { box-shadow: inset 0 0 110px 26px rgba(255, 60, 90, 0.55); }
+}
+/* 레터박스 */
+.bt-bar {
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #0a0d22;
+  z-index: 7;
+  transition: height 0.22s ease;
+}
+.bt-bar.top {
+  top: 0;
+}
+.bt-bar.bottom {
+  bottom: 0;
+}
+.bt-root.letterbox .bt-bar {
+  height: 11vh;
+}
+
+/* 라운드 표시 */
+.bt-round {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% -50%;
+  z-index: 8;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 26px;
+  background: linear-gradient(90deg, transparent, rgba(18, 23, 52, 0.9) 15%, rgba(18, 23, 52, 0.9) 85%, transparent);
+  font-family: "Barlow Condensed", sans-serif;
+  animation: bt-round 0.52s ease-out forwards;
+  pointer-events: none;
+}
+.bt-round small {
+  font-size: 15px;
+  letter-spacing: 0.2em;
+  color: var(--cyan);
+}
+.bt-round b {
+  font-size: 40px;
+  color: var(--cream);
+}
+.bt-round span {
+  font-size: 15px;
+  color: rgba(243, 230, 200, 0.6);
+}
+@keyframes bt-round {
+  0% { opacity: 0; transform: scaleX(1.6); }
+  20% { opacity: 1; transform: scaleX(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 컷인 띠 */
+.bt-cutin {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.bt-cutin .band {
+  position: relative;
+  width: 130vw;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 15vw;
+  box-sizing: border-box;
+  rotate: -8deg;
+  background: linear-gradient(90deg, rgba(240, 200, 98, 0.15), rgba(240, 200, 98, 0.95) 30%, rgba(240, 200, 98, 0.95) 70%, rgba(240, 200, 98, 0.15));
+  color: var(--ind-deep);
+  box-shadow: 0 0 0 3px rgba(18, 23, 52, 0.7), 0 10px 30px rgba(0, 0, 0, 0.4);
+  animation: bt-band 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+  overflow: hidden;
+}
+.bt-cutin .portrait {
+  position: relative;
+  flex: none;
+  width: 108px;
+  height: 108px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px var(--ind-deep);
+}
+.bt-cutin .portrait .bt-face {
+  transform: none !important;
+}
+.bt-cutin .words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.bt-cutin small {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.bt-cutin b {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+@keyframes bt-band {
+  0% { transform: translateX(70%); opacity: 0; }
+  25% { transform: translateX(0); opacity: 1; }
+  85% { transform: translateX(-3%); opacity: 1; }
+  100% { transform: translateX(-60%); opacity: 0; }
+}
+/* 치명타: 짧고 비스듬한 작은 띠 */
+.bt-cutin.crit .band {
+  height: 72px;
+  width: 80%;
+  rotate: 7deg;
+  padding: 0 6%;
+  background: linear-gradient(90deg, transparent, rgba(63, 208, 224, 0.95) 18%, rgba(63, 208, 224, 0.95) 82%, transparent);
+  animation-duration: 0.36s;
+}
+.bt-cutin.crit .portrait {
+  width: 64px;
+  height: 64px;
+}
+.bt-cutin.crit b {
+  font-size: 24px;
+}
+/* 필살기: 화면을 가로지르는 큰 초상 */
+.bt-cutin.ultimate .band {
+  height: min(42vh, 300px);
+  animation-duration: 1.25s;
+  background: linear-gradient(90deg, rgba(240, 200, 98, 0.1), rgba(240, 200, 98, 0.96) 25%, rgba(255, 230, 160, 0.96) 60%, rgba(240, 200, 98, 0.1));
+}
+.bt-cutin.ultimate .portrait {
+  width: min(38vh, 270px, 34vw);
+  height: min(38vh, 270px, 34vw);
+}
+.bt-cutin.ultimate b {
+  font-size: clamp(20px, 5.4vw, 44px);
+}
+/* 상대 간부 특수 기술: 붉은 DANGER */
+.bt-cutin.danger .band {
+  height: 130px;
+  rotate: 6deg;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(120, 20, 50, 0.2), rgba(200, 30, 70, 0.96) 25%, rgba(226, 71, 126, 0.96) 70%, rgba(120, 20, 50, 0.2));
+  animation-duration: 1.05s;
+}
+.bt-cutin.danger small {
+  color: var(--yel);
+}
+
+/* ---------- 위 HUD ---------- */
+.bt-hud {
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, rgba(18, 23, 52, 0.95), rgba(18, 23, 52, 0));
+}
+.bt-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bt-title b {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-title small {
+  font-size: 11px;
+  color: rgba(243, 230, 200, 0.7);
+  white-space: nowrap;
+}
+.bt-gauges {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 60px;
+}
+.bt-gauge {
+  position: relative;
+  display: block;
+  height: 9px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+.bt-gauge i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--gold), var(--yel));
+  transition: width 0.3s;
+}
+.bt-gauge.enemy i {
+  background: linear-gradient(90deg, #a8204a, var(--mag));
+}
+.bt-gauge em {
+  position: absolute;
+  right: 4px;
+  top: -2px;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+}
+.bt-gauge.full {
+  box-shadow: 0 0 10px rgba(242, 210, 60, 0.8);
+  animation: bt-full 0.8s ease-in-out infinite;
+}
+.bt-gauge.enemy.full {
+  box-shadow: 0 0 10px rgba(226, 71, 126, 0.9);
+}
+@keyframes bt-full {
+  50% { filter: brightness(1.4); }
+}
+.bt-tools {
+  display: flex;
+  gap: 4px;
+}
+.bt-tools button {
+  font: inherit;
+  font-size: 11.5px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(243, 230, 200, 0.2);
+  background: rgba(18, 23, 52, 0.7);
+  color: var(--cream);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bt-tools button.on {
+  background: var(--cyan);
+  color: var(--ind-deep);
+  border-color: var(--cyan);
+  font-weight: 700;
+}
+.bt-tools button.warn {
+  background: var(--mag);
+  border-color: var(--mag);
+}
+.bt-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- 아래 명령 ---------- */
+.bt-commands {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background: linear-gradient(0deg, rgba(14, 18, 44, 0.98) 70%, rgba(14, 18, 44, 0));
+}
+.bt-actor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-bottom: 6px;
+}
+.bt-actor b {
+  font-size: 15px;
+  color: var(--cyan);
+}
+.bt-actor span {
+  font-size: 12px;
+  color: rgba(243, 230, 200, 0.8);
+}
+.bt-actor small {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--gold);
+}
+.bt-skills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.bt-skill {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 58px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(63, 208, 224, 0.35);
+  background: linear-gradient(180deg, rgba(42, 47, 102, 0.95), rgba(30, 37, 80, 0.95));
+  color: var(--cream);
+  text-align: left;
+  cursor: pointer;
+}
+.bt-skill b {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.bt-skill small {
+  font-size: 10px;
+  line-height: 1.3;
+  color: rgba(243, 230, 200, 0.7);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bt-skill:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.bt-skill.picked {
+  border-color: var(--yel);
+  box-shadow: 0 0 0 2px rgba(242, 210, 60, 0.6);
+}
+.bt-skill.ult {
+  border-color: rgba(240, 200, 98, 0.5);
+}
+.bt-skill.ult.ready {
+  background: linear-gradient(135deg, #f0c862, #e2477e);
+  color: var(--ind-deep);
+  animation: bt-full 0.8s ease-in-out infinite;
+}
+.bt-skill.ult.ready small {
+  color: var(--ind-deep);
+}
+.bt-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: rgba(243, 230, 200, 0.6);
+  text-align: center;
+}
+
+/* ---------- 끝 ---------- */
+.bt-end {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(ellipse at center, rgba(18, 23, 52, 0.6), rgba(18, 23, 52, 0.92));
+  animation: bt-endin 0.4s ease-out;
+  text-align: center;
+  padding: 20px;
+}
+.bt-end b {
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  text-shadow: 0 0 24px rgba(240, 200, 98, 0.6);
+}
+.bt-end.lost b {
+  color: #ff8fb3;
+  text-shadow: 0 0 24px rgba(226, 71, 126, 0.6);
+}
+.bt-end span {
+  font-size: 14px;
+  color: var(--cream);
+}
+.bt-end button {
+  margin-top: 8px;
+  min-width: 140px;
+}
+@keyframes bt-endin {
+  from { opacity: 0; transform: scale(1.1); }
+}
+
+@media (min-width: 760px) {
+  .bt-world {
+    grid-template-rows: 64px minmax(0, 1fr) 40px minmax(0, 0.9fr) var(--bt-cmd, 150px);
+  }
+  .bt-field {
+    max-width: 900px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .bt-commands {
+    max-width: 760px;
+    margin: 0 auto;
+    border-radius: 14px 14px 0 0;
+  }
+}
+@media (max-width: 420px) {
+  .bt-skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bt-world {
+    --bt-cmd: 196px;
+  }
+  .bt-skill {
+    min-height: 48px;
+  }
+  .bt-tools button {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-root .bt-world,
+  .bt-root.danger .bt-world,
+  .bt-root.zoomed .bt-world,
+  .bt-root.crisis .bt-world {
+    animation: none !important;
+    transform: none !important;
+    scale: 1 !important;
+  }
+  .bt-root.ink .bt-world {
+    filter: none;
+  }
+  .bt-lines {
+    display: none;
+  }
+}

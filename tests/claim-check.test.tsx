@@ -16,7 +16,7 @@ function Host({ seed }: { seed: number }) {
   return <ClaimButtons game={game} act={act} building={1} className="claim-row" />;
 }
 describe("정복 전투 창", () => {
-  it("세력 없는 건물의 상대는 맵의 갱단이고, 이기면 빵빠레가 화면 위에 터진다", () => {
+  it("세력 없는 건물의 상대는 맵의 갱단이고, 이기면 빵빠레가 화면 위에 터진다", async () => {
     vi.useFakeTimers();
     try {
       render(<Host seed={131} />);
@@ -24,10 +24,19 @@ describe("정복 전투 창", () => {
       expect(document.querySelector(".vs-half.theirs")!.textContent).toContain(GANG);
       expect(document.body.textContent).toContain(`${GANG}을 몰아냅니다`);
       expect(document.body.textContent).not.toContain("토착 주민");
+      expect(document.body.textContent).toContain("예상 승률");
       fireEvent.click(screen.getByRole("button", { name: "싸우기" }));
+      // 턴제 전투 화면: 상대가 위, 우리 출전자가 아래. 건너뛰면 자동으로 끝까지 싸운다
+      expect(document.querySelector(".bt-root .bt-field.enemies .bt-unit.enemy")).toBeTruthy();
+      expect(document.querySelectorAll(".bt-field.allies .bt-unit.ally").length).toBeGreaterThan(0);
+      fireEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
+      for (let i = 0; i < 20 && !document.querySelector(".bt-end"); i++) await flush(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      expect(document.querySelector(".bt-end")!.textContent).toContain("승리");
       expect(document.querySelector(".claim-fanfare")).toBeNull();
-      flush(() => { vi.advanceTimersByTime(1300); });
+      fireEvent.click(screen.getByRole("button", { name: "계속" }));
+      expect(document.querySelector(".bt-root")).toBeNull();
       expect(screen.getByRole("heading", { name: "정복 전투 성공" })).toBeTruthy();
+      expect(document.body.textContent).toContain("라운드 전투");
       expect(document.querySelector(".claim-fanfare")!.parentElement).toBe(document.body);
       expect(document.querySelectorAll(".claim-fanfare i").length).toBeGreaterThan(40);
       expect(document.body.textContent).toContain("되찾았습니다");

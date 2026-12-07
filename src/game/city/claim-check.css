@@ -810,3 +810,23 @@ li.vs-mini {
   font-size: 12px;
   color: #f3c3b5;
 }
+
+/* 턴제 전투: 출전자 포지션 표시, 주사위 없이 예상 승률 고리만 */
+.vs-mini .vs-pos {
+  display: block;
+  font-size: 9.5px;
+  line-height: 1.2;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: #fff;
+  background: #c8643c;
+}
+.vs-mini .vs-pos.tank {
+  background: #3e8a87;
+}
+.vs-mini .vs-pos.healer {
+  background: #7fa65a;
+}
+.claim-dice.battle {
+  justify-content: center;
+}
