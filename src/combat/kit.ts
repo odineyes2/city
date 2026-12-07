@@ -1,15 +1,47 @@
-// 턴제 전투의 사람별 구성: 계열(솔로·넷러너·테키) · 포지션(탱커·힐러·딜러) · 아이템 · 기술.
-// 직업(src/data/roster.json의 jobs) 하나가 이 넷을 모두 정한다. 명부 밖 사람(옛 저장)은 게임 역할로 대신 고른다.
+// 턴제 전투의 사람별 구성: 직업군(솔로·넷러너·테키·갱 …) · 포지션(탱커·힐러·딜러) · 아이템 · 기술.
+// 두 층 구조(2026-12-07 사용자 결정): 명부의 생활 직업(src/data/roster.json의 jobs, 일터·초상화에 쓰임) 위에
+// 직업군 10개를 둔다. 생활 직업 하나가 직업군·포지션·아이템·기술을 모두 정한다. 명부 밖 사람(옛 저장)은 게임 역할로 대신 고른다.
+// 직업군은 10개를 모두 정의해 두되, 맵마다 열린 것만 나온다(기본맵 1: 솔로·넷러너·테키·갱). 새 맵을 만들 때
+// 그 맵에서 여는 직업군의 opensOn에 맵 아이디를 넣고, 그 직업군을 쓰는 생활 직업·패시브 효과를 함께 더한다.
 import type { Person, Role } from "../model";
 
-export type CombatClass = "solo" | "netrunner" | "tech";
+export type CombatClass =
+  | "solo"
+  | "netrunner"
+  | "tech"
+  | "gang"
+  | "rockerboy"
+  | "media"
+  | "exec"
+  | "lawman"
+  | "fixer"
+  | "nomad";
 export type Position = "tank" | "healer" | "dealer";
 
-export const CLASS_INFO: Record<CombatClass, { name: string; passive: string }> = {
-  solo: { name: "솔로", passive: "치명타 확률 +10%" },
-  netrunner: { name: "넷러너", passive: "기세가 1.5배로 찬다" },
-  tech: { name: "테키", passive: "회복·보호막 +25%" },
+export interface ClassInfo {
+  name: string;
+  /** 이 세계에서 어떤 사람들인지 */
+  desc: string;
+  /** 전투 패시브(열린 직업군만 효과가 있다. 아직 안 열린 직업군은 등장할 때 정한다) */
+  passive: string | null;
+  /** 이 직업군이 나오는 맵(비었으면 아직 어느 맵에도 없음) */
+  opensOn: string[];
+}
+export const CLASS_INFO: Record<CombatClass, ClassInfo> = {
+  solo: { name: "솔로", desc: "싸움으로 먹고사는 사람. 경호·저격·용병.", passive: "치명타 확률 +10%", opensOn: ["basic-1"] },
+  netrunner: { name: "넷러너", desc: "끊긴 회선과 옛 기록을 파고드는 사람.", passive: "기세가 1.5배로 찬다", opensOn: ["basic-1"] },
+  tech: { name: "테키", desc: "고치고 만들고 키우는 손재주꾼.", passive: "회복·보호막 +25%", opensOn: ["basic-1"] },
+  gang: { name: "갱", desc: "뒷골목 패거리에서 살아남은 사람.", passive: "체력이 절반 아래면 공격력 +25%", opensOn: ["basic-1"] },
+  rockerboy: { name: "락커보이", desc: "노래와 무대로 사람을 움직이는 반항아.", passive: null, opensOn: [] },
+  media: { name: "미디어", desc: "보고 들은 것을 퍼뜨려 진실을 드러내는 사람.", passive: null, opensOn: [] },
+  exec: { name: "이그젝", desc: "옛 기업의 간부. 돈과 사람을 부린다.", passive: null, opensOn: [] },
+  lawman: { name: "로맨", desc: "무너진 도시에서도 질서를 지키려는 사람.", passive: null, opensOn: [] },
+  fixer: { name: "픽서", desc: "사람과 물건을 이어 주는 중개인.", passive: null, opensOn: [] },
+  nomad: { name: "노마드", desc: "도시 밖을 떠도는 운반꾼과 그 가족.", passive: null, opensOn: [] },
 };
+/** 이 맵에서 열린 직업군 */
+export const openClasses = (mapId: string) =>
+  (Object.keys(CLASS_INFO) as CombatClass[]).filter((c) => CLASS_INFO[c].opensOn.includes(mapId));
 export const POSITION_INFO: Record<Position, { name: string; short: string }> = {
   tank: { name: "탱커", short: "막기" },
   healer: { name: "힐러", short: "회복" },
@@ -65,7 +97,7 @@ export interface Kit {
 const dmg = (mult: number, extra: Partial<Extract<Effect, { kind: "damage" }>> = {}): Effect => ({ kind: "damage", mult, ...extra });
 
 /** 계열마다 같은 기본기(재사용 대기 없음) */
-const BASIC: Record<CombatClass, Skill> = {
+const BASIC: Partial<Record<CombatClass, Skill>> = {
   solo: { id: "strike", name: "후려치기", desc: "가장 믿는 한 방.", target: "enemy", effects: [dmg(1)], cooldown: 0 },
   netrunner: {
     id: "jab",
@@ -76,6 +108,7 @@ const BASIC: Record<CombatClass, Skill> = {
     cooldown: 0,
   },
   tech: { id: "wrench", name: "공구 휘두르기", desc: "손에 든 공구로 친다.", target: "enemy", effects: [dmg(0.9)], cooldown: 0 },
+  gang: { id: "pipe", name: "쇠파이프", desc: "골목에서 배운 대로 내려친다.", target: "enemy", effects: [dmg(1.05)], cooldown: 0 },
 };
 
 type Def = { cls: CombatClass; position: Position; item: Item; skills: [Skill, Skill, Skill] };
@@ -112,7 +145,7 @@ const JOB_KITS: Record<string, Def> = {
     ],
   },
   brawler: {
-    cls: "solo",
+    cls: "gang",
     position: "dealer",
     item: { name: "강화 너클", desc: "공격력 +10%", atk: 0.1 },
     skills: [
@@ -258,7 +291,7 @@ const ROLE_JOB: Record<Role, string> = { farmer: "hydro", engineer: "solder", sc
 export function kitOf(p: Pick<Person, "job" | "role">): Kit {
   const job = p.job && JOB_KITS[p.job] ? p.job : ROLE_JOB[p.role];
   const def = JOB_KITS[job];
-  return { job, cls: def.cls, position: def.position, item: def.item, skills: [BASIC[def.cls], ...def.skills] };
+  return { job, cls: def.cls, position: def.position, item: def.item, skills: [BASIC[def.cls] ?? BASIC.solo!, ...def.skills] };
 }
 
 // ---------- 상대(갱단원·수비대) ----------

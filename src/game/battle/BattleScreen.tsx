@@ -536,9 +536,10 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, onFini
         <div className="bt-commands">
           <div className="bt-actor">
             <b>{waiting.name}</b>
-            <span>
+            <span title={waiting.cls ? (CLASS_INFO[waiting.cls].passive ?? "") : ""}>
               {waiting.title} · {waiting.cls ? CLASS_INFO[waiting.cls].name : ""} · {POSITION_INFO[waiting.position].name}
             </span>
+            {waiting.cls && CLASS_INFO[waiting.cls].passive && <em className="bt-passive">{CLASS_INFO[waiting.cls].passive}</em>}
             {waiting.item && (
               <small title={waiting.item.desc}>
                 {waiting.item.name} · {waiting.item.desc}

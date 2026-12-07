@@ -13,7 +13,7 @@ import {
   type AllyInput,
   type EnemyInput,
 } from "../src/combat/battle";
-import { ALL_JOB_KITS, kitOf } from "../src/combat/kit";
+import { ALL_JOB_KITS, CLASS_INFO, kitOf, openClasses } from "../src/combat/kit";
 import { JOBS } from "../src/roster";
 
 const g = newGame(131);
@@ -32,6 +32,12 @@ describe("전투 구성", () => {
     }
     const positions = new Set(Object.values(ALL_JOB_KITS).map((k) => k.position));
     expect([...positions].sort()).toEqual(["dealer", "healer", "tank"]);
+  });
+  it("직업군 10개를 모두 정의하고, 기본맵 1에는 솔로·넷러너·테키·갱만 열려 있으며 명부 직업은 모두 열린 직업군에 속한다", () => {
+    expect(Object.keys(CLASS_INFO)).toHaveLength(10);
+    expect(openClasses("basic-1").sort()).toEqual(["gang", "netrunner", "solo", "tech"]);
+    for (const job of Object.keys(JOBS)) expect(openClasses("basic-1")).toContain(kitOf({ job, role: "guard" }).cls);
+    for (const c of openClasses("basic-1")) expect(CLASS_INFO[c].passive).toBeTruthy();
   });
   it("직업이 없는 옛 주민도 게임 역할로 구성을 받는다", () => {
     expect(kitOf({ job: undefined, role: "farmer" }).position).toBe("healer");
