@@ -43,6 +43,9 @@ import {
   ANDROID,
 } from "./config";
 import { siteById } from "./sites";
+import { josa } from "./korean";
+import { GANGS, gangMember, lieutenantThreshold, memberLabel, type GangMember } from "./gangs";
+import type { GangState } from "./model";
 import { pickRoster } from "./roster";
 import { homeComfort } from "./adjacency";
 import { blankReign, DEATH_NAMES, needHarm, tally } from "./reign";
@@ -238,7 +241,8 @@ function random(s: GameState) {
   s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0;
   return s.seed / 4294967296;
 }
-export function party(s: GameState): Person[] {
+/** 정복 전투에 나갈 수 있는 사람(외출 중·크게 다친 사람 제외), 강한 순서 */
+export function combatants(s: GameState): Person[] {
   const away = awayIds(s);
   return living(s)
     .filter(
@@ -248,15 +252,14 @@ export function party(s: GameState): Person[] {
         p.injury < 50 &&
         (p.id !== s.leader || s.expeditionLeader),
     )
-    .sort(
-      (a, b) =>
-        Number(b.role === "guard") * 10 +
-        b.skill -
-        (Number(a.role === "guard") * 10 + a.skill),
-    )
-    .slice(0, s.partySize);
+    .sort((a, b) => personPower(s, b) - personPower(s, a));
 }
-export function combatPower(s: GameState) {
+/** 기본 탐사대: 강한 순서로 탐사대 인원(최대 5명)만큼 */
+export function party(s: GameState): Person[] {
+  return combatants(s).slice(0, Math.min(ACTIONS.maxTeam, s.partySize));
+}
+/** 장비·방위 칸이 모두에게 곱해 주는 배율 */
+function teamMultiplier(s: GameState) {
   const flow = economy(s);
   // 방위 칸 하나(경비 1명)가 이전 방위 초소의 절반 몫을 한다.
   const bonus =
@@ -271,58 +274,156 @@ export function combatPower(s: GameState) {
             ECONOMY.facilityWorkers,
         0,
       );
-  return Math.round(
-    party(s).reduce(
-      (n, p) =>
-        n +
-        (p.role === "guard" ? 15 : 9) *
-          p.skill *
-          combatFactor(p) *
-          (0.5 + p.morale / 200) *
-          (p.health / 100),
-      0,
-    ) *
-      (1 + (s.equipment - 1) * 0.3) *
-      bonus,
-  );
+  return (1 + (s.equipment - 1) * 0.3) * bonus;
+}
+const personBase = (p: Person) =>
+  (p.role === "guard" ? 15 : 9) *
+  p.skill *
+  combatFactor(p) *
+  (0.5 + p.morale / 200) *
+  (p.health / 100);
+/** 한 사람의 전투력(장비·방위 칸 배율 포함, 화면 표시용) */
+export function personPower(s: GameState, p: Person) {
+  return Math.round(personBase(p) * teamMultiplier(s));
+}
+/** 내보낼 사람 아이디 → 실제 전투원(나갈 수 없는 사람·중복은 빼고 최대 5명). 비었거나 없으면 기본 탐사대 */
+export function pickTeam(s: GameState, ids?: string[]): Person[] {
+  if (!ids) return party(s);
+  const ok = combatants(s);
+  return [...new Set(ids)]
+    .map((id) => ok.find((p) => p.id === id))
+    .filter((p): p is Person => !!p)
+    .slice(0, ACTIONS.maxTeam);
+}
+export function combatPower(s: GameState, team: Person[] = party(s)) {
+  return Math.round(team.reduce((n, p) => n + personBase(p), 0) * teamMultiplier(s));
 }
 export const defense = (b: Building) =>
   Math.round((b.danger + (b.owner ? 12 : 0)) * b.terrain);
 /** TRPG식 d20 한 번(1~20) */
 const d20 = (s: GameState) => 1 + Math.floor(random(s) * 20);
-/** 전투 주사위 눈 → 아군 전력 배율(1 → ×0.8, 20 → ×1.2) */
-export const battleMultiplier = (die: number) => 0.8 + ((die - 1) / 19) * 0.4;
-/** 판정 창에 보여 줄 비교표: 양쪽 수치와 성공에 필요한 주사위 눈(1은 언제나 대실패, 20은 언제나 대성공) */
+/**
+ * 맞굴림: 우리 d20 + 보정 > 상대 d20 이면 성공(같으면 지키는 쪽 승).
+ * 우리 눈 20은 언제나 대성공, 1은 언제나 대실패.
+ */
+export function opposedChance(mod: number) {
+  let win = 0;
+  for (let d = 1; d <= 20; d++)
+    for (let e = 1; e <= 20; e++) if (d === 20 || (d !== 1 && d + mod > e)) win++;
+  return win / 400;
+}
+/** 전투력 비율 → 보정치(2배면 +10, 절반이면 -10) */
+export const battleMod = (ours: number, theirs: number) =>
+  ours <= 0 ? -19 : theirs <= 0 ? 19 : Math.max(-19, Math.min(19, Math.round(10 * Math.log2(ours / theirs))));
+/** 협상력 차이 → 보정치 */
+export const negotiationMod = (ours: number, theirs: number) =>
+  Math.max(-19, Math.min(19, ours - theirs + 5));
+function rollOpposed(s: GameState, mod: number) {
+  const die = d20(s),
+    enemyDie = d20(s);
+  return { die, enemyDie, won: die === 20 || (die !== 1 && die + mod > enemyDie) };
+}
+/** 갱단 건물에 선 상대 한 명(갱단원은 건물 방어력에 맞춘 전투력) */
+export interface EnemyUnit {
+  gang: string;
+  member: GangMember;
+  power: number;
+}
+/** 이 건물을 쥔 갱단(우리 것이 되었거나 세력 건물이면 없음) */
+export function gangAt(s: GameState, b: Building): GangState | null {
+  if (b.owner) return null;
+  return s.gangs?.find((g) => g.territory.includes(b.id)) ?? null;
+}
+/** 이 건물에 있는 행동대장·두목 */
+export function gangLeadersAt(s: GameState, b: Building): GangMember[] {
+  const g = gangAt(s, b);
+  if (!g) return [];
+  const out = g.lieutenants
+    .filter((l) => l.status === "active" && l.building === b.id)
+    .map((l) => gangMember(g.id, l.id))
+    .filter((m): m is GangMember => !!m);
+  if (b.id === g.hq && g.boss === "active") {
+    const boss = GANGS[g.id]?.members.find((m) => m.rank === "boss");
+    if (boss) out.push(boss);
+  }
+  return out;
+}
+/** 갱단원 몫의 방어력: 다른 곳에서 지휘하는 행동대장 한 명마다 +10%, 두목이 무너지면 절반 */
+function gangBase(s: GameState, g: GangState, b: Building) {
+  const elsewhere = g.lieutenants.filter((l) => l.status === "active" && l.building !== b.id).length;
+  const fallen = g.boss === "defeated" || g.boss === "surrendered";
+  return Math.max(1, Math.round(defense(b) * (1 + 0.1 * elsewhere) * (fallen ? 0.5 : 1)));
+}
+/** 갱단 건물을 지키는 사람들(행동대장·두목 + 방어력에 맞춘 갱단원 1~5명) */
+export function enemySquad(s: GameState, b: Building): EnemyUnit[] {
+  const g = gangAt(s, b),
+    def = g && GANGS[g.id];
+  if (!g || !def) return [];
+  const leaders = gangLeadersAt(s, b),
+    grunts = def.members.filter((m) => m.rank === "grunt"),
+    base = gangBase(s, g, b),
+    room = ACTIONS.maxTeam - leaders.length,
+    count = Math.max(1, Math.min(room, Math.round(base / 8))),
+    picked = Array.from({ length: room > 0 ? count : 0 }, (_, i) => grunts[(b.id * 3 + i) % grunts.length]),
+    raw = picked.reduce((n, m) => n + m.power, 0);
+  let left = base;
+  const units = picked.map((m, i) => {
+    const power = i === picked.length - 1 ? Math.max(1, left) : Math.max(1, Math.round((m.power * base) / raw));
+    left -= power;
+    return { gang: g.id, member: m, power };
+  });
+  return [...leaders.map((m) => ({ gang: g.id, member: m, power: m.power })), ...units];
+}
+/** 갱단 건물이면 정복·협상을 막는 이유(본거지 잠김) */
+export function gangLock(s: GameState, b: Building): string | null {
+  const g = gangAt(s, b);
+  if (!g || b.id !== g.hq || g.boss !== "sealed") return null;
+  return `${GANGS[g.id]?.name ?? "갱단"} 본거지: 행동대장을 모두 쓰러뜨리거나 투항시켜야 열립니다.`;
+}
+/** 판정 창에 보여 줄 비교표: 양쪽 수치, 보정치, 성공 확률 */
 export interface CheckOdds {
   ours: { label: string; value: number }[];
   theirs: { label: string; value: number }[];
   oursTotal: number;
   theirsTotal: number;
-  need: number;
+  mod: number;
+  chance: number;
+  /** 정복 전투에 나가는 사람 */
+  team: Person[];
+  /** 갱단 건물이면 지키는 사람들 */
+  squad: EnemyUnit[];
 }
-export function battleOdds(s: GameState, b: Building): CheckOdds {
-  const team = party(s),
-    strength = combatPower(s),
-    enemy = defense(b);
-  let need = 1;
-  while (need <= 20 && strength * battleMultiplier(need) < enemy) need++;
+export function battleOdds(s: GameState, b: Building, teamIds?: string[]): CheckOdds {
+  const team = pickTeam(s, teamIds),
+    strength = combatPower(s, team),
+    squad = enemySquad(s, b),
+    enemy = squad.length ? squad.reduce((n, u) => n + u.power, 0) : defense(b),
+    mod = battleMod(strength, enemy);
   return {
     ours: [
-      { label: "탐사대", value: team.length },
+      { label: "전투원", value: team.length },
       { label: "경비 대원", value: team.filter((p) => p.role === "guard").length },
       { label: "장비 단계", value: s.equipment },
     ],
-    theirs: [
-      { label: "위험도", value: b.danger },
-      { label: "세력 수비", value: b.owner ? 12 : 0 },
-    ],
+    theirs: squad.length
+      ? [{ label: "조직원", value: squad.length }]
+      : [
+          { label: "위험도", value: b.danger },
+          { label: "세력 수비", value: b.owner ? 12 : 0 },
+        ],
     oursTotal: strength,
     theirsTotal: enemy,
-    need: Math.max(2, Math.min(20, need)),
+    mod,
+    chance: opposedChance(mod),
+    team,
+    squad,
   };
 }
 export function negotiationOdds(s: GameState, b: Building): CheckOdds {
-  const f = s.factions.find((f) => f.id === b.owner);
+  const f = s.factions.find((f) => f.id === b.owner),
+    g = gangAt(s, b),
+    squad = enemySquad(s, b),
+    leaders = gangLeadersAt(s, b);
   const ours = [
     { label: "주민", value: Math.min(6, Math.ceil(living(s).length / 2)) },
     { label: "안정도", value: Math.floor(stability(s) / 20) },
@@ -330,18 +431,85 @@ export function negotiationOdds(s: GameState, b: Building): CheckOdds {
     { label: "관계", value: f ? Math.floor(Math.max(0, f.relation) / 10) : 0 },
   ];
   const theirs = [
-    { label: "경계심", value: Math.round(defense(b) / 2) },
-    { label: "세력 이해관계", value: f ? 2 : 0 },
+    { label: "경계심", value: Math.round((g ? gangBase(s, g, b) : defense(b)) / 2) },
+    f
+      ? { label: "세력 이해관계", value: 2 }
+      : { label: "간부의 고집", value: leaders.reduce((n, m) => n + (m.resolve ?? 0), 0) },
   ];
   const oursTotal = ours.reduce((n, x) => n + x.value, 0),
-    theirsTotal = theirs.reduce((n, x) => n + x.value, 0);
-  return {
-    ours,
-    theirs,
-    oursTotal,
-    theirsTotal,
-    need: Math.max(2, Math.min(20, theirsTotal + 6 - oursTotal)),
-  };
+    theirsTotal = theirs.reduce((n, x) => n + x.value, 0),
+    mod = negotiationMod(oursTotal, theirsTotal);
+  return { ours, theirs, oursTotal, theirsTotal, mod, chance: opposedChance(mod), team: [], squad };
+}
+/** 갱단 건물 하나가 우리 것이 된 뒤: 행동대장·두목 처리, 비율이 차면 행동대장 등장, 본거지 열기 */
+function afterGangClaim(s: GameState, g: GangState, b: Building, battle: boolean) {
+  const def = GANGS[g.id];
+  if (!def) return;
+  for (const l of g.lieutenants)
+    if (l.status === "active" && l.building === b.id) {
+      l.status = battle ? "defeated" : "surrendered";
+      const m = gangMember(g.id, l.id);
+      if (m)
+        log(
+          s,
+          `${def.name} 행동대장 ${battle ? `${josa(memberLabel(m), "을", "를")} 쓰러뜨렸습니다` : `${josa(memberLabel(m), "이", "가")} 투항해 도시를 떠났습니다`}.`,
+          "combat",
+          true,
+        );
+    }
+  if (b.id === g.hq && g.boss === "active") {
+    g.boss = battle ? "defeated" : "surrendered";
+    const boss = def.members.find((m) => m.rank === "boss");
+    log(
+      s,
+      `${josa(def.name, "이", "가")} 무너졌습니다. 두목 ${boss ? josa(memberLabel(boss), "이", "가") : ""} ${battle ? "쓰러지고" : "항복하고"} 남은 잔당은 흩어집니다.`,
+      "combat",
+      true,
+    );
+  }
+  syncGangs(s);
+}
+const nearOurs = (s: GameState, b: Building) =>
+  Math.min(
+    ...s.buildings.filter((x) => x.owner === "player").map((x) => Math.abs(x.x - b.x) + Math.abs(x.y - b.y)),
+  );
+/** 되찾은 비율에 맞춰 행동대장을 등장시키고, 행동대장이 모두 끝나면 본거지를 연다 */
+export function syncGangs(s: GameState) {
+  for (const g of s.gangs ?? []) {
+    const def = GANGS[g.id];
+    if (!def || g.boss === "defeated" || g.boss === "surrendered") continue;
+    const field = g.territory.filter((id) => id !== g.hq),
+      taken = field.filter((id) => s.buildings[id]?.owner === "player").length;
+    for (const l of g.lieutenants) {
+      if (l.status !== "waiting" || taken < Math.ceil(field.length * lieutenantThreshold(s.mapId, g.id, l.id) - 1e-9))
+        continue;
+      const used = new Set(g.lieutenants.filter((x) => x.status === "active").map((x) => x.building));
+      const spot =
+        field
+          .map((id) => s.buildings[id])
+          .filter((x) => x && x.owner !== "player" && !used.has(x.id))
+          .sort((a, b) => nearOurs(s, a) - nearOurs(s, b) || a.id - b.id)[0] ?? s.buildings[g.hq];
+      l.status = "active";
+      l.building = spot.id;
+      if (spot.status === "unknown") spot.status = "discovered";
+      const m = gangMember(g.id, l.id);
+      if (m)
+        log(
+          s,
+          `${def.name} 행동대장 ${josa(memberLabel(m), "이", "가")} ${spot.name}에 나타났습니다. 지휘하는 동안 다른 갱단 구역의 방어가 오릅니다.`,
+          "combat",
+          true,
+        );
+    }
+    // 본거지에 물러나 있는 행동대장은 두목과 함께 싸운다
+    if (
+      g.boss === "sealed" &&
+      g.lieutenants.every((l) => l.status === "defeated" || l.status === "surrendered" || (l.status === "active" && l.building === g.hq))
+    ) {
+      g.boss = "active";
+      log(s, `${def.name} 본거지 ${s.buildings[g.hq]?.name ?? ""}의 문이 열렸습니다. 두목이 기다립니다.`, "combat", true);
+    }
+  }
 }
 export function titleRequirements(s: GameState) {
   return [
@@ -1123,7 +1291,7 @@ function execute(source: GameState, command: Command): Result {
   if (command.type === "party") {
     if (!Number.isFinite(command.size))
       return fail("잘못된 탐사대 인원입니다.");
-    s.partySize = Math.max(1, Math.min(6, Math.floor(command.size)));
+    s.partySize = Math.max(1, Math.min(ACTIONS.maxTeam, Math.floor(command.size)));
     return { state: s };
   }
   if (command.type === "expeditionLeader") {
@@ -1262,22 +1430,29 @@ function execute(source: GameState, command: Command): Result {
     if (command.type === "secure" || command.type === "negotiate") {
       if (b.status !== "discovered" || !reachable(s, b))
         return fail("지배 건물과 인접한 발견 건물만 확보할 수 있습니다.");
+      const lock = gangLock(s, b);
+      if (lock) return fail(lock);
+      // 갱단 건물이면 확보한 뒤 행동대장·두목 처리를 위해 미리 잡아 둔다(확보하면 owner가 바뀐다)
+      const gang = gangAt(s, b);
       if (command.type === "negotiate") {
         const f = s.factions.find((f) => f.id === b.owner);
-        const cost = b.owner ? ACTIONS.factionSupply : ACTIONS.neutralSupply;
+        // 행동대장·두목이 지키는 곳은 협상 보급이 두 배
+        const cost =
+          (b.owner ? ACTIONS.factionSupply : ACTIONS.neutralSupply) *
+          (gangLeadersAt(s, b).length ? 2 : 1);
         if (f && f.relation < 25)
           return fail("영토 양도 협상에는 관계 25 이상 필요");
         if (s.resources.food < cost || s.resources.water < cost)
           return fail(`식량·식수 각각 ${cost} 필요`);
         const odds = negotiationOdds(s, b),
-          die = d20(s),
-          won = die >= odds.need;
+          { die, enemyDie, won } = rollOpposed(s, odds.mod);
         s.lastCheck = {
           n: (s.lastCheck?.n ?? 0) + 1,
           kind: "negotiate",
           building: b.id,
           die,
-          need: odds.need,
+          enemyDie,
+          mod: odds.mod,
           won,
         };
         if (!won) {
@@ -1287,7 +1462,7 @@ function execute(source: GameState, command: Command): Result {
           if (f) f.relation = Math.max(-100, f.relation - 3);
           log(
             s,
-            `${b.name} 평화 협상 결렬 · 주사위 ${die} (필요 ${odds.need}). 성의 표시로 식량·식수 각각 ${spent} 지출${f ? `. ${f.name} 관계 -3` : ""}.`,
+            `${b.name} 평화 협상 결렬 · 주사위 ${die}${odds.mod >= 0 ? "+" : ""}${odds.mod} 대 ${enemyDie}. 성의 표시로 식량·식수 각각 ${spent} 지출${f ? `. ${f.name} 관계 -3` : ""}.`,
             "diplomacy",
           );
           return { state: s };
@@ -1297,27 +1472,26 @@ function execute(source: GameState, command: Command): Result {
         if (f) f.relation = Math.min(100, f.relation + 5);
         log(
           s,
-          `${b.name} ${f ? "영토 양도 계약" : "잔류민과 평화 협약"} 체결 · 주사위 ${die} (필요 ${odds.need}). 식량·식수 각각 ${cost} 지출.`,
+          `${b.name} ${f ? "영토 양도 계약" : "잔류민과 평화 협약"} 체결 · 주사위 ${die}${odds.mod >= 0 ? "+" : ""}${odds.mod} 대 ${enemyDie}. 식량·식수 각각 ${cost} 지출.`,
           "diplomacy",
         );
       } else {
-        const team = party(s);
-        if (team.length === 0) return fail("건강한 탐사대원이 없습니다.");
-        if (s.resources.food < ACTIONS.battleFood)
-          return fail("탐사 보급 식량 3 필요");
-        s.resources.food -= ACTIONS.battleFood;
-        const odds = battleOdds(s, b),
+        const team = pickTeam(s, command.type === "secure" ? command.team : undefined);
+        if (team.length === 0) return fail("싸울 수 있는 주민이 없습니다.");
+        const food = team.length * ACTIONS.battleFoodPerPerson;
+        if (s.resources.food < food) return fail(`전투 보급 식량 ${food} 필요`);
+        s.resources.food -= food;
+        const odds = battleOdds(s, b, team.map((p) => p.id)),
           strength = odds.oursTotal,
           enemy = odds.theirsTotal,
-          die = d20(s),
-          roll = battleMultiplier(die),
-          won = die >= odds.need;
+          { die, enemyDie, won } = rollOpposed(s, odds.mod);
         s.lastCheck = {
           n: (s.lastCheck?.n ?? 0) + 1,
           kind: "secure",
           building: b.id,
           die,
-          need: odds.need,
+          enemyDie,
+          mod: odds.mod,
           won,
         };
         const casualties: string[] = [];
@@ -1341,8 +1515,10 @@ function execute(source: GameState, command: Command): Result {
           building: b.name,
           strength,
           defense: enemy,
-          roll,
+          // 이 기록의 roll은 성공 확률(옛 기록은 0.8~1.2 배율)
+          roll: odds.chance,
           die,
+          enemyDie,
           won,
           casualties,
         });
@@ -1350,7 +1526,7 @@ function execute(source: GameState, command: Command): Result {
         tally(s, won ? "battlesWon" : "battlesLost");
         log(
           s,
-          `${b.name} ${won ? "확보 성공" : "전투 패배"} · 주사위 ${die} (필요 ${odds.need}) · 아군 ${strength} × ${roll.toFixed(2)} / 방어 ${enemy}. ${casualties.join(", ")}${faction ? `. ${faction.name} 관계 -20` : ""}`,
+          `${b.name} ${won ? "확보 성공" : "전투 패배"} · 주사위 ${die}${odds.mod >= 0 ? "+" : ""}${odds.mod} 대 ${enemyDie} · 아군 ${strength} / 방어 ${enemy}. ${casualties.join(", ")}${faction ? `. ${faction.name} 관계 -20` : ""}`,
           "combat",
         );
         deaths(s, { place: b.name });
@@ -1358,6 +1534,7 @@ function execute(source: GameState, command: Command): Result {
       }
       b.owner = "player";
       tally(s, "secured");
+      if (gang) afterGangClaim(s, gang, b, command.type === "secure");
       // 되찾은 구역: 원래 주민이 돌리던 낡은 시설이 바로 낮은 효율로 돈다. 수리하면 제 효율과 칸이 열린다.
       const battle = command.type === "secure",
         old = b.oldFacility ?? bestOldFacility(b),
@@ -1702,10 +1879,10 @@ export function actionInfo(s: GameState, command: Command) {
   let cost = "즉시 · 비용 없음";
   if (command.type === "explore") cost = `즉시 · 전력 ${ACTIONS.explorePower}`;
   if (command.type === "secure")
-    cost = `주사위 판정 · 식량 ${ACTIONS.battleFood}, 패배해도 보급 소모·부상 위험`;
+    cost = `맞굴림 · 식량 한 명당 ${ACTIONS.battleFoodPerPerson}, 패배해도 보급 소모·부상 위험`;
   if (command.type === "negotiate") {
     const b = s.buildings[command.building];
-    cost = `주사위 판정 · 식량·식수 각각 ${b?.owner ? ACTIONS.factionSupply : ACTIONS.neutralSupply}, 결렬 시 절반`;
+    cost = `맞굴림 · 식량·식수 각각 ${(b?.owner ? ACTIONS.factionSupply : ACTIONS.neutralSupply) * (b && gangLeadersAt(s, b).length ? 2 : 1)}, 결렬 시 절반`;
   }
   if (command.type === "gift") cost = `즉시 · 선호 자원 ${ACTIONS.gift}`;
   if (command.type === "trade")

@@ -5,6 +5,8 @@ import { LIBERATION } from "../../config";
 import { needsRepair } from "../../buildings";
 import type { Building, GameState } from "../../model";
 import { josa, LOCAL_GANG } from "./ClaimCheck";
+import { gangAt } from "../../engine";
+import { GANGS } from "../../gangs";
 import "./district-info.css";
 
 export default function DistrictInfo({ game, building: b }: { game: GameState; building: Building }) {
@@ -12,7 +14,9 @@ export default function DistrictInfo({ game, building: b }: { game: GameState; b
   const locals = b.locals?.count ?? 0;
   const old = b.rooms[0]?.facility ?? b.oldFacility ?? null;
   if (b.owner !== "player") {
-    const ruler = game.factions.find((f) => f.id === b.owner)?.name ?? LOCAL_GANG;
+    const gang = gangAt(game, b);
+    const ruler =
+      game.factions.find((f) => f.id === b.owner)?.name ?? (gang ? GANGS[gang.id]?.name : null) ?? LOCAL_GANG;
     return (
       <div className="district-info" aria-label="구역 사정">
         <p>

@@ -1,17 +1,28 @@
 // 발견한 건물을 확보하는 두 길: 정복 전투·평화 협상.
-// 버튼을 누르면 바로 확보되지 않고, 우리 진영과 상대(토착 갱단·세력)의 수치를 비교하는 창과
-// TRPG d20 주사위가 뜬다. 주사위를 누르면 굴러가다 멈추고, 엔진이 정한 눈(lastCheck)으로 결과를 보여 준다.
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+// 버튼을 누르면 바로 확보되지 않고, 우리 진영과 상대(갱단·세력)를 비교하는 창이 뜬다.
+// 정복 전투는 전투원 1~5명을 골라 내보내고, 갱단 건물이면 상대 조직원의 초상화와 전투력이 보인다.
+// 판정은 맞굴림: 우리 d20 + 보정 > 상대 d20. 주사위를 누르면 둘이 같이 구르고, 엔진이 정한 눈(lastCheck)으로 결과를 보여 준다.
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Handshake, Swords } from "lucide-react";
 import MessageDialog from "../../MessageDialog";
 import {
   actionInfo,
   battleOdds,
+  combatants,
+  gangAt,
   negotiationOdds,
+  party,
+  personPower,
   type CheckOdds,
+  type EnemyUnit,
 } from "../../engine";
-import type { Command, GameState } from "../../model";
+import { ACTIONS } from "../../config";
+import { ROLE_NAMES } from "../../data";
+import { GANGS, gangPortrait } from "../../gangs";
+import type { Command, GameState, Person } from "../../model";
+import ResidentPortrait from "../building/ResidentPortrait";
+import { josa } from "../../korean";
 import "./claim-check.css";
 
 type Act = (command: Command) => void;
@@ -52,12 +63,7 @@ function Fanfare({ big }: { big: boolean }) {
   );
 }
 
-/** 받침에 따라 조사를 고른다(을/를, 이/가, 과/와) */
-export function josa(word: string, withFinal: string, without: string) {
-  const code = word.charCodeAt(word.length - 1) - 0xac00;
-  if (code < 0 || code > 11171) return word + withFinal;
-  return word + (code % 28 ? withFinal : without);
-}
+export { josa };
 
 export const CLAIM_LABEL: Record<Kind, string> = {
   secure: "정복 전투",
@@ -159,6 +165,175 @@ function Side({
   );
 }
 
+/** 우리 전투원 한 명(초상화·이름·전투력) */
+function OurUnit({ game, p }: { game: GameState; p: Person }) {
+  return (
+    <li className="claim-unit">
+      <ResidentPortrait
+        id={p.id}
+        name={p.name}
+        gender={p.gender}
+        role={p.role}
+        morale={p.morale}
+        injured={p.injury > 0}
+        look={p.look}
+        size={52}
+      />
+      <span className="claim-unit-name">{p.name}</span>
+      <b>{personPower(game, p)}</b>
+    </li>
+  );
+}
+/** 상대 조직원 한 명. 행동대장·두목은 테두리와 계급 표시 */
+function EnemyCard({ u }: { u: EnemyUnit }) {
+  const [failed, setFailed] = useState(false);
+  const leader = u.member.rank !== "grunt";
+  return (
+    <li className={`claim-unit enemy ${u.member.rank}`} title={u.member.description}>
+      {!failed ? (
+        <img
+          src={gangPortrait(u.gang, u.member.id)}
+          alt={`${u.member.name} 초상화`}
+          width={52}
+          height={52}
+          loading="lazy"
+          draggable={false}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="claim-unit-blank" aria-hidden />
+      )}
+      {leader && <em>{u.member.title}</em>}
+      <span className="claim-unit-name">{u.member.alias ?? u.member.name}</span>
+      <b>{u.power}</b>
+    </li>
+  );
+}
+/** 한 줄에 사람들을 늘어놓는 진영 칸(정복 전투) */
+function Lineup({
+  title,
+  total,
+  totalLabel,
+  children,
+  action,
+  tone,
+}: {
+  title: string;
+  total: number;
+  totalLabel: string;
+  children: ReactNode;
+  action?: ReactNode;
+  tone: "ours" | "theirs";
+}) {
+  return (
+    <div className={`claim-lineup ${tone}`}>
+      <div className="claim-lineup-head">
+        <h3>{title}</h3>
+        {action}
+        <span className="claim-lineup-total">
+          {totalLabel} <strong>{total}</strong>
+        </span>
+      </div>
+      <ul className="claim-units">{children}</ul>
+    </div>
+  );
+}
+
+/** 출전자 고르기: 나갈 수 있는 사람 목록, 1~5명 */
+function TeamPicker({
+  game,
+  team,
+  onChange,
+}: {
+  game: GameState;
+  team: string[];
+  onChange: (team: string[]) => void;
+}) {
+  const people = combatants(game);
+  return (
+    <ul className="claim-picker" aria-label="출전자 고르기">
+      {people.map((p) => {
+        const on = team.includes(p.id);
+        const full = !on && team.length >= ACTIONS.maxTeam;
+        const last = on && team.length <= 1;
+        return (
+          <li key={p.id}>
+            <button
+              type="button"
+              aria-pressed={on}
+              disabled={full || last}
+              title={full ? `최대 ${ACTIONS.maxTeam}명` : last ? "최소 1명은 나가야 합니다" : undefined}
+              onClick={() => onChange(on ? team.filter((id) => id !== p.id) : [...team, p.id])}
+            >
+              <span className="claim-check" aria-hidden>{on ? "✓" : ""}</span>
+              <ResidentPortrait
+                id={p.id}
+                name={p.name}
+                gender={p.gender}
+                role={p.role}
+                morale={p.morale}
+                injured={p.injury > 0}
+                look={p.look}
+                size={34}
+              />
+              <span className="claim-picker-name">
+                {p.name}
+                <small>
+                  {ROLE_NAMES[p.role]} · 체력 {Math.round(p.health)}
+                </small>
+              </span>
+              <b>{personPower(game, p)}</b>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Die({
+  phase,
+  face,
+  tone,
+  label,
+  won,
+  lost,
+  onClick,
+}: {
+  phase: "ready" | "rolling" | "done";
+  face: number | null;
+  tone: "ours" | "theirs";
+  label: string;
+  won: boolean;
+  lost: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <div className={`claim-die-slot ${tone}`}>
+      <button
+        type="button"
+        className={`claim-die ${tone} ${phase} ${won ? "won" : ""} ${lost ? "lost" : ""}`}
+        onClick={onClick}
+        disabled={phase !== "ready" || !onClick}
+        aria-label={phase === "ready" ? `${label} d20 주사위 굴리기` : `${label} 주사위 ${face ?? ""}`}
+      >
+        <svg viewBox="0 0 100 100" aria-hidden>
+          <polygon className="die-face" points="50,4 92,28 92,72 50,96 8,72 8,28" />
+          <polygon className="die-inner" points="50,22 76,66 24,66" />
+          <path
+            className="die-edge"
+            d="M50 4 50 22M92 28 76 66M92 72 76 66M50 96 76 66M50 96 24 66M8 72 24 66M8 28 24 66M8 28 50 22M92 28 50 22"
+          />
+        </svg>
+        <span className="die-number">{face ?? "d20"}</span>
+      </button>
+      <span className="claim-die-label">{label}</span>
+    </div>
+  );
+}
+
+const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+
 export function ClaimCheckDialog({
   game,
   act,
@@ -173,23 +348,31 @@ export function ClaimCheckDialog({
   onClose: () => void;
 }) {
   const b = game.buildings[building];
+  const secure = kind === "secure";
   const [phase, setPhase] = useState<"ready" | "rolling" | "done">("ready");
-  const [face, setFace] = useState(20);
+  const [faces, setFaces] = useState<[number, number]>([20, 20]);
+  const [team, setTeam] = useState<string[]>(() => party(game).map((p) => p.id));
+  const [picking, setPicking] = useState(false);
   const startN = useRef(game.lastCheck?.n ?? 0);
   // 굴리기 직전 수치를 붙잡아 둔다(확보 뒤엔 건물 주인이 바뀌어 수치가 달라진다)
-  const [odds, setOdds] = useState<CheckOdds>(() =>
-    kind === "secure" ? battleOdds(game, b) : negotiationOdds(game, b),
+  const live = useMemo(
+    () => (secure ? battleOdds(game, b, team) : negotiationOdds(game, b)),
+    [game, b, team, secure],
   );
+  const [frozen, setFrozen] = useState<CheckOdds | null>(null);
+  const odds = frozen ?? live;
+  // 갱단·세력 이름도 굴리기 전 것으로 붙잡는다
+  const [names] = useState(() => {
+    const owner = game.factions.find((f) => f.id === b?.owner);
+    const g = b ? gangAt(game, b) : null;
+    return { faction: owner?.name ?? null, gang: g ? (GANGS[g.id]?.name ?? LOCAL_GANG) : LOCAL_GANG };
+  });
   const result =
     game.lastCheck && game.lastCheck.n > startN.current ? game.lastCheck : null;
   useEffect(() => {
-    if (phase !== "ready") return;
-    setOdds(kind === "secure" ? battleOdds(game, b) : negotiationOdds(game, b));
-  }, [game, b, kind, phase]);
-  useEffect(() => {
     if (phase !== "rolling") return;
     const tick = window.setInterval(
-      () => setFace(1 + Math.floor(Math.random() * 20)),
+      () => setFaces([1 + Math.floor(Math.random() * 20), 1 + Math.floor(Math.random() * 20)]),
       70,
     );
     const stop = window.setTimeout(() => setPhase("done"), ROLL_MS);
@@ -204,18 +387,18 @@ export function ClaimCheckDialog({
   }, [phase, result, onClose]);
   if (!b) return null;
   const roll = () => {
-    if (phase !== "ready") return;
+    if (phase !== "ready" || (secure && !odds.team.length)) return;
     startN.current = game.lastCheck?.n ?? 0;
+    setFrozen(live);
+    setPicking(false);
     setPhase("rolling");
-    act({ type: kind, building });
+    act(secure ? { type: "secure", building, team: live.team.map((p) => p.id) } : { type: "negotiate", building });
   };
-  const owner = game.factions.find((f) => f.id === b.owner);
-  const theirName = owner ? owner.name : LOCAL_GANG;
-  const shown =
-    phase === "done" && result ? result.die : phase === "ready" ? null : face;
-  const need = odds.need;
-  const chance = Math.round(((21 - need) / 20) * 100);
-  const secure = kind === "secure";
+  const theirName = names.faction ?? names.gang;
+  const done = phase === "done" && result;
+  const ourFace = done ? result.die : phase === "ready" ? null : faces[0];
+  const theirFace = done ? (result.enemyDie ?? null) : phase === "ready" ? null : faces[1];
+  const chance = Math.round(odds.chance * 100);
   // 되찾은 뒤 남은 원래 주민(싸워서 되찾으면 겁을 먹어 신뢰가 낮다)
   const stayed = b.locals?.count ?? 0;
   const stayNote = stayed
@@ -223,94 +406,107 @@ export function ClaimCheckDialog({
       ? ` 원래 주민 ${stayed}명이 남았지만 아직 겁을 먹고 있습니다.`
       : ` 원래 주민 ${stayed}명이 남아 우리를 지켜봅니다.`
     : "";
-  const won = phase === "done" && result?.won;
-  const lost = phase === "done" && result && !result.won;
-  const message =
-    phase === "done" && result
-      ? won
-        ? secure
-          ? (owner
+  const won = !!done && result.won;
+  const lost = !!done && !result.won;
+  const leaders = odds.squad.filter((u) => u.member.rank !== "grunt");
+  const leaderNote = leaders.length
+    ? ` ${leaders.map((u) => `${u.member.title} ${u.member.name}`).join("·")}${josa(leaders[leaders.length - 1].member.name, "이", "가").slice(leaders[leaders.length - 1].member.name.length)} 지키고 있습니다.`
+    : "";
+  const message = done
+    ? won
+      ? secure
+        ? (names.faction
             ? `${josa(b.name, "을", "를")} 무력으로 확보했습니다.`
-            : `${josa(LOCAL_GANG, "을", "를")} 몰아내고 ${josa(b.name, "을", "를")} 되찾았습니다.`) + stayNote
-          : `${josa(theirName, "이", "가")} 조건을 받아들여 ${josa(b.name, "을", "를")} 넘겨주었습니다.` + stayNote
-        : secure
-          ? "공격이 막혔습니다. 탐사대가 부상을 입고 물러났습니다."
-          : "협상이 결렬되었습니다. 성의 표시로 보급 절반을 썼습니다."
+            : `${josa(names.gang, "을", "를")} 몰아내고 ${josa(b.name, "을", "를")} 되찾았습니다.`) + stayNote
+        : `${josa(theirName, "이", "가")} 조건을 받아들여 ${josa(b.name, "을", "를")} 넘겨주었습니다.` + stayNote
       : secure
-        ? owner
-          ? `탐사대로 ${josa(b.name, "을", "를")} 공격합니다. 주사위가 승패를 정합니다.`
-          : `${josa(b.name, "을", "를")} 차지한 ${josa(LOCAL_GANG, "을", "를")} 몰아냅니다. 주사위가 승패를 정합니다.`
-        : `${josa(theirName, "과", "와")} ${josa(b.name, "을", "를")} 두고 평화 협상을 엽니다.`;
+        ? "공격이 막혔습니다. 출전한 사람들이 부상을 입고 물러났습니다."
+        : "협상이 결렬되었습니다. 성의 표시로 보급 절반을 썼습니다."
+    : secure
+      ? names.faction
+        ? `${josa(b.name, "을", "를")} 공격합니다. 내보낼 사람을 고르고 주사위를 굴리세요.`
+        : `${josa(b.name, "을", "를")} 차지한 ${josa(names.gang, "을", "를")} 몰아냅니다.${leaderNote}`
+      : `${josa(theirName, "과", "와")} ${josa(b.name, "을", "를")} 두고 평화 협상을 엽니다.${leaderNote}`;
+  const resultLine = done
+    ? `${result.die === 20 ? "대성공 · " : result.die === 1 ? "대실패 · " : ""}우리 ${result.die}${signed(result.mod ?? 0)} = ${result.die + (result.mod ?? 0)} 대 상대 ${result.enemyDie ?? "-"}`
+    : `성공 확률 ${chance}% · 보정 ${signed(odds.mod)}`;
   return (
     <MessageDialog
       icon={secure ? "swords" : "handshake"}
       tone={lost ? "danger" : "normal"}
-      title={
-        phase === "done" && result
-          ? `${CLAIM_LABEL[kind]} ${won ? "성공" : "실패"}`
-          : CLAIM_LABEL[kind]
-      }
+      title={done ? `${CLAIM_LABEL[kind]} ${won ? "성공" : "실패"}` : CLAIM_LABEL[kind]}
       message={message}
       wide
       onDismiss={phase === "rolling" ? undefined : onClose}
-      cancel={
-        phase === "ready" ? { label: "물러나기", onClick: onClose } : undefined
-      }
+      cancel={phase === "ready" ? { label: "물러나기", onClick: onClose } : undefined}
       confirm={
         phase === "ready"
-          ? { label: "주사위 굴리기", onClick: roll }
+          ? { label: "주사위 굴리기", onClick: roll, disabled: secure && !odds.team.length }
           : { label: "확인", onClick: onClose, disabled: phase === "rolling" }
       }
     >
-      <div className="claim-compare">
-        <Side
-          title="우리 진영"
-          rows={odds.ours}
-          total={odds.oursTotal}
-          totalLabel={secure ? "전투력" : "협상력"}
-        />
-        <div className="claim-vs" aria-hidden>
-          VS
+      {secure ? (
+        <div className="claim-battle">
+          <Lineup
+            tone="ours"
+            title="우리 진영"
+            total={odds.oursTotal}
+            totalLabel="전투력"
+            action={
+              phase === "ready" && (
+                <button type="button" className="claim-pick-toggle" aria-expanded={picking} onClick={() => setPicking((v) => !v)}>
+                  출전자 {odds.team.length}/{ACTIONS.maxTeam} {picking ? "닫기" : "바꾸기"}
+                </button>
+              )
+            }
+          >
+            {odds.team.map((p) => (
+              <OurUnit key={p.id} game={game} p={p} />
+            ))}
+          </Lineup>
+          {picking && phase === "ready" && <TeamPicker game={game} team={team} onChange={setTeam} />}
+          <div className="claim-vs" aria-hidden>
+            VS
+          </div>
+          {odds.squad.length ? (
+            <Lineup tone="theirs" title={theirName} total={odds.theirsTotal} totalLabel="전투력">
+              {odds.squad.map((u, i) => (
+                <EnemyCard key={`${u.member.id}${i}`} u={u} />
+              ))}
+            </Lineup>
+          ) : (
+            <Side title={theirName} rows={odds.theirs} total={odds.theirsTotal} totalLabel="방어력" />
+          )}
         </div>
-        <Side
-          title={theirName}
-          rows={odds.theirs}
-          total={odds.theirsTotal}
-          totalLabel={secure ? "방어력" : "경계심"}
-        />
+      ) : (
+        <>
+          <div className="claim-compare">
+            <Side title="우리 진영" rows={odds.ours} total={odds.oursTotal} totalLabel="협상력" />
+            <div className="claim-vs" aria-hidden>
+              VS
+            </div>
+            <Side title={theirName} rows={odds.theirs} total={odds.theirsTotal} totalLabel="경계심" />
+          </div>
+          {odds.squad.length > 0 && (
+            <ul className="claim-units negotiators" aria-label="협상 상대">
+              {odds.squad
+                .filter((u, i) => u.member.rank !== "grunt" || i === 0)
+                .slice(0, 3)
+                .map((u, i) => (
+                  <EnemyCard key={`${u.member.id}${i}`} u={u} />
+                ))}
+            </ul>
+          )}
+        </>
+      )}
+      <div className="claim-dice">
+        <Die phase={phase} face={ourFace} tone="ours" label={`우리 ${signed(odds.mod)}`} won={won} lost={lost} onClick={roll} />
+        <Die phase={phase} face={theirFace} tone="theirs" label="상대" won={false} lost={false} onClick={roll} />
       </div>
-      <button
-        type="button"
-        className={`claim-die ${phase} ${won ? "won" : ""} ${lost ? "lost" : ""}`}
-        onClick={roll}
-        disabled={phase !== "ready"}
-        aria-label={
-          phase === "ready" ? "d20 주사위 굴리기" : `주사위 ${shown ?? ""}`
-        }
-      >
-        <svg viewBox="0 0 100 100" aria-hidden>
-          <polygon
-            className="die-face"
-            points="50,4 92,28 92,72 50,96 8,72 8,28"
-          />
-          <polygon className="die-inner" points="50,22 76,66 24,66" />
-          <path
-            className="die-edge"
-            d="M50 4 50 22M92 28 76 66M92 72 76 66M50 96 76 66M50 96 24 66M8 72 24 66M8 28 24 66M8 28 50 22M92 28 50 22"
-          />
-        </svg>
-        <span className="die-number">{shown ?? "d20"}</span>
-      </button>
-      <p className="claim-need">
-        {phase === "done" && result
-          ? `눈 ${result.die}${result.die === 20 ? " · 대성공" : result.die === 1 ? " · 대실패" : ""} · ${result.need} 이상 필요`
-          : `${need} 이상이면 성공 · 확률 ${chance}%`}
-      </p>
+      <p className="claim-need">{resultLine}</p>
       {won && <Fanfare big={result?.die === 20} />}
       {phase === "ready" && (
-        <p className="claim-hint">
-          주사위를 눌러 굴리세요 · 1은 대실패, 20은 대성공
-        </p>
+        <p className="claim-hint">주사위를 눌러 굴리세요 · 우리 눈 20은 대성공, 1은 대실패 · 같으면 지키는 쪽 승</p>
       )}
     </MessageDialog>
   );

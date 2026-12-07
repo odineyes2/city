@@ -27,13 +27,18 @@ function topOf(b: CityBuildingPresentation) {
 
 function pillTexture(text: string, color: string, bang: boolean) {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
+  const probe = canvas.getContext("2d")!;
+  probe.font = '600 38px "Noto Sans KR", sans-serif';
+  // 긴 글(갱단 표지)은 그림을 넓힌다. 짧은 표지는 예전처럼 256px
+  const pad = bang ? 84 : 44,
+    width = Math.max(256, Math.ceil(probe.measureText(text).width + pad + 8));
+  canvas.width = width;
   canvas.height = 96;
   const g = canvas.getContext("2d")!;
   g.font = '600 38px "Noto Sans KR", sans-serif';
   const textW = g.measureText(text).width,
-    w = Math.min(250, textW + (bang ? 84 : 44)),
-    x = (256 - w) / 2;
+    w = Math.min(width - 6, textW + pad),
+    x = (width - w) / 2;
   g.fillStyle = "#101a14eb";
   g.beginPath();
   g.roundRect(x, 10, w, 76, 38);
@@ -58,7 +63,7 @@ function pillTexture(text: string, color: string, bang: boolean) {
   } else {
     g.fillStyle = color;
     g.textAlign = "center";
-    g.fillText(text, 128, 50);
+    g.fillText(text, width / 2, 50);
   }
   return new CanvasTexture(canvas);
 }
@@ -159,6 +164,22 @@ function Problem({ b, selected, grid }: { b: CityBuildingPresentation; selected:
   );
 }
 
+/** 갱단 표지: 행동대장·두목이 지키는 곳, 잠긴 본거지(녹슨 주홍) */
+function GangMark({ b }: { b: CityBuildingPresentation }) {
+  const material = usePill(b.gangMark ?? "", "#f0866c", false),
+    sprite = useRef<Sprite>(null),
+    base = topOf(b) + 4.6,
+    phase = b.id * 1.1;
+  useFrame(({ clock }) => {
+    if (sprite.current) sprite.current.position.y = base + (reduced ? 0 : Math.sin(clock.elapsedTime * 1.6 + phase) * 0.3);
+  });
+  // 그림 너비에 맞춘 가로 크기(높이 2.8 = 96px)
+  const w = (2.8 * ((material.map?.image as HTMLCanvasElement | undefined)?.width ?? 256)) / 96;
+  return (
+    <sprite ref={sprite} position={[b.position[0], base, b.position[2]]} scale={[w, 2.8, 1]} material={material} renderOrder={27} />
+  );
+}
+
 /** 탐사대가 가 있는 폐허: 위아래로 떠 있는 "탐사 중 · 3h" 표지 */
 function Expedition({ b }: { b: CityBuildingPresentation }) {
   const material = usePill(`탐사 중 · ${b.expedition}h`, "#8fd3e0", false),
@@ -215,6 +236,11 @@ function CityMarkers({
           <Frontier key={`f${b.id}:${b.status}`} b={b} showTag={!grid && b.expedition === null} />
         ))}
       {buildings
+        .filter((b) => b.gangMark)
+        .map((b) => (
+          <GangMark key={`g${b.id}:${b.gangMark}`} b={b} />
+        ))}
+      {buildings
         .filter((b) => b.expedition !== null)
         .map((b) => (
           <Expedition key={`e${b.id}`} b={b} />
@@ -244,6 +270,7 @@ export default memo(
         nextStep(x) === nextStep(y) &&
         problemKind(x) === problemKind(y) &&
         x.expedition === y.expedition &&
+        x.gangMark === y.gangMark &&
         x.level === y.level &&
         x.complexSize === y.complexSize
       );

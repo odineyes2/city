@@ -244,7 +244,10 @@ export const LIFE = {
 };
 export const ACTIONS = {
   explorePower: 2,
-  battleFood: 3,
+  /** 정복 전투 보급: 내보내는 한 명당 식량 */
+  battleFoodPerPerson: 1,
+  /** 한 번에 내보낼 수 있는 전투원 */
+  maxTeam: 5,
   neutralSupply: 12,
   factionSupply: 30,
   gift: 15,

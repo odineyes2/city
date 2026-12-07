@@ -49,6 +49,7 @@ export const genderFor = (id: string, index: number): Gender =>
       : "female";
 import { ECONOMY, DEFAULT_PRIORITIES } from "./config";
 import { buildingTraits, originalDistrict } from "./buildings";
+import { initGangs } from "./gangs";
 import { blankReign } from "./reign";
 export const RESOURCE_NAMES: Record<Resource, string> = {
   food: "식량",
@@ -203,6 +204,7 @@ export function createCampaign(options: {
   ];
   g.leader = g.people[0].id;
   g.mapId = options.mapId ?? DEFAULT_MAP;
+  g.gangs = initGangs(g.mapId);
   g.background = null;
   g.successor = g.people[1]?.id ?? null;
   g.partySize = 2;
@@ -378,6 +380,7 @@ export function newGame(
     nextLog: 1,
     battles: [],
     mapId: "basic-1",
+    gangs: initGangs("basic-1"),
     background: null,
     visitors: [],
     incidents: [],

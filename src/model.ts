@@ -301,19 +301,36 @@ export interface Battle {
   strength: number;
   defense: number;
   roll: number;
-  /** d20 눈(옛 기록엔 없음) */
+  /** 우리 d20 눈(옛 기록엔 없음) */
   die?: number;
+  /** 상대 d20 눈 */
+  enemyDie?: number;
   won: boolean;
   casualties: string[];
 }
-/** 가장 최근 정복 전투·평화 협상 주사위 판정(화면의 주사위 창이 결과를 읽는다) */
+/** 가장 최근 정복 전투·평화 협상 맞굴림 판정(화면의 주사위 창이 결과를 읽는다) */
 export interface CheckResult {
   n: number;
   kind: "secure" | "negotiate";
   building: number;
+  /** 우리 d20 */
   die: number;
-  need: number;
+  /** 상대 d20(옛 판정엔 없음) */
+  enemyDie?: number;
+  /** 우리 보정치(수치 비교로 정해짐) */
+  mod?: number;
   won: boolean;
+}
+export type GangLieutenantStatus = "waiting" | "active" | "defeated" | "surrendered";
+/** 맵의 갱단 하나의 진행(정의는 src/gangs.ts) */
+export interface GangState {
+  id: string;
+  /** 갱단이 쥔 건물(본거지 포함). 우리가 되찾아도 목록은 그대로 두고 owner로 가린다 */
+  territory: number[];
+  hq: number;
+  lieutenants: { id: string; status: GangLieutenantStatus; building: number | null }[];
+  /** sealed: 본거지 잠김, active: 열림, defeated/surrendered: 갱단 무너짐 */
+  boss: "sealed" | "active" | "defeated" | "surrendered";
 }
 export interface GameState {
   version: 2;
@@ -351,6 +368,8 @@ export interface GameState {
   nextLog: number;
   battles: Battle[];
   lastCheck?: CheckResult;
+  /** 맵의 갱단(없으면 저장 이관 때 맵 정의로 만든다) */
+  gangs?: GangState[];
   /** 시작할 때 고른 맵 */
   mapId: string;
   /** (옛 저장 호환용) 예전에는 공동체에 붙던 출신 배경. 지금은 주민 개인 항목이라 늘 null */
@@ -407,9 +426,11 @@ export interface Incident {
 export type IncidentChoice = "repair" | "patch" | "drain" | "seal";
 export type Command = (
   | {
-      type: "explore" | "secure" | "negotiate";
+      type: "explore" | "negotiate";
       building: number;
     }
+  // team: 정복 전투에 내보낼 주민 1~5명(생략하면 강한 순서로 탐사대 인원만큼)
+  | { type: "secure"; building: number; team?: string[] }
   // crew: 공사에 배정할 주민(생략하면 놀고 있는 주민을 자동으로 고른다)
   | { type: "restore" | "expand"; building: number; crew?: string[] }
   | { type: "merge"; building: number; target: number; crew?: string[] }

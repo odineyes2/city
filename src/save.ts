@@ -1,5 +1,6 @@
 // v1 이관과 저장 경계 검증. 브라우저 I/O는 storage.ts에만 둔다.
-import { advance, tickWork } from "./engine";
+import { advance, syncGangs, tickWork } from "./engine";
+import { initGangs } from "./gangs";
 import {
   adjacent,
   buildingTraits,
@@ -625,6 +626,32 @@ export function decodeSave(raw: string): GameState {
       b.locals = { count: 0, trust: 0 };
     }
   }
+  // 갱단 이전의 저장: 맵 정의로 갱단을 만들고, 이미 되찾은 비율만큼 행동대장을 등장시킨다.
+  if (s.gangs === undefined) {
+    s.gangs = initGangs(typeof s.mapId === "string" ? s.mapId : "basic-1");
+    syncGangs(s);
+  }
+  valid(
+    Array.isArray(s.gangs) &&
+      s.gangs.length <= 10 &&
+      s.gangs.every(
+        (g) =>
+          g &&
+          text(g.id, 60) &&
+          Array.isArray(g.territory) &&
+          g.territory.every((id) => integer(id, 0, s.buildings.length - 1)) &&
+          integer(g.hq, 0, s.buildings.length - 1) &&
+          ["sealed", "active", "defeated", "surrendered"].includes(g.boss) &&
+          Array.isArray(g.lieutenants) &&
+          g.lieutenants.every(
+            (l) =>
+              l &&
+              text(l.id, 60) &&
+              ["waiting", "active", "defeated", "surrendered"].includes(l.status) &&
+              (l.building === null || integer(l.building, 0, s.buildings.length - 1)),
+          ),
+      ),
+  );
   // 쉘터가 고정 내부(칸 없음)이던 저장: 지금 단계만큼 빈 칸을 준다. 기존 기초 작업은 그대로다.
   const shelter = s.buildings[0];
   if (shelter && Array.isArray(shelter.rooms) && integer(shelter.level, 1, 50))

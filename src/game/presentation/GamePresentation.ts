@@ -1,6 +1,7 @@
 // 저장/경제를 쓰지 않는 읽기 전용 투영. 렌더러에는 게임 명령이나 가변 GameState를 주지 않는다.
 import type {
   ResidentLookChoice,
+  Building,
   BuildingStatus,
   Facility,
   GameState,
@@ -11,7 +12,8 @@ import type {
 } from "../../model";
 import { ECONOMY } from "../../config";
 import { economy, workerEfficiency } from "../../economy";
-import { defense, storage } from "../../engine";
+import { defense, gangAt, gangLeadersAt, storage } from "../../engine";
+import { GANGS } from "../../gangs";
 import { FACILITIES, STATUS_NAMES, facilityName, roomName } from "../../data";
 import {
   adjacent,
@@ -89,6 +91,8 @@ export interface CityBuildingPresentation {
   projectKind: "restore" | "convert" | "expand" | "merge" | null;
   /** 탐사대가 가 있으면 귀환까지 남은 게임 시간, 없으면 null */
   expedition: number | null;
+  /** 갱단 표지(본거지·행동대장), 없으면 null */
+  gangMark: string | null;
   /** 이 건물에서 그리는 연결동: 상대 건물까지의 x/z 거리, 공사 중이면 pending */
   links: { dx: number; dz: number; pending: boolean }[];
 }
@@ -392,6 +396,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         const e = s.expeditions.find((x) => x.building === b.id);
         return e ? Math.max(0, e.returns - s.hour) : null;
       })(),
+      gangMark: gangMarkOf(s, b),
       links: [
         // 같은 단지의 맞닿은 동 사이에 연결동 하나(큰 id 쪽에서 그림)
         ...s.buildings
@@ -811,4 +816,14 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       ]),
     ) as GamePresentation["feedback"],
   };
+}
+
+/** 지도 위 갱단 표지: 행동대장·두목이 있는 곳, 잠긴 본거지 */
+export function gangMarkOf(s: GameState, b: Building): string | null {
+  const g = gangAt(s, b);
+  if (!g) return null;
+  const leaders = gangLeadersAt(s, b);
+  if (leaders.length) return leaders.map((m) => `${m.title} ${m.alias ?? m.name}`).join(" · ");
+  if (b.id === g.hq) return `${GANGS[g.id]?.name ?? "갱단"} 본거지${g.boss === "sealed" ? " · 잠김" : ""}`;
+  return null;
 }

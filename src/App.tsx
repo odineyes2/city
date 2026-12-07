@@ -1273,8 +1273,8 @@ export default function App({
                   {b.status === "discovered" && (
                     <div className="building-actions">
                       <p className="action-help">
-                        전투력 {combatPower(game)} / 방어 {defense(b)} · d20 주사위로
-                        판정합니다. 전투는 승패와 무관하게 보급을 쓰고 부상을 입습니다.
+                        양쪽이 d20을 굴리는 맞굴림으로 판정합니다. 전투는 승패와 무관하게
+                        보급을 쓰고 출전한 사람이 부상을 입습니다.
                       </p>
                     </div>
                   )}
@@ -1325,7 +1325,7 @@ export default function App({
                 </strong>
               </div>
               <div className="party-setting">
-                <label htmlFor="party">최대 인원</label>
+                <label htmlFor="party">기본 출전 인원</label>
                 <select
                   id="party"
                   value={game.partySize}
@@ -1333,7 +1333,7 @@ export default function App({
                     act({ type: "party", size: Number(e.target.value) })
                   }
                 >
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                  {[1, 2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>
                       {n}명
                     </option>
@@ -1385,9 +1385,11 @@ export default function App({
                   {game.battles[0].won ? "승리" : "패배"}
                 </h4>
                 <p>
-                  아군 {game.battles[0].strength} ×{" "}
-                  {game.battles[0].roll.toFixed(2)} / 방어{" "}
+                  아군 {game.battles[0].strength} / 방어{" "}
                   {game.battles[0].defense}
+                  {game.battles[0].die !== undefined &&
+                    game.battles[0].enemyDie !== undefined &&
+                    ` · 주사위 ${game.battles[0].die} 대 ${game.battles[0].enemyDie}`}
                 </p>
                 <p>{game.battles[0].casualties.join(" · ")}</p>
               </div>
