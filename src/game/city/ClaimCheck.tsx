@@ -21,8 +21,8 @@ import { ACTIONS } from "../../config";
 import { facilityName, ROLE_NAMES } from "../../data";
 import { bestOldFacility } from "../../buildings";
 import { TRAITS } from "../../origins";
-import { jobName, portraitOf } from "../../roster";
-import { GANGS, gangPortrait } from "../../gangs";
+import { cutoutOf, jobName, portraitOf } from "../../roster";
+import { GANGS, gangCutout, gangPortrait } from "../../gangs";
 import type { Command, GameState, Person } from "../../model";
 import ResidentPortrait from "../building/ResidentPortrait";
 import { josa } from "../../korean";
@@ -204,10 +204,19 @@ function EnemyCard({ u }: { u: EnemyUnit }) {
 }
 /** 대전 무대의 한쪽 얼굴(명부 사람은 초상화 그림, 아니면 SVG 초상) */
 function StagePerson({ p }: { p: Person }) {
-  const photo = portraitOf(p.id);
-  const [failed, setFailed] = useState(false);
-  if (photo && !failed)
-    return <img className="vs-face" src={photo} alt={`${p.name} 초상화`} draggable={false} onError={() => setFailed(true)} />;
+  // 배경을 지운 그림 → 원본 초상화 → SVG 초상 순서
+  const [tries, setTries] = useState(0);
+  const photo = [cutoutOf(p.id), portraitOf(p.id)][tries] ?? null;
+  if (photo)
+    return (
+      <img
+        className={`vs-face ${tries === 0 ? "cut" : ""}`}
+        src={photo}
+        alt={`${p.name} 초상화`}
+        draggable={false}
+        onError={() => setTries((n) => n + 1)}
+      />
+    );
   return (
     <span className="vs-face svg">
       <ResidentPortrait id={p.id} name={p.name} gender={p.gender} role={p.role} morale={p.morale} injured={p.injury > 0} look={p.look} size={130} bare />
@@ -215,15 +224,16 @@ function StagePerson({ p }: { p: Person }) {
   );
 }
 function StageEnemy({ u }: { u: EnemyUnit }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <span className="vs-face blank" />;
+  const [tries, setTries] = useState(0);
+  const src = [gangCutout(u.gang, u.member.id), gangPortrait(u.gang, u.member.id)][tries];
+  if (!src) return <span className="vs-face blank" />;
   return (
     <img
-      className="vs-face mirror"
-      src={gangPortrait(u.gang, u.member.id)}
+      className={`vs-face mirror ${tries === 0 ? "cut" : ""}`}
+      src={src}
       alt={`${u.member.name} 초상화`}
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => setTries((n) => n + 1)}
     />
   );
 }

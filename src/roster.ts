@@ -33,6 +33,8 @@ export const PORTRAIT_NEGATIVE = data.negative;
 export const rosterById = (id: string) => ROSTER.find((e) => e.id === id);
 /** 명부 사람의 초상화 그림(public/portraits/<번호>.webp). 명부 밖 사람은 null(그림 대신 SVG 초상) */
 export const portraitOf = (id: string) => (rosterById(id) ? `/portraits/${id}.webp` : null);
+/** 배경을 지운 초상화(public/portraits-cut, 대화·전투 무대처럼 사람만 떠야 하는 곳). 명부 밖이면 null */
+export const cutoutOf = (id: string) => (rosterById(id) ? `/portraits-cut/${id}.webp` : null);
 /** 직업 이름(없으면 null) */
 export const jobName = (job: string | undefined) => (job && JOBS[job]?.name) || null;
 

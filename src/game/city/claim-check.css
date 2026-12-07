@@ -758,3 +758,12 @@ li.vs-mini {
   border-color: #e0795c55;
   color: #f0a08c;
 }
+
+/* 배경을 지운 그림은 무대 아래에 서 있게(가장자리 흐림 없이, 그림자만) */
+.vs-face.cut {
+  object-fit: contain;
+  object-position: 50% 100%;
+  -webkit-mask: none !important;
+  mask: none !important;
+  filter: drop-shadow(0 6px 14px #000c);
+}

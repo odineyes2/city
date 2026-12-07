@@ -2,7 +2,7 @@
 import { useState } from "react";
 import SceneDialogue from "../dialogue/SceneDialogue";
 import { capacity, living } from "../../engine";
-import { jobName } from "../../roster";
+import { cutoutOf, jobName } from "../../roster";
 import { ROLE_NAMES } from "../../data";
 import { recruitLines } from "../../recruitLines";
 import type { Command, GameState } from "../../model";
@@ -28,6 +28,7 @@ export default function RecruitScene({
     const home = v.from !== undefined ? game.buildings[v.from] : undefined;
     const leader = game.people.find((p) => p.id === game.leader && p.alive) ?? game.people.find((p) => p.alive);
     return {
+      place: `${home?.name ?? "되찾은 구역"} · ${v.onSite === "battle" ? "정복 전투" : "평화 협상"} 직후`,
       v,
       full,
       leader,
@@ -35,10 +36,11 @@ export default function RecruitScene({
     };
   });
   if (!scene) return null;
-  const { v, full, leader, lines } = scene;
+  const { v, full, leader, lines, place } = scene;
   return (
     <SceneDialogue
       label={`${v.name}의 합류 요청`}
+      place={place}
       speakers={{
         joiner: {
           id: v.id,
@@ -47,10 +49,11 @@ export default function RecruitScene({
           gender: v.gender,
           role: v.role,
           look: v.look ?? null,
+          cutout: cutoutOf(v.id),
           side: "right",
         },
         leader: leader
-          ? { id: leader.id, name: leader.name, note: "지도자", gender: leader.gender, role: leader.role, look: leader.look, side: "left" }
+          ? { id: leader.id, name: leader.name, note: "지도자", gender: leader.gender, role: leader.role, look: leader.look, cutout: cutoutOf(leader.id), side: "left" }
           : { id: "leader", name: "지도자", gender: "female", role: "guard", side: "left" },
       }}
       lines={lines}

@@ -1,6 +1,6 @@
 // 갱단: 주인 없는 구역을 쥐고 있는 무력 집단(세력과 다르다 — 세력은 외교 상대, 갱단은 되찾을 상대).
 // 갱단 하나 = GANGS의 정의 하나(이름·색·조직원·초상화) + 맵마다 MAP_GANGS에 "어느 구역을 쥐는지·본거지·행동대장이 나오는 비율".
-// 새 갱단은 정의 하나와 초상화(public/gangs/<갱단>/<조직원>.webp, 512px)만 더하면 된다. 규칙은 docs/design/GANGS.md.
+// 새 갱단은 정의 하나와 초상화(public/gangs/<갱단>/<조직원>.webp, 512px, 배경 지운 판은 cut/ 아래)만 더하면 된다. 규칙은 docs/design/GANGS.md.
 //
 // 조직원 계급
 // - grunt(갱단원): 얼굴이 있는 "유형". 건물 방어력에 맞춰 1~5명이 서고, 같은 유형이 여러 건물에 나와도 된다.
@@ -162,6 +162,8 @@ export const gangDef = (id: string) => GANGS[id];
 export const gangMember = (gang: string, member: string) =>
   GANGS[gang]?.members.find((m) => m.id === member);
 export const gangPortrait = (gang: string, member: string) => `/gangs/${gang}/${member}.webp`;
+/** 배경을 지운 조직원 초상화(public/gangs/<갱단>/cut) */
+export const gangCutout = (gang: string, member: string) => `/gangs/${gang}/cut/${member}.webp`;
 /** 이름 + 별명(예: 나디아 오콘쿼 "가위") */
 export const memberLabel = (m: GangMember) => (m.alias ? `${m.name} "${m.alias}"` : m.name);
 
