@@ -1,6 +1,5 @@
 // 턴제 전투의 사람별 구성: 계열(싸움꾼·회선꾼·공구꾼) · 포지션(탱커·힐러·딜러) · 아이템 · 기술.
 // 직업(src/data/roster.json의 jobs) 하나가 이 넷을 모두 정한다. 명부 밖 사람(옛 저장)은 게임 역할로 대신 고른다.
-// 계열 이름은 이 세계의 말로 지었다(다른 작품의 직업 이름을 쓰지 않는다 — 명부 원칙과 같다).
 import type { Person, Role } from "../model";
 
 export type CombatClass = "fighter" | "runner" | "tinker";

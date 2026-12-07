@@ -1,8 +1,7 @@
 """등장인물 명부(102명) — 이 파일이 원본이다.
 
 python scripts/roster.py 로 src/data/roster.json(게임이 읽음)과 docs/ROSTER.md(검토용 표 + 초상화 프롬프트)를 만든다.
-초상화는 2026-12-05 이 프롬프트로 그려 public/portraits/<번호>.webp(512px)에 넣었다. 사람을 바꾸면 그 사람만 다시 그린다. 세계관은 사이버펑크 '인상'만 빌린 새 설정이다
-(기존 작품의 직업 이름·용어를 쓰지 않는다).
+초상화는 2026-12-05 이 프롬프트로 그려 public/portraits/<번호>.webp(512px)에 넣었다. 사람을 바꾸면 그 사람만 다시 그린다. 세계관은 사이버펑크 '인상'을 빌린 새 설정이다.
 """
 import json
 from pathlib import Path
