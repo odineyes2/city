@@ -713,25 +713,6 @@ export default function BuildingView({
             })}
           </details>
         )}
-        <details>
-          <summary>현장 주민 · {visible.length}명</summary>
-          {visible.map((p) => (
-            <button
-              key={p.id}
-              aria-pressed={p.id === person}
-              onClick={() => {
-                selectInterior("", p.id);
-                const r = b.layout.floors
-                  .flatMap((f) => f.rooms)
-                  .find((r) => r.id === p.roomId);
-                if (r) scene.current?.focusFloor(r.floor);
-              }}
-            >
-              <PersonName game={game} person={p} />
-              <small>{p.task}</small>
-            </button>
-          ))}
-        </details>
       </div>
       {(selectedRoom || selectedPerson) && (
         <FloatingPanel

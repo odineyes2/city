@@ -125,11 +125,6 @@ test("v2 JSON 가져오기: 무전력 잔여 생산과 허기/갈증, 미공급 
   );
   await expect(page.getByLabel("내부 선택 정보")).toContainText("운영 중");
   await expect(page.getByLabel("내부 선택 정보")).toContainText("전력 부족");
-  await page.getByText("현장 주민 · 2명", { exact: true }).click();
-  await page.getByRole("button", { name: /도윤.*식량/ }).click();
-  await expect(page.getByLabel("내부 선택 정보")).toContainText(
-    "허기 80 · 갈증 70",
-  );
   await page.screenshot({
     path: ".dev-checks/shortage-building.png",
     clip: { x: 260, y: 230, width: 700, height: 400 },

@@ -21,11 +21,6 @@ test("쉘터 아트, 수경 재배실과 주민 선택, 일시정지·도시 복
   await page.getByText("층과 방", { exact: true }).click();
   await page.getByRole("button", { name: /기초 수경 재배실/ }).click();
   await expect(page.getByLabel("내부 선택 정보")).toContainText("ROOM / HYDRO");
-  await page.getByText("층과 방", { exact: true }).click();
-  await page.locator(".interior-lists summary").filter({ hasText: /현장 주민/ }).click();
-  const residentButton = page.locator(".interior-lists details").nth(1).getByRole("button").first();
-  await residentButton.click();
-  await expect(page.getByLabel("내부 선택 정보")).toContainText("RESIDENT /");
   await page.getByRole("button", { name: "1배속", exact: true }).click();
   await expect.poll(async () => Number(await view.getAttribute("data-motion-ticks"))).toBeGreaterThan(0);
   await page.getByRole("button", { name: "일시정지", exact: true }).click();
