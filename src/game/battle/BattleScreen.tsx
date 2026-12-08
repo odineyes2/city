@@ -29,7 +29,7 @@ import { gangCutout, gangPortrait } from "../../gangs";
 import type { BattleOutcome, Person } from "../../model";
 import ResidentPortrait from "../building/ResidentPortrait";
 import { josa } from "../../korean";
-import { bodyAnim, bodySprite, type BodyAction } from "./battleArt";
+import { bodyAnim, bodySprite, type Backdrop, type BodyAction } from "./battleArt";
 import "./battle.css";
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
@@ -230,13 +230,16 @@ export interface BattleScreenProps {
   /** 싸우는 곳 */
   place: string;
   /** 건물 종류·시간대에 맞는 배경 그림(없으면 그림 없는 밤거리) */
-  backdrop?: string | null;
+  backdrop?: Backdrop | null;
   /** 끝(결과) 또는 null(창을 닫음 — 쓰지 않음) */
   onFinish: (outcome: BattleOutcome) => void;
 }
 
 export default function BattleScreen({ allies, enemies, seed, foe, place, backdrop, onFinish }: BattleScreenProps) {
   const [backdropOk, setBackdropOk] = useState(!!backdrop);
+  // 배경 맞추기: 땅이 무대의 약 56% 높이에 오도록 그림을 키워 아래에 붙이고(위쪽 하늘이 잘림), 그 땅 높이에 상대를 세운다
+  const [stageSize, setStageSize] = useState<{ w: number; h: number } | null>(null);
+  const [artSize, setArtSize] = useState<{ w: number; h: number } | null>(null);
   const people = useMemo(() => new Map(allies.map((a) => [a.person.id, a.person])), [allies]);
   const ref = useRef<BattleState>(createBattle(allies, enemies, seed));
   const [, setTick] = useState(0);
@@ -274,6 +277,13 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, backdr
   fastRef.current = fast;
   const skipRef = useRef(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setStageSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const unitRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const floatId = useRef(1);
 
@@ -491,8 +501,21 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, backdr
   const ultReady = battle.gauge.ally >= 100;
   const enemyGauge = alive(battle, "enemy").some((u) => u.skills.some((k) => k.ultimate));
 
+  const fit = (() => {
+    if (!backdrop || !backdropOk || !stageSize || !artSize || !stageSize.h) return null;
+    const { w: W, h: H } = stageSize,
+      { w: iw, h: ih } = artSize,
+      cover = Math.max(W / iw, H / ih),
+      target = H * 0.56,
+      scale = Math.min(cover * 1.75, Math.max(cover, (H - target) / (ih * (1 - backdrop.ground)))),
+      dw = iw * scale,
+      dh = ih * scale;
+    return { left: (W - dw) / 2, top: H - dh, width: dw, height: dh, ground: H - dh * (1 - backdrop.ground) + H * 0.015 };
+  })();
   const rootClass = [
     "bt-root",
+    backdrop && backdropOk && (backdrop.night ? "tod-night" : "tod-day"),
+    fit && "grounded",
     backdrop && backdropOk && "has-art",
     fx.shakeS && "shake-s",
     fx.shakeL && "shake-l",
@@ -507,18 +530,27 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, backdr
   ]
     .filter(Boolean)
     .join(" ");
-  const worldStyle = zoom
-    ? ({ "--zx": `${zoom.x}%`, "--zy": `${zoom.y}%`, "--zk": zoom.k } as CSSProperties)
-    : undefined;
+  const worldStyle = {
+    ...(zoom ? { "--zx": `${zoom.x}%`, "--zy": `${zoom.y}%`, "--zk": zoom.k } : {}),
+    ...(fit ? { "--ground-y": `${fit.ground}px` } : {}),
+  } as CSSProperties;
 
   return createPortal(
     <div className={rootClass} role="dialog" aria-modal="true" aria-label={`${place} 전투`}>
-      {backdrop && backdropOk && <img className="bt-fill" src={backdrop} alt="" aria-hidden draggable={false} />}
+      {backdrop && backdropOk && <img className="bt-fill" src={backdrop.url} alt="" aria-hidden draggable={false} />}
       <div className="bt-world" ref={stageRef} style={worldStyle}>
         <div className="bt-bg" aria-hidden>
           {backdrop && backdropOk ? (
             <>
-              <img className="art" src={backdrop} alt="" draggable={false} onError={() => setBackdropOk(false)} />
+              <img
+                className={`art ${fit ? "fitted" : ""}`}
+                src={backdrop.url}
+                alt=""
+                draggable={false}
+                onLoad={(e) => setArtSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+                onError={() => setBackdropOk(false)}
+                style={fit ? { left: fit.left, top: fit.top, width: fit.width, height: fit.height } : undefined}
+              />
               <i className="shade" />
             </>
           ) : (

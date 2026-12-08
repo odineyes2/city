@@ -1103,3 +1103,77 @@
 .bt-unit.standing.crit .bt-anim {
   filter: brightness(2.4) saturate(0.2);
 }
+
+/* ---------- 배경과 인물 어울리게(2026-12-08) ---------- */
+/* 배경을 땅에 맞춰 키워 아래에 붙인다(JS가 크기·자리를 줌). 살짝 흐리고 채도를 낮춰 인물이 앞으로 나오게 */
+.bt-bg .art.fitted {
+  inset: auto;
+  max-width: none;
+  object-fit: fill;
+}
+.bt-root.has-art .bt-bg .art {
+  filter: saturate(0.86) brightness(0.93) blur(0.5px);
+}
+/* 상대는 배경의 땅 높이에 발을 딛는다 */
+.bt-root.grounded .bt-field.enemies {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: calc(100% - var(--ground-y));
+  padding: 0 8px;
+  align-items: flex-end;
+}
+/* 발밑 그림자 */
+.bt-figure {
+  isolation: isolate;
+}
+.bt-figure::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 4%;
+  right: 4%;
+  bottom: -3%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(28, 18, 40, 0.6) 0%, rgba(28, 18, 40, 0.28) 45%, transparent 72%);
+}
+.bt-root.tod-night .bt-figure::after {
+  background: radial-gradient(ellipse at center, rgba(14, 10, 40, 0.55) 0%, rgba(226, 71, 126, 0.16) 50%, transparent 74%);
+}
+.bt-unit.down .bt-figure::after {
+  opacity: 0.4;
+}
+/* 빛 맞추기: 낮은 따뜻한 햇빛, 밤은 어둡게 + 청록·자홍 테두리빛. 상대(뒤쪽)는 조금 더 옅게 */
+.bt-root.tod-day .bt-figure {
+  filter: sepia(0.18) saturate(1.06) brightness(1.03);
+}
+.bt-root.tod-day .bt-field.enemies .bt-figure {
+  filter: sepia(0.2) saturate(0.98) brightness(1.01) contrast(0.96);
+}
+.bt-root.tod-night .bt-figure {
+  filter: brightness(0.84) saturate(0.95) drop-shadow(-1.5px 0 0 rgba(63, 208, 224, 0.55)) drop-shadow(1.5px 0 0 rgba(226, 71, 126, 0.5));
+}
+.bt-root.tod-night .bt-field.enemies .bt-figure {
+  filter: brightness(0.8) saturate(0.9) contrast(0.95) drop-shadow(-1px 0 0 rgba(63, 208, 224, 0.45)) drop-shadow(1px 0 0 rgba(226, 71, 126, 0.45));
+}
+/* 땅에 세운 상대는 멀리 있어 더 작게, 우리 편 사이로 보이게 넓게 벌려 선다 */
+.bt-root.grounded .bt-field.enemies {
+  gap: 7vw;
+}
+.bt-root.grounded .bt-field.enemies .bt-slot:has(.standing) {
+  flex-basis: clamp(56px, 17vw, 140px);
+}
+.bt-root.grounded .bt-field.enemies .bt-unit.standing {
+  --bt-body-h: min(15vh, 160px);
+}
+.bt-root.grounded .bt-field.enemies .bt-unit.standing.leader {
+  --bt-body-h: min(18vh, 190px);
+}
+.bt-root.grounded .bt-field.allies .bt-unit.standing {
+  --bt-body-h: min(23vh, 250px);
+}
+.bt-root.grounded .bt-field.allies {
+  margin-top: 0;
+}

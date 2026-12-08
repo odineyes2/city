@@ -169,9 +169,36 @@ export function bodyAnim(
 /** 밤 배경을 쓰는 시간대(새벽·밤). 석양은 노을빛 낮 그림이 더 어울린다 */
 export const isNightPhase = (phase: string) => phase === "밤" || phase === "새벽";
 
-export function battleBackground(type: string | undefined, night: boolean): string | null {
+/**
+ * 배경마다 상대가 발을 딛는 높이(그림 높이에 대한 비율: 벽이 끝나고 땅이 시작하는 곳보다 조금 아래).
+ * 2026-12-08 그림마다 눈으로 잼. 화면은 이 높이가 무대의 약 58% 자리에 오도록 배경을 키워 위쪽을 자른다.
+ */
+const GROUND: Record<string, [day: number, night: number]> = {
+  checkpoint: [0.72, 0.78],
+  clinic: [0.76, 0.7],
+  lab: [0.7, 0.7],
+  library: [0.76, 0.75],
+  machine: [0.76, 0.66],
+  market: [0.8, 0.75],
+  parking: [0.66, 0.66],
+  residential: [0.76, 0.76],
+  rooftop: [0.72, 0.7],
+  store: [0.8, 0.76],
+  substation: [0.75, 0.77],
+  tower: [0.82, 0.8],
+  warehouse: [0.68, 0.7],
+  waterworks: [0.78, 0.75],
+  workshop: [0.76, 0.7],
+};
+export interface Backdrop {
+  url: string;
+  /** 상대가 서는 땅 높이(그림 높이 비율) */
+  ground: number;
+  night: boolean;
+}
+export function battleBackground(type: string | undefined, night: boolean): Backdrop | null {
   if (!type || !BACKGROUNDS.has(type)) return null;
-  return `/battle/bg/${type}-${night ? "night" : "day"}.webp`;
+  return { url: `/battle/bg/${type}-${night ? "night" : "day"}.webp`, ground: GROUND[type]?.[night ? 1 : 0] ?? 0.72, night };
 }
 
 const spriteKey = (u: { side: "ally" | "enemy"; personId?: string; gang?: string; memberId?: string }) =>
