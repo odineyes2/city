@@ -16,6 +16,7 @@ import { actionInfo, economy, roomWorkBlocker } from "./engine";
 import { FACILITIES, RESOURCE_NAMES, facilityName, roomName } from "./data";
 import {
   BUILDING_TYPES,
+  buildingDisplayName,
   complexMain,
   atMaxLevel,
   nextExpandLevel,
@@ -170,7 +171,7 @@ export function ResourceLedger({ game }: { game: GameState }) {
         .filter((b) => f.facilities[b.id])
         .map((b) => (
           <div className="contribution" key={b.id}>
-            <strong>{b.name}</strong>
+            <strong>{buildingDisplayName(b)}</strong>
             <span>
               {RESOURCES.filter((k) => f.facilities[b.id].output[k] > 0)
                 .map(

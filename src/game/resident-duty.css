@@ -1,0 +1,40 @@
+.resident-duty {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.resident-duty[data-duty="idle"] {
+  color: #94d7ae;
+  font-weight: 650;
+}
+.resident-duty[data-duty="away"] { color: #a6cee1; }
+.resident-duty[data-duty="recovering"] { color: #e6a28e; }
+
+.resident-roster .roster-side { flex: none; }
+.resident-roster .roster-main > small { max-width: 100%; }
+.world-stock .resident-roster .resident-duty,
+.resident-roster .resident-duty {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.world-stock .resident-roster .roster-mastery,
+.resident-roster .roster-mastery {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 3px;
+}
+.world-stock .resident-roster .roster-mastery-badge,
+.resident-roster .roster-mastery-badge {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 3px;
+  padding: 1px 5px;
+  border: 1px solid #586583;
+  border-radius: 4px;
+  background: #263049;
+  color: #e1e9fd;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.assignment-duty { color: #aab2ca; }

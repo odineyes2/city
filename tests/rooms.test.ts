@@ -122,7 +122,7 @@ describe("건물 칸", () => {
     expect(economy(s).facilities[1].workers).toHaveLength(1);
     s = operate(s, 3, ["housing", "housing"]); // 공동 주택은 칸마다 추가 수용
     expect(capacity(s)).toBe(
-      ECONOMY.housing + 2 * (ROOMS.housing + s.buildings[3].effects.housing / 2),
+      ECONOMY.housing + 2 * ECONOMY.housingPerSecuredBlock + 2 * (ROOMS.housing + s.buildings[3].effects.housing / 2),
     );
   });
 

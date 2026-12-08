@@ -5,6 +5,8 @@ import { complexMain, homeCapacity } from "../../buildings";
 import { economy } from "../../economy";
 import { affinity, MASTERY_NAMES, masteryLevel, type MasteryArea } from "../../residents";
 import { ROLE_MISMATCH } from "../../config";
+import ResidentDuty from "../ResidentDuty";
+import { residentDutyReader } from "../../residentDuty";
 
 const key = (r: RoomRef | null) => (r ? `${r.building}:${r.room}` : "");
 const parse = (v: string): RoomRef | null => {
@@ -73,6 +75,7 @@ export default function AssignmentControls({
           })}
         </select>
       </label>
+      <small className="assignment-duty">현재: <ResidentDuty duty={residentDutyReader(game, flow)(p)} /></small>
       <label>
         <span>생활실</span>
         <select

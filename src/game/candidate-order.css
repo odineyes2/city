@@ -1,0 +1,31 @@
+.candidate-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.candidate-order button {
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid #636c88;
+  border-radius: 7px;
+  background: #23293c;
+  color: #d8def0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.candidate-order button[aria-pressed="true"] {
+  border-color: #e7c272;
+  background: #493c24;
+  color: #ffdf91;
+}
+.candidate-order button:focus-visible {
+  outline: 2px solid #e7c272;
+  outline-offset: 2px;
+}
+.candidate-order .candidate-order-basis {
+  color: #aeb7ce;
+  font-size: 11px;
+}

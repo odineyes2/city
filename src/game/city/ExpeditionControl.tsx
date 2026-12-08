@@ -12,6 +12,9 @@ import { FACILITIES, ROLE_NAMES } from "../../data";
 import { SITE_RECOVERY_HOURS, siteStock, type ExpeditionSite } from "../../sites";
 import { awayIds, EXPEDITION, expeditionPreview } from "../../progression";
 import "../building/facility-picker.css";
+import ResidentDuty from "../ResidentDuty";
+import CandidateOrder, { orderCandidates, useCandidateOrder } from "../CandidateOrder";
+import { residentDutyReader } from "../../residentDuty";
 
 type Act = (c: Command) => void;
 
@@ -66,7 +69,9 @@ export function ExpeditionDialog({
   /** 처음 골라 둘 대원(귀환 보고서의 '다시 보내기') */
   initial?: string[];
 }) {
-  const away = awayIds(game),
+  const sort = useCandidateOrder();
+  const dutyFor = residentDutyReader(game),
+    away = awayIds(game),
     busy = new Set(listJobs(game).flatMap((j) => j.job.crew ?? [])),
     why = (id: string) => {
       const p = game.people.find((x) => x.id === id)!;
@@ -178,8 +183,14 @@ export function ExpeditionDialog({
                 탐사대 <b>{picked.length}</b>/{EXPEDITION.maxPeople}명
               </span>
             </div>
+            <CandidateOrder control={sort} basis="회수자 우선 · 기본 숙련 순" />
             <ul>
-              {candidates.map((p) => {
+              {orderCandidates(candidates, sort.order, {
+                dutyFor,
+                eligible: (p) => !why(p.id),
+                specialty: (a, b) => Number(b.role === "scavenger") - Number(a.role === "scavenger") ||
+                  b.skill - a.skill,
+              }).map((p) => {
                 const reason = why(p.id),
                   on = picked.includes(p.id);
                 return (
@@ -196,7 +207,8 @@ export function ExpeditionDialog({
                       <PersonName game={game} person={p} className="crew-name" />
                       <small>
                         {ROLE_NAMES[p.role]} · 숙련 {p.skill.toFixed(1)} · 건강 {Math.round(p.health)}
-                        {reason ? ` · ${reason}` : ` · ${p.task}`}
+                        {" · "}<ResidentDuty duty={dutyFor(p)} />
+                        {reason ? ` · 선택 불가: ${reason}` : ""}
                       </small>
                     </label>
                   </li>

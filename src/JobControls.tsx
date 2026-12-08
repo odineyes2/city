@@ -18,6 +18,9 @@ import { economy, workerEfficiency } from "./economy";
 import { RESOURCE_NAMES, ROLE_NAMES } from "./data";
 import { cutoutOf, jobName } from "./roster";
 import ResidentPortrait from "./game/building/ResidentPortrait";
+import ResidentDuty from "./game/ResidentDuty";
+import CandidateOrder, { orderCandidates, useCandidateOrder } from "./game/CandidateOrder";
+import { residentDutyReader } from "./residentDuty";
 import "./crew.css";
 import {
   crewFactor,
@@ -134,9 +137,21 @@ export function CrewPicker({
       need,
     );
   // 사람마다 지금 생산하는 칸의 시간당 산출: 공사에 빠지면 그만큼 줄어든다
+  const flow = useMemo(() => economy(game), [game]);
+  const dutyFor = residentDutyReader(game, flow);
+  const sort = useCandidateOrder();
+  const sorted = orderCandidates(
+    [...people].sort((a, b) => (rule ? Number(rule.test(b)) - Number(rule.test(a)) : 0)),
+    sort.order,
+    {
+      dutyFor,
+      eligible: (p) => (!rule || rule.test(p)) && workerEfficiency(p) > 0 && dutyFor(p).kind !== "away",
+      specialty: (a, b) => constructionLevel(b) - constructionLevel(a) ||
+        b.construction - a.construction || Number(b.role === "engineer") - Number(a.role === "engineer"),
+    },
+  );
   const losses = useMemo(() => {
     const out = new Map<string, string>();
-    const flow = economy(game);
     for (const f of Object.values(flow.facilities))
       for (const r of f.rooms) {
         if (!r.worker) continue;
@@ -146,7 +161,7 @@ export function CrewPicker({
         if (best) out.set(r.worker, `${RESOURCE_NAMES[best]} -${r.output[best].toFixed(1)}/h`);
       }
     return out;
-  }, [game]);
+  }, [flow]);
   const recommended = useMemo(
     () => new Set(suggestCrew(game, limit, need, rule?.test)),
     // 추천은 창을 열 때 정한다(게임이 흐를 때마다 바뀌면 헷갈린다)
@@ -196,11 +211,9 @@ export function CrewPicker({
       </div>
       {rule && <div className="crew-rule">참여 조건: {rule.label}</div>}
       <div className="crew-list-label">후보 · 스위치로 넣고 빼기</div>
+      <CandidateOrder control={sort} basis="시공 숙련이 높은 순" />
       <ul className="crew-list">
-        {people
-          // 조건에 맞는 주민을 위로
-          .sort((a, b) => (rule ? Number(rule.test(b)) - Number(rule.test(a)) : 0))
-          .map((p) => {
+        {sorted.map((p) => {
             const checked = selected.includes(p.id),
               other = jobOf(game, p.id),
               elsewhere =
@@ -243,8 +256,9 @@ export function CrewPicker({
                           ? `다른 공사 중(${other.building.name}) → 옮김`
                           : hurt
                             ? "부상 · 회복 중"
-                            : p.task}
+                            : null}
                     </small>
+                    <small>현재: <ResidentDuty duty={dutyFor(p)} /></small>
                   </span>
                   <input
                     type="checkbox"

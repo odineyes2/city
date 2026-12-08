@@ -87,7 +87,7 @@ import {
   atMaxLevel,
   nextExpandLevel,
   fillRooms,
-  growthStage,
+  buildingDisplayName,
   mergeQuote,
   pendingAnnex,
   restoreQuote,
@@ -122,12 +122,14 @@ export const stability = (s: GameState) =>
   Math.round(
     living(s).reduce((n, p) => n + p.morale, 0) / Math.max(1, living(s).length),
   );
-/** 수용 인원: 쉘터 기본 + 운영 중인 주거 칸(공동 주택은 칸마다 추가). 사람 수라 내림한 정수 */
+/** 확보 블록은 수리·병합 여부와 관계없이 한 번씩 센다. 시작 쉘터는 기본 정원에 포함된다. */
+export const territoryHousing = (s: GameState) =>
+  s.buildings.filter((b) => b.id !== 0 && b.owner === "player").length * ECONOMY.housingPerSecuredBlock;
+/** 수용 인원: 쉘터 기본 + 확보 블록 + 운영 중인 주거 칸. 사람 수라 내림한 정수. */
 export const capacity = (s: GameState) =>
   Math.floor(
-  ECONOMY.housing +
-  operating(s)
-    .reduce(
+    ECONOMY.housing + territoryHousing(s) +
+    operating(s).reduce(
       (n, b) =>
         n +
         b.rooms
@@ -911,6 +913,7 @@ function finishJob(s: GameState, ref: JobRef) {
   }
   const project = ref.building;
   project.progress = 100;
+  const oldName = buildingDisplayName(project);
   {
         const done = project.project,
           kind = done?.kind ?? "restore",
@@ -978,11 +981,13 @@ function finishJob(s: GameState, ref: JobRef) {
           annex.level = project.level;
           fillRooms(annex);
         }
+        const newName = buildingDisplayName(project),
+          expandedName = oldName === newName ? newName : `${oldName} → ${newName}`;
         const text =
           kind === "expand" && project.id === 0
-            ? `${project.name} 지하 ${project.level - 1}층 굴착 완료 · 빈 칸 +1.`
+            ? `${expandedName} 굴착 완료 · 빈 칸 +1.`
             : kind === "expand"
-            ? `${project.name} 증축 완료. ${project.level}단계 ${growthStage(project.level)} · ${project.level}층 · 동마다 빈 칸 +${ROOMS.base}.`
+            ? `${expandedName} 증축 완료 · 동마다 빈 칸 +${ROOMS.base}.`
             : kind === "merge"
               ? `${project.name} 단지 병합 완료. ${s.buildings[done!.annex!].name}이(가) 연결동으로 이어져 ${complexMembers(s, project).length}동 단지가 되었습니다.`
               : kind === "convert"
@@ -1239,7 +1244,7 @@ function execute(source: GameState, command: Command): Result {
       free = local || !!v.android;
     if (command.accept) {
       if (living(s).length >= capacity(s))
-        return fail(`수용 인원(${capacity(s)}명)이 찼습니다. 주거 칸을 더 지으세요.`);
+        return fail(`수용 인원(${capacity(s)}명)이 찼습니다. 블록을 확보하거나 주거 칸을 더 지으세요.`);
       // 원래 주민은 이미 이 도시에 살던 사람이라 합류 준비 보급이 들지 않는다
       if (!free && (s.resources.food < LIFE.migrationCost || s.resources.water < LIFE.migrationCost))
         return fail(`합류 준비에 식량·식수 각 ${LIFE.migrationCost} 필요`);
@@ -1653,7 +1658,7 @@ function execute(source: GameState, command: Command): Result {
       const got = s.resources.materials - beforeLoot;
       log(
         s,
-        `${b.name} 확보. 회수 자재 +${got}${got < loot ? ` (저장 초과 ${loot - got} 손실)` : ""}${battle ? "" : " (절반은 주민 몫으로 남김)"}.${
+        `${b.name} 확보. 수용 인원 +${ECONOMY.housingPerSecuredBlock}명 · 회수 자재 +${got}${got < loot ? ` (저장 초과 ${loot - got} 손실)` : ""}${battle ? "" : " (절반은 주민 몫으로 남김)"}.${
           old
             ? ` 낡은 ${facilityName(old)} 가동 · 효율 ${Math.round(b.condition! * 100)}%. 수리하면 제 효율로 돌아가고 칸이 열립니다.`
             : " 수리하면 칸이 열립니다."

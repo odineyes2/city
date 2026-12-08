@@ -966,6 +966,10 @@
   .world-shell.ui-a .world-speeds .hud-step {
     display: none;
   }
+  /* 자원 막대 안의 명단이 두 번째 줄 시계·알림에 가리지 않게 한다. */
+  .world-shell.ui-a .world-stock:has(> .resident-roster) {
+    z-index: 1;
+  }
   .world-shell.ui-a .resident-roster {
     width: calc(100vw - 20px);
     max-height: 60dvh;

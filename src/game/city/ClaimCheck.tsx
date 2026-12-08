@@ -27,6 +27,10 @@ import { cutoutOf, jobName, portraitOf } from "../../roster";
 import { GANGS, gangCutout, gangPortrait } from "../../gangs";
 import type { Command, GameState, Person } from "../../model";
 import ResidentPortrait from "../building/ResidentPortrait";
+import ResidentDuty from "../ResidentDuty";
+import CandidateOrder, { orderCandidates, useCandidateOrder } from "../CandidateOrder";
+import { residentDutyReader } from "../../residentDuty";
+import { masteryLevel } from "../../residents";
 import { josa } from "../../korean";
 import RecruitScene from "./RecruitScene";
 import GangScene, { pendingGangScene, type PendingScene } from "./GangScene";
@@ -371,10 +375,18 @@ function TeamPicker({
   team: string[];
   onChange: (team: string[]) => void;
 }) {
-  const people = combatants(game);
+  const people = combatants(game), dutyFor = residentDutyReader(game);
+  const sort = useCandidateOrder();
+  const sorted = orderCandidates(people, sort.order, {
+    dutyFor,
+    specialty: (a, b) => masteryLevel(b, "guard") - masteryLevel(a, "guard") ||
+      personPower(game, b) - personPower(game, a),
+  });
   return (
+    <>
+    <CandidateOrder control={sort} basis="경비 숙련 · 전투력 순" />
     <ul className="claim-picker" aria-label="출전자 고르기">
-      {people.map((p) => {
+      {sorted.map((p) => {
         const on = team.includes(p.id);
         const full = !on && team.length >= ACTIONS.maxTeam;
         const last = on && team.length <= 1;
@@ -403,6 +415,7 @@ function TeamPicker({
                 <small>
                   {kitLine(p)} · 체력 {Math.round(p.health)}
                 </small>
+                <small>현재: <ResidentDuty duty={dutyFor(p)} /></small>
               </span>
               <b>{personPower(game, p)}</b>
             </button>
@@ -410,6 +423,7 @@ function TeamPicker({
         );
       })}
     </ul>
+    </>
   );
 }
 

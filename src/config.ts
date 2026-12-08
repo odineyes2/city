@@ -53,6 +53,8 @@ export const ECONOMY = {
   /** 밤(석양·새벽은 절반)에 운영 중인 우리 건물마다 드는 조명 전력 */
   nightLightingPerBuilding: 0.06,
   housing: 10,
+  /** 쉘터를 제외한 확보 블록 한 곳마다 늘어나는 공동체 수용 인원 */
+  housingPerSecuredBlock: 2,
   rationMultiplier: 0.65,
   salvageMultiplier: 1.5,
 };

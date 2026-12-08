@@ -256,6 +256,14 @@ export function growthStage(level: number) {
   if (level >= 2) return "증축 건물";
   return "재건 건물";
 }
+/** 저장의 원래 이름은 식별·전투 기록에 그대로 두고, 완공한 층수를 표시 이름에 붙인다. */
+export function buildingDisplayName(b: Pick<Building, "id" | "name" | "level">, level = b.level) {
+  if (level < 2) return b.name;
+  if (b.id === 0) return `${b.name} · 지하 ${level - 1}층`;
+  const suffix =
+    level >= GROWTH.skyscraperLevel ? growthStage(level) : level >= 4 ? "고층동" : "확장동";
+  return `${b.name} · ${level}층 ${suffix}`;
+}
 /**
  * 단지 위 탑의 바닥: 단지 동으로 꽉 찬 가장 큰 직사각형(본관 포함 우선).
  * 단지 밖 블록을 덮지 않도록 L자 단지는 두 칸 직사각형을 쓴다.

@@ -24,6 +24,7 @@ import {
   complexMembers,
   currentProject,
   growthStage,
+  buildingDisplayName,
   roomIs,
   roomSlots,
   towerRect,
@@ -327,7 +328,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
       owned = b.owner === "player";
     return {
       id: b.id,
-      name: b.status === "unknown" ? "미탐사 구조물" : b.name,
+      name: b.status === "unknown" ? "미탐사 구조물" : buildingDisplayName(b),
       type: b.type,
       position: cityPosition(b.x, b.y),
       status: b.status,
@@ -759,7 +760,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
         item = city[m.id];
       return {
         mainId: m.id,
-        name: m.name,
+        name: buildingDisplayName(m),
         center: [cx, 0, cz],
         size: [(r.x1 - r.x0) * 20 + 10, (r.y1 - r.y0) * 20 + 10],
         levels: m.level - GROWTH.podiumLevels,
@@ -792,7 +793,7 @@ export function presentGame(s: GameState, selected = 0): GamePresentation {
     interior: {
       campaignId: s.campaignId,
       id: b.id,
-      name: b.status === "unknown" ? "미탐사 구조물" : b.name,
+      name: b.status === "unknown" ? "미탐사 구조물" : buildingDisplayName(b),
       status: b.status,
       statusName: statusLabel(s, b),
       facility: b.facility ? FACILITIES[b.facility].name : "미지정",

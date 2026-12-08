@@ -3,7 +3,7 @@ import { formatClock, gamePhase } from "../../daytime";
 import { WEATHER_NAMES, weatherAt } from "../../weather";
 import { RESOURCE_NAMES } from "../../data";
 import { RESOURCES } from "../../config";
-import { capacity, living, stability } from "../../engine";
+import { capacity, living, stability, territoryHousing } from "../../engine";
 import { useState } from "react";
 import MessageDialog from "../../MessageDialog";
 import { OutingsDialog, ReportDialog } from "./Outings";
@@ -246,7 +246,7 @@ export default function GameHUD({
                 data-full={people >= room}
                 aria-expanded={roster}
                 aria-label={`인원 ${people}/${room} · 무리 명단 보기`}
-                title={people >= room ? "수용 인원이 찼습니다 · 눌러서 무리 명단 보기" : `빈 자리 ${room - people} · 눌러서 무리 명단 보기`}
+                title={`${people >= room ? "수용 인원이 찼습니다" : `빈 자리 ${room - people}명`} · 블록 확보로 수용 +${territoryHousing(game)}명 · 눌러서 무리 명단 보기`}
                 onClick={() => setRoster((v) => !v)}
               >
                 <Users size={15} className="hud-icon" aria-hidden />

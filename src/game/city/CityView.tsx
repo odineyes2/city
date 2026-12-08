@@ -36,6 +36,7 @@ import { JobButton, JobProgress, useNow } from "../../JobControls";
 import { crewPeople, findJob, formatDuration, liveProgress, remainingMs } from "../../jobs";
 import type { Building, GameState } from "../../model";
 import { complexMain, needsRepair } from "../../buildings";
+import { ECONOMY } from "../../config";
 import { visualDiagnostics, type RenderMetrics } from "../performance";
 import RendererStats from "../hud/RendererStats";
 import { openTavern } from "../hud/Tavern";
@@ -529,6 +530,7 @@ export default function CityView({
           <div className="selection-stats">
             <span>예상 방어</span>
             <b>{b.danger}</b>
+            {b.reachable && <span>확보 시 수용 +{ECONOMY.housingPerSecuredBlock}명</span>}
           </div>
         )}
         {b.status === "restoring" && (

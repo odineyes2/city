@@ -95,7 +95,7 @@ describe("건물 증축", () => {
     expect(capacity(s)).toBe(base);
     s = develop(s, 3, "housing");
     // 2칸 → 6칸 주거: 늘어난 4칸만큼 수용 인원이 늘어난다.
-    expect(capacity(s)).toBe(base + 2 * (base - ECONOMY.housing));
+    expect(capacity(s)).toBe(base + 2 * (base - ECONOMY.housing - ECONOMY.housingPerSecuredBlock));
     s = own(s, [1]);
     setLevel(s, [1], 3);
     s = develop(withPump(s), 1, "farm");

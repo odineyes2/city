@@ -66,7 +66,7 @@ export default function VisitorCard({
         </div>
         <small className="visitor-note">
           {full
-            ? `수용 인원 ${living(game).length}/${capacity(game)}명 · 주거 칸을 지어야 받을 수 있습니다.`
+            ? `수용 인원 ${living(game).length}/${capacity(game)}명 · 다른 블록을 확보하거나 주거 칸을 지으세요.`
             : `${v.from !== undefined ? "원래 이 도시에 살던 사람이라 준비 보급 없음" : v.android ? "안드로이드라 준비 보급 없음" : `합류 준비에 식량·식수 각 ${LIFE.migrationCost}`} · 수용 ${living(game).length}/${capacity(game)}명`}
           {" · 답하지 않으면 시간이 지나 자연히 돌려보냅니다."}
         </small>

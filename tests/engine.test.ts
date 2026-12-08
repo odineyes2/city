@@ -76,8 +76,8 @@ describe("정착지 시뮬레이션", () => {
       expect(s.buildings[id].rooms.map((r) => r.facility)).toEqual([old, facility]);
     }
     // 찾아오는 방문자를 자리가 있을 때마다 받아들인다(자동 이주는 없다).
-    // 주거 건물의 첫 칸은 낡은 시설이라 주거 칸은 1개(수용 12명)
-    expect(capacity(s)).toBe(12);
+    // 주거 칸 하나 + 확보한 블록 3곳 각각 +2.
+    expect(capacity(s)).toBe(18);
     for (let h = 0; h < 120 && living(s).length < 12; h++) {
       s = advance(s);
       if (s.visitors.length && living(s).length < capacity(s))

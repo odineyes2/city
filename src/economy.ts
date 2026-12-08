@@ -19,6 +19,7 @@ import {
 } from "./config";
 import { chemistryFactor, chemistryOf, masteryFactor, type Chemistry } from "./residents";
 import {
+  buildingDisplayName,
   complexMain,
   complexMembers,
   growthOutput,
@@ -212,7 +213,7 @@ export function economy(s: GameState): EconomyFlow {
   for (const ref of listJobs(s))
     if (!(ref.job.crew ?? []).some((id) => alive.some((p) => p.id === id)))
       warnings.push(
-        `${ref.building.name}${ref.room !== undefined ? ` ${ref.room + 1}번 칸` : ""}: 공사 인원 없음 · 멈춤`,
+        `${buildingDisplayName(ref.building)}${ref.room !== undefined ? ` ${ref.room + 1}번 칸` : ""}: 공사 인원 없음 · 멈춤`,
       );
   for (const area of ["power", "food", "water", "materials", "guard"] as const)
     tasks.push({
@@ -248,7 +249,7 @@ export function economy(s: GameState): EconomyFlow {
       else flow.worker = p.id;
       facilities[mainOf[task.building].id].workers.push(p.id);
       jobs[p.id] =
-        `${s.buildings[task.building].name} · ${flow.facility === "chemlab" ? "합성 알코올 제조" : WORK_NAMES[task.area]}${p.workplace ? " (지정)" : ""}`;
+        `${buildingDisplayName(s.buildings[task.building])} · ${flow.facility === "chemlab" ? "합성 알코올 제조" : WORK_NAMES[task.area]}${p.workplace ? " (지정)" : ""}`;
     } else {
       jobs[p.id] = `쉘터 · ${WORK_NAMES[task.area]}`;
       if (task.area !== "guard" && task.area !== "repair")
@@ -290,8 +291,8 @@ export function economy(s: GameState): EconomyFlow {
       builders.push(p);
       jobs[p.id] =
         ref.room !== undefined && b.rooms[ref.room].build
-          ? `${b.name} · ${facilityName(b.rooms[ref.room].build!.target, b.rooms[ref.room].build!.level ?? 1)} 공사`
-          : `${b.name} · ${
+          ? `${buildingDisplayName(b)} · ${facilityName(b.rooms[ref.room].build!.target, b.rooms[ref.room].build!.level ?? 1)} 공사`
+          : `${buildingDisplayName(b)} · ${
               b.id === 0 && ref.kind === "expand"
                 ? "굴착"
                 : {
@@ -521,7 +522,7 @@ export function economy(s: GameState): EconomyFlow {
       idle = reasons.filter((r) => r.startsWith("인력")).length;
     info.reason =
       trouble ?? power ?? material ?? (idle ? `인력 부족 · ${idle}칸 생산 중단` : "");
-    if (info.reason) warnings.push(`${main.name}: ${info.reason}`);
+    if (info.reason) warnings.push(`${buildingDisplayName(main)}: ${info.reason}`);
   }
   for (const key of ["food", "water"] as const)
     livingConsumption[key] = Math.min(

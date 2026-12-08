@@ -29,7 +29,7 @@ import { JobButton, JobProgress } from "../../JobControls";
 import { actionInfo, roomWorkBlocker } from "../../engine";
 import { adjacencyEffects, effectText } from "../../adjacency";
 import { LEVELS, levelOutput, roomLevel, upgradeBlocker, upgradeQuote } from "../../progression";
-import { complexMain, growthStage, needsRepair, nextExpandLevel, roomSlots } from "../../buildings";
+import { buildingDisplayName, complexMain, needsRepair, nextExpandLevel, roomSlots } from "../../buildings";
 import { FACILITIES, facilityName, stageLabel } from "../../data";
 import { MASTERY_NAMES, masteryLevel, type MasteryArea } from "../../residents";
 import {
@@ -193,7 +193,7 @@ function RoomActions({
           game={game}
           act={act}
           command={{ type: "upgrade", building: b.id, room: index }}
-          kicker={`${b.name} · ${index + 1}번 칸`}
+          kicker={`${buildingDisplayName(b)} · ${index + 1}번 칸`}
           title={`${facilityName(facility, level)} → ${facilityName(facility, quote.next)}`}
           detail={`끝나면 ${gain}. 공사 중에는 이 칸이 멈춥니다. 재개발하면 1단계로 돌아갑니다.`}
           onClose={() => setUpgrading(false)}
@@ -355,7 +355,7 @@ function GrowControl({
     info = actionInfo(game, command),
     // 인원 문제는 인원 고르기에서 정한다
     blocked = !info.allowed && !info.reason.includes("인원"),
-    title = shelter ? `지하 ${next - 1}층 암반 굴착` : `${next}단계 증축 · ${growthStage(next)}`;
+    title = shelter ? `지하 ${next - 1}층 암반 굴착` : `${next}단계 증축`;
   return (
     <ActionBlock
       label={verb}
@@ -375,12 +375,12 @@ function GrowControl({
           game={game}
           act={act}
           command={command}
-          kicker={`${main.name} · ${verb}`}
+          kicker={`${buildingDisplayName(main)} · ${verb}`}
           title={title}
           detail={
             shelter
               ? "굴착이 끝나면 이 칸이 빈 칸으로 열립니다. 굴착 중에도 쉘터 칸은 그대로 운영합니다."
-              : "증축이 끝나면 새 층이 올라가 단지의 동마다 빈 칸 2개가 열립니다. 공사 중에는 단지 생산이 멈춥니다."
+              : `완공 후 이름: ${buildingDisplayName(main, next)}. 단지의 동마다 빈 칸 2개가 열리고, 공사 중에는 단지 생산이 멈춥니다.`
           }
           onClose={() => setOpen(false)}
         />

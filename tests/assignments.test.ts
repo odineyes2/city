@@ -106,10 +106,16 @@ describe("찾아오는 방문자", () => {
     expect(living(refused)).toHaveLength(living(s).length);
     expect(refused.visitors).toEqual([]);
     expect(dispatch(s, { type: "visitor", visitor: "nobody", accept: true }).error).toMatch(/방문자가 없습니다/);
-    const full = structuredClone(s);
+    let full = structuredClone(s);
+    const visitor = full.visitors[0];
     full.buildings[3].rooms = full.buildings[3].rooms.map(() => ({ facility: null, build: null }));
-    expect(living(full).length).toBeGreaterThanOrEqual(capacity(full));
-    expect(dispatch(full, { type: "visitor", visitor: id, accept: true }).error).toMatch(/수용 인원/);
+    expect(capacity(full) - living(full).length).toBe(2);
+    full = run(full, { type: "visitor", visitor: id, accept: true });
+    full.visitors.push({ ...visitor, id: "extra-visitor" });
+    full = run(full, { type: "visitor", visitor: "extra-visitor", accept: true });
+    expect(living(full)).toHaveLength(capacity(full));
+    full.visitors.push({ ...visitor, id: "next-visitor" });
+    expect(dispatch(full, { type: "visitor", visitor: "next-visitor", accept: true }).error).toMatch(/수용 인원/);
   });
 
   it("부재 중에는 오지 않고, 저장·불러오기에서 대기열·지정이 유지되며, 한 명짜리 옛 저장도 옮긴다", () => {
@@ -131,7 +137,7 @@ describe("찾아오는 방문자", () => {
 });
 
 describe("수용 인원", () => {
-  it("사람 수라 내림한 정수다(주거 칸 하나 2.5명 → 12)", () => {
-    expect(capacity(operate(newGame(), 1, ["housing", null]))).toBe(12);
+  it("사람 수라 내림한 정수다(기본 10 + 확보 2 + 주거 칸 2.5 → 14)", () => {
+    expect(capacity(operate(newGame(), 1, ["housing", null]))).toBe(14);
   });
 });

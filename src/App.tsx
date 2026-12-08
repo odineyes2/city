@@ -3,7 +3,7 @@ import PersonName from "./PersonName";
 import MessageDialog from "./MessageDialog";
 import { CrisisDialog, EndedDialog, SuccessionDialog } from "./LeaderDialogs";
 import GameShell from "./game/GameShell";
-import { needsRepair, restoreQuote } from "./buildings";
+import { buildingDisplayName, needsRepair, restoreQuote } from "./buildings";
 import DistrictInfo from "./game/city/DistrictInfo";
 import ResidentPortrait from "./game/building/ResidentPortrait";
 import { VisitorQueueCard, WarningCard } from "./game/hud/TabAlerts";
@@ -223,7 +223,7 @@ function CityMap({
             className={`map-node ${unknown ? "fog" : ""}`}
             role="button"
             tabIndex={0}
-            aria-label={`${b.name} · ${STATUS_NAMES[b.status]}`}
+            aria-label={`${buildingDisplayName(b)} · ${STATUS_NAMES[b.status]}`}
             aria-pressed={selectedNode}
             onClick={() => onSelect(b.id)}
             onKeyDown={(e) => {
@@ -297,7 +297,7 @@ function CityMap({
               fontSize="13"
               fontFamily="inherit"
             >
-              {unknown ? "미확인 구조물" : b.name}
+              {unknown ? "미확인 구조물" : buildingDisplayName(b)}
             </text>
             <text
               x={x + 65}
@@ -873,7 +873,7 @@ export default function App({
                         />
                       </div>
                       <div>
-                        <strong>{building.name}</strong>
+                        <strong>{buildingDisplayName(building)}</strong>
                         <small>
                           {building.facility
                             ? FACILITIES[building.facility].name
@@ -1206,7 +1206,7 @@ export default function App({
                   <span className={`status-tag ${b.status}`}>
                     {STATUS_NAMES[b.status]}
                   </span>
-                  <h2>{b.status === "unknown" ? "미확인 구조물" : b.name}</h2>
+                  <h2>{b.status === "unknown" ? "미확인 구조물" : buildingDisplayName(b)}</h2>
                   <p className="building-description">
                     {b.id === 0
                       ? "옛 지하 환승역을 고쳐 만든 우리의 첫 거점. 지상 출입층의 빈 칸부터 시설을 짓고, 증축해 지하로 넓혀 갑니다."
