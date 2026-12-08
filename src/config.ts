@@ -255,8 +255,8 @@ export const LIFE = {
 export const ACTIONS = {
   /** 정복 전투 보급: 내보내는 한 명당 식량 */
   battleFoodPerPerson: 1,
-  /** 한 번에 내보낼 수 있는 전투원 */
-  maxTeam: 5,
+  /** 한 번에 내보낼 수 있는 전투원(상대 조직원 수도 같은 상한). 2026-12-08 대열(자리 1~4) 전투를 위해 5 → 4 */
+  maxTeam: 4,
   neutralSupply: 12,
   factionSupply: 30,
   gift: 15,
