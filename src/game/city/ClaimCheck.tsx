@@ -360,6 +360,9 @@ function VsRows({
   );
 }
 
+/** 휴대폰처럼 터치가 기본이거나 좁은 화면이면 주사위 전투(턴제 전투 화면은 PC용) */
+const phoneBattle = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse), (max-width: 760px)").matches;
 /** 전투 구성 한 줄: 직업 · 계열 · 포지션 */
 const kitLine = (p: Person) => {
   const k = kitOf(p);
@@ -492,6 +495,10 @@ export function ClaimCheckDialog({
 }) {
   const b = game.buildings[building];
   const secure = kind === "secure";
+  // 휴대폰(터치·좁은 화면)은 턴제 전투 화면 대신 예전 주사위 맞굴림으로 자동 전투를 대신한다(임시, 2026-12-08 사용자 결정).
+  // 턴제 전투 화면은 PC 화면을 기준으로 다시 만든다.
+  const [diceBattle] = useState(() => secure && phoneBattle());
+  const turnBattle = secure && !diceBattle;
   const [phase, setPhase] = useState<"ready" | "rolling" | "done">("ready");
   const [faces, setFaces] = useState<[number, number]>([20, 20]);
   const [team, setTeam] = useState<string[]>(() => party(game).map((p) => p.id));
@@ -548,7 +555,7 @@ export function ClaimCheckDialog({
       setStaging(true);
       return;
     }
-    if (secure) startFight();
+    if (turnBattle) startFight();
     else doRoll();
   };
   const startFight = () => {
@@ -575,7 +582,7 @@ export function ClaimCheckDialog({
   const done = phase === "done" && result;
   const ourFace = done ? result.die : phase === "ready" ? null : faces[0];
   const theirFace = done ? (result.enemyDie ?? null) : phase === "ready" ? null : faces[1];
-  const chance = Math.round((secure ? winChance : odds.chance) * 100);
+  const chance = Math.round((turnBattle ? winChance : odds.chance) * 100);
   // 되찾은 뒤 남은 원래 주민(싸워서 되찾으면 겁을 먹어 신뢰가 낮다)
   const stayed = b.locals?.count ?? 0;
   const stayNote = stayed
@@ -699,8 +706,8 @@ export function ClaimCheckDialog({
           )}
         </>
       )}
-      <div className={`claim-dice ${secure ? "with-ring battle" : ""}`}>
-        {!secure && <Die phase={phase} face={ourFace} tone="ours" label={`우리 ${signed(odds.mod)}`} won={won} lost={lost} onClick={roll} />}
+      <div className={`claim-dice ${secure ? "with-ring" : ""} ${turnBattle ? "battle" : ""}`}>
+        {!turnBattle && <Die phase={phase} face={ourFace} tone="ours" label={`우리 ${signed(odds.mod)}`} won={won} lost={lost} onClick={roll} />}
         {secure && (
           <div
             className={`vs-ring ${won ? "won" : ""} ${lost ? "lost" : ""}`}
@@ -714,15 +721,15 @@ export function ClaimCheckDialog({
                 </>
               ) : (
                 <>
-                  <span>예상 승률</span>
+                  <span>{turnBattle ? "예상 승률" : "성공"}</span>
                   <b>{chance}%</b>
-                  <span>자동으로 싸우면</span>
+                  <span>{turnBattle ? "자동으로 싸우면" : `보정 ${signed(odds.mod)}`}</span>
                 </>
               )}
             </div>
           </div>
         )}
-        {!secure && <Die phase={phase} face={theirFace} tone="theirs" label="상대" won={false} lost={false} onClick={roll} />}
+        {!turnBattle && <Die phase={phase} face={theirFace} tone="theirs" label="상대" won={false} lost={false} onClick={roll} />}
       </div>
       {secure && phase === "ready" && (
         <ul className="vs-chips" aria-label="걸린 것">
@@ -757,7 +764,7 @@ export function ClaimCheckDialog({
             setIntroDone(true);
             // 장면이 끝나면 전투는 바로 시작하고, 협상은 비교 창으로 돌아온다(주사위를 눌러 굴린다)
             if (!go) onClose();
-            else if (secure) startFight();
+            else if (turnBattle) startFight();
           }}
         />
       )}
@@ -774,8 +781,10 @@ export function ClaimCheckDialog({
       )}
       {phase === "ready" && (
         <p className="claim-hint">
-          {secure
+          {turnBattle
             ? `출전자를 눌러 바꾸기 · 싸우기를 누르면 턴제 전투 · ${BAL.maxRounds}라운드 안에 몰아내야 이겨요`
+            : secure
+            ? `출전자를 눌러 바꾸기 · ${introDone ? "주사위를 눌러 굴리세요" : "주사위를 눌러도 시작"} · 우리 눈 20 대성공 · 1 대실패 · 같으면 지키는 쪽 승`
             : `${introDone ? "주사위를 눌러 굴리세요 · " : "주사위를 눌러도 시작 · "}우리 눈 20 대성공 · 1 대실패 · 같으면 지키는 쪽 승`}
         </p>
       )}

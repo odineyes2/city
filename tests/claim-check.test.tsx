@@ -44,6 +44,26 @@ describe("정복 전투 창", () => {
   });
 });
 
+describe("휴대폰 정복 전투", () => {
+  it("터치 화면이면 턴제 전투 화면 대신 주사위 맞굴림으로 끝난다", () => {
+    vi.useFakeTimers();
+    const orig = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      render(<Host seed={131} />);
+      fireEvent.click(screen.getByRole("button", { name: /정복 전투/ }));
+      expect(document.body.textContent).not.toContain("예상 승률");
+      fireEvent.click(screen.getByRole("button", { name: "싸우기" }));
+      expect(document.querySelector(".bt-root")).toBeNull();
+      flush(() => { vi.advanceTimersByTime(1300); });
+      expect(screen.getByRole("heading", { name: /정복 전투 (성공|실패)/ })).toBeTruthy();
+    } finally {
+      window.matchMedia = orig;
+      vi.useRealTimers();
+    }
+  });
+});
+
 import DistrictInfo from "../src/game/city/DistrictInfo";
 describe("구역 사정", () => {
   it("되찾기 전에는 쥐고 있는 쪽·원래 주민·낡은 시설을, 되찾은 뒤에는 효율·신뢰를 보여 준다", () => {
