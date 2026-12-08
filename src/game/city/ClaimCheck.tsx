@@ -32,6 +32,8 @@ import RecruitScene from "./RecruitScene";
 import GangScene, { pendingGangScene, type PendingScene } from "./GangScene";
 import type { Outcome } from "../../gangs";
 import BattleScreen from "../battle/BattleScreen";
+import { battleBackground, isNightPhase } from "../battle/battleArt";
+import { gamePhase } from "../../daytime";
 import { BAL, estimateWin } from "../../combat/battle";
 import { CLASS_INFO, kitOf, POSITION_INFO } from "../../combat/kit";
 import type { BattleOutcome } from "../../model";
@@ -752,6 +754,7 @@ export function ClaimCheckDialog({
           seed={fight.seed}
           foe={theirName}
           place={b.name}
+          backdrop={battleBackground(b.type, isNightPhase(gamePhase(game)))}
           onFinish={finishFight}
         />
       )}

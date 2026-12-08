@@ -933,3 +933,152 @@
     display: none;
   }
 }
+
+/* ---------- 건물 배경 그림 + 전신으로 서 있는 인물 ---------- */
+.bt-bg .art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+/* 위(HUD)와 아래(명령 창)는 글자가 읽히게 어둡게 */
+.bt-bg .shade {
+  background: linear-gradient(180deg, rgba(18, 23, 52, 0.75) 0%, rgba(18, 23, 52, 0) 16%, rgba(18, 23, 52, 0) 62%, rgba(18, 23, 52, 0.55) 82%, rgba(18, 23, 52, 0.9) 100%);
+}
+.bt-unit.standing .bt-body {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: 100%;
+  height: var(--bt-body-h, 26vh);
+}
+.bt-unit.standing .bt-face.body {
+  position: static;
+  width: auto;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  transform: none !important;
+  transform-origin: bottom center;
+  filter: drop-shadow(0 6px 6px rgba(10, 12, 34, 0.55));
+  animation: bt-breathe 2.6s ease-in-out infinite;
+}
+.bt-slot:nth-child(2n) .bt-unit.standing .bt-face.body {
+  animation-delay: -1.1s;
+}
+.bt-slot:nth-child(3n) .bt-unit.standing .bt-face.body {
+  animation-delay: -0.5s;
+}
+@keyframes bt-breathe {
+  50% { scale: 1 1.015; }
+}
+/* 상대: 건물 앞 마당에 멀리(작게), 우리 편: 앞쪽에 크게. 배경 그림이 있으면 상대 발이 땅(화면 절반쯤)에 닿게 줄을 다시 나눈다 */
+.bt-root.has-art .bt-world {
+  grid-template-rows: 58px minmax(0, 1fr) 0 auto var(--bt-cmd, 150px);
+}
+.bt-root.has-art .bt-field.enemies {
+  padding-bottom: 0;
+}
+.bt-field.enemies .bt-unit.standing {
+  --bt-body-h: min(19vh, 200px);
+}
+.bt-field.enemies .bt-unit.standing.leader {
+  --bt-body-h: min(23vh, 240px);
+}
+.bt-field.allies .bt-unit.standing {
+  --bt-body-h: min(23vh, 250px);
+}
+/* 우리 편은 앞에 서서 상대 발치와 살짝 겹친다(상대 줄이 땅까지 내려온다) */
+.bt-root.has-art .bt-field.allies {
+  margin-top: -9vh;
+  z-index: 2;
+}
+.bt-field.enemies .bt-slot:has(.standing) {
+  translate: none;
+  flex-basis: clamp(70px, 22vw, 170px);
+}
+/* 발밑 원판 */
+.bt-unit.standing .bt-ring {
+  bottom: 22px;
+  height: 22px;
+  left: 4%;
+  right: 4%;
+  opacity: 0.55;
+}
+.bt-unit.standing .bt-plate {
+  margin-top: 2px;
+  padding: 2px 5px;
+}
+.bt-unit.standing.acting .bt-face.body {
+  filter: drop-shadow(0 0 10px rgba(63, 208, 224, 0.8)) drop-shadow(0 6px 6px rgba(10, 12, 34, 0.55));
+}
+.bt-unit.enemy.standing.acting .bt-face.body {
+  filter: drop-shadow(0 0 10px rgba(226, 71, 126, 0.85)) drop-shadow(0 6px 6px rgba(10, 12, 34, 0.55));
+}
+.bt-unit.standing.targetable .bt-face.body {
+  filter: drop-shadow(0 0 9px rgba(242, 210, 60, 0.95));
+}
+.bt-unit.standing.hit .bt-face.body {
+  filter: brightness(2.4) saturate(0.4);
+}
+.bt-unit.standing.crit .bt-face.body {
+  filter: brightness(3) saturate(0) contrast(1.4);
+}
+.bt-unit.standing.down .bt-body {
+  filter: grayscale(1) brightness(0.45);
+  transform: translateY(8%) scale(0.92);
+  transition: transform 0.4s, filter 0.4s;
+}
+/* 전신이면 서로 조금 겹쳐 서도 된다 */
+.bt-field:has(.standing) {
+  gap: 0;
+}
+.bt-field.allies:has(.standing) .bt-slot {
+  margin: 0 -2%;
+}
+.bt-slot.dash .bt-face.body {
+  filter: drop-shadow(0 18px 0 rgba(63, 208, 224, 0.35)) drop-shadow(0 34px 0 rgba(226, 71, 126, 0.2));
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-unit.standing .bt-face.body {
+    animation: none;
+  }
+}
+/* 서 있는 상대는 발치가 우리 편에 가리니 이름·체력 칸을 머리 위에 */
+.bt-field.enemies .bt-unit.standing .bt-plate {
+  order: -1;
+  margin: 0 0 3px;
+}
+.bt-field.enemies .bt-unit.standing .bt-ring {
+  bottom: -6px;
+}
+.bt-field.enemies .bt-unit.standing .bt-chips {
+  top: -18px;
+}
+/* 넓은 화면: 세로 그림이라 무대를 가운데 세로 칸으로 두고, 양옆은 같은 그림을 흐리게 채운다 */
+.bt-fill {
+  display: none;
+}
+@media (min-aspect-ratio: 3/4) {
+  .bt-root.has-art .bt-fill {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(26px) brightness(0.55) saturate(1.1);
+    scale: 1.12;
+  }
+  .bt-root.has-art .bt-world {
+    right: auto;
+    left: calc(50% - min(50vw, 30vh));
+    width: min(100vw, 60vh);
+  }
+  .bt-root.has-art .bt-field {
+    max-width: none;
+  }
+}

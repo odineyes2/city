@@ -29,6 +29,7 @@ import { gangCutout, gangPortrait } from "../../gangs";
 import type { BattleOutcome, Person } from "../../model";
 import ResidentPortrait from "../building/ResidentPortrait";
 import { josa } from "../../korean";
+import { bodySprite } from "./battleArt";
 import "./battle.css";
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
@@ -112,18 +113,28 @@ function UnitCard({
     st.stunned && { t: "기절", good: false },
   ].filter(Boolean) as { t: string; good: boolean }[];
   const big = u.rank === "boss" || u.rank === "lieutenant";
+  // 전신 그림이 있으면 서 있는 모습(우리 편 뒷모습·상대 앞모습), 없으면 상반신 초상화
+  const body = bodySprite(u);
+  const [bodyFailed, setBodyFailed] = useState(false);
+  const standing = !!body && !bodyFailed;
   return (
     <button
       type="button"
-      className={`bt-unit ${u.side} ${big ? "leader" : ""} ${u.rank ?? ""} ${acting ? "acting" : ""} ${hit} ${view.down ? "down" : ""} ${targetable ? "targetable" : ""} ${ratio < 0.3 && !view.down ? "low" : ""}`}
+      className={`bt-unit ${u.side} ${standing ? "standing" : ""} ${big ? "leader" : ""} ${u.rank ?? ""} ${acting ? "acting" : ""} ${hit} ${view.down ? "down" : ""} ${targetable ? "targetable" : ""} ${ratio < 0.3 && !view.down ? "low" : ""}`}
       disabled={!targetable}
       onClick={onPick}
       aria-label={`${u.name} 체력 ${Math.round(view.hp)}/${u.maxHp}`}
     >
       <span className="bt-ring" aria-hidden />
-      <span className="bt-bust">
-        <Face u={u} people={people} />
-      </span>
+      {standing ? (
+        <span className="bt-body">
+          <img className="bt-face body" src={body!} alt="" draggable={false} onError={() => setBodyFailed(true)} />
+        </span>
+      ) : (
+        <span className="bt-bust">
+          <Face u={u} people={people} />
+        </span>
+      )}
       <span className="bt-plate">
         <span className="bt-name">
           {u.side === "ally" && <i className={`bt-pos ${u.position}`}>{POS_ICON[u.position]}</i>}
@@ -166,11 +177,14 @@ export interface BattleScreenProps {
   foe: string;
   /** 싸우는 곳 */
   place: string;
+  /** 건물 종류·시간대에 맞는 배경 그림(없으면 그림 없는 밤거리) */
+  backdrop?: string | null;
   /** 끝(결과) 또는 null(창을 닫음 — 쓰지 않음) */
   onFinish: (outcome: BattleOutcome) => void;
 }
 
-export default function BattleScreen({ allies, enemies, seed, foe, place, onFinish }: BattleScreenProps) {
+export default function BattleScreen({ allies, enemies, seed, foe, place, backdrop, onFinish }: BattleScreenProps) {
+  const [backdropOk, setBackdropOk] = useState(!!backdrop);
   const people = useMemo(() => new Map(allies.map((a) => [a.person.id, a.person])), [allies]);
   const ref = useRef<BattleState>(createBattle(allies, enemies, seed));
   const [, setTick] = useState(0);
@@ -413,6 +427,7 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, onFini
 
   const rootClass = [
     "bt-root",
+    backdrop && backdropOk && "has-art",
     fx.shakeS && "shake-s",
     fx.shakeL && "shake-l",
     fx.ink && "ink",
@@ -432,11 +447,21 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, onFini
 
   return createPortal(
     <div className={rootClass} role="dialog" aria-modal="true" aria-label={`${place} 전투`}>
+      {backdrop && backdropOk && <img className="bt-fill" src={backdrop} alt="" aria-hidden draggable={false} />}
       <div className="bt-world" ref={stageRef} style={worldStyle}>
         <div className="bt-bg" aria-hidden>
-          <i className="sky" />
-          <i className="signs" />
-          <i className="floor" />
+          {backdrop && backdropOk ? (
+            <>
+              <img className="art" src={backdrop} alt="" draggable={false} onError={() => setBackdropOk(false)} />
+              <i className="shade" />
+            </>
+          ) : (
+            <>
+              <i className="sky" />
+              <i className="signs" />
+              <i className="floor" />
+            </>
+          )}
         </div>
         <div className="bt-field enemies">
           {arranged.map((u) => (
