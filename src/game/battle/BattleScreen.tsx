@@ -29,7 +29,7 @@ import { gangCutout, gangPortrait } from "../../gangs";
 import type { BattleOutcome, Person } from "../../model";
 import ResidentPortrait from "../building/ResidentPortrait";
 import { josa } from "../../korean";
-import { bodySprite } from "./battleArt";
+import { bodyAnim, bodySprite, type BodyAction } from "./battleArt";
 import "./battle.css";
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
@@ -80,6 +80,56 @@ function Face({ u, people, big = false }: { u: Unit; people: Map<string, Person>
   );
 }
 
+/** 서 있는 그림 위에 동작 프레임을 같은 자리·배율로 겹쳐 돌린다(끝나면 서 있는 그림으로) */
+function Figure({ u, src, motion, onError }: { u: Unit; src: string; motion?: { action: BodyAction; n: number }; onError: () => void }) {
+  const [frame, setFrame] = useState<{ anim: NonNullable<ReturnType<typeof bodyAnim>>; i: number } | null>(null);
+  useEffect(() => {
+    if (!motion) return;
+    const anim = bodyAnim(u, motion.action);
+    if (!anim) return;
+    if (REDUCED) return;
+    const fps = motion.action === "attack" ? 26 : 30;
+    let i = 0;
+    setFrame({ anim, i });
+    const t = window.setInterval(() => {
+      i += 1;
+      if (i >= anim.frames) {
+        window.clearInterval(t);
+        setFrame(null);
+      } else setFrame({ anim, i });
+    }, 1000 / fps);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [motion?.n]);
+  // 미리 받아 두기(처음 휘두를 때 비지 않게)
+  useEffect(() => {
+    for (const action of ["attack", "hit"] as const) {
+      const anim = bodyAnim(u, action);
+      if (anim) for (let i = 0; i < anim.frames; i++) new Image().src = anim.url(i);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <span className="bt-figure">
+      <img className="bt-face body" src={src} alt="" draggable={false} onError={onError} style={frame ? { visibility: "hidden" } : undefined} />
+      {frame && (
+        <img
+          className="bt-anim"
+          src={frame.anim.url(frame.i)}
+          alt=""
+          draggable={false}
+          style={{
+            left: `${frame.anim.left * 100}%`,
+            top: `${frame.anim.top * 100}%`,
+            width: `${frame.anim.width * 100}%`,
+            height: `${frame.anim.height * 100}%`,
+          }}
+        />
+      )}
+    </span>
+  );
+}
+
 function UnitCard({
   u,
   view,
@@ -88,6 +138,7 @@ function UnitCard({
   acting,
   hit,
   targetable,
+  motion,
   onPick,
 }: {
   u: Unit;
@@ -97,6 +148,7 @@ function UnitCard({
   acting: boolean;
   hit: "" | "hit" | "crit";
   targetable: boolean;
+  motion?: { action: BodyAction; n: number };
   onPick: () => void;
 }) {
   const ratio = Math.max(0, view.hp / u.maxHp);
@@ -128,7 +180,7 @@ function UnitCard({
       <span className="bt-ring" aria-hidden />
       {standing ? (
         <span className="bt-body">
-          <img className="bt-face body" src={body!} alt="" draggable={false} onError={() => setBodyFailed(true)} />
+          <Figure u={u} src={body!} motion={motion} onError={() => setBodyFailed(true)} />
         </span>
       ) : (
         <span className="bt-bust">
@@ -198,6 +250,14 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, backdr
   const [floaters, setFloaters] = useState<Record<string, Floater[]>>({});
   const [acting, setActing] = useState<string | null>(null);
   const [hits, setHits] = useState<Record<string, "" | "hit" | "crit">>({});
+  // 동작 프레임(공격·피격) 재생 요청. n이 바뀌면 처음부터 다시
+  const [motions, setMotions] = useState<Record<string, { action: BodyAction; n: number }>>({});
+  const motionN = useRef(1);
+  const move = (key: string, action: BodyAction) => {
+    const n = motionN.current++;
+    setMotions((m) => ({ ...m, [key]: { action, n } }));
+    return !!bodyAnim(unitOf(ref.current, key), action);
+  };
   const [fx, setFx] = useState<Record<string, boolean>>({});
   const [zoom, setZoom] = useState<{ x: number; y: number; k: number } | null>(null);
   const [cutin, setCutin] = useState<CutIn | null>(null);
@@ -281,8 +341,10 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, backdr
         // 돌진(공격) 또는 제자리 기술
         const attack = k?.effects.some((x) => x.kind === "damage");
         if (attack) {
+          // 동작 프레임이 있으면 휘두르는 순간(약 0.3초)에 맞도록 조금 더 기다린다
+          const animated = move(e.unit, "attack");
           setFx((f) => ({ ...f, [`dash-${e.unit}`]: true }));
-          await wait(180);
+          await wait(animated ? 300 : 180);
         } else await wait(260);
       } else if (e.t === "hit") {
         const target = unitOf(s, e.target);
@@ -291,6 +353,7 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, backdr
         await wait(e.crit ? 110 : 40);
         setFx((f) => ({ ...f, stop: false }));
         setHits((h) => ({ ...h, [e.target]: e.crit ? "crit" : "hit" }));
+        move(e.target, "hit");
         setView(e.target, (v) => ({ ...v, hp: v.hp - e.amount, shield: Math.max(0, v.shield - e.absorbed) }));
         float(e.target, e.crit ? `치명! ${e.amount}` : `${e.amount}`, e.crit ? "crit" : "dmg");
         if (e.absorbed) float(e.target, `막음 ${e.absorbed}`, "shield");
@@ -474,6 +537,7 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, backdr
                 acting={acting === u.key}
                 hit={hits[u.key] ?? ""}
                 targetable={!!picked && targets.some((t) => t.key === u.key)}
+                motion={motions[u.key]}
                 onPick={() => picked && void choose(picked, u.key)}
               />
             </div>
@@ -493,6 +557,7 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, backdr
                 acting={acting === u.key}
                 hit={hits[u.key] ?? ""}
                 targetable={!!picked && targets.some((t) => t.key === u.key)}
+                motion={motions[u.key]}
                 onPick={() => picked && void choose(picked, u.key)}
               />
             </div>

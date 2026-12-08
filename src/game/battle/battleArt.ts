@@ -1,4 +1,5 @@
-// 전투 화면 그림: 건물 종류별 배경(낮·밤)과 인물 전신(우리 편은 뒷모습, 상대는 앞모습).
+// 전투 화면 그림: 건물 종류별 배경(낮·밤)과 인물 전신(우리 편은 뒷모습, 상대는 앞모습), 공격·피격 동작 프레임.
+import animData from "./battleAnims.json";
 // 그림은 public/battle/ 아래에 있고, 실제로 있는 파일만 이 목록에 적는다(없는 그림을 불러 깨지지 않게).
 // 목록에 없으면 예전처럼 그림 없는 배경과 상반신 초상화로 보인다. 그림을 더하면 여기 이름을 더한다.
 // 만든 법: 배경은 nightshift Wai(짧은 태그 프롬프트, 832×1472), 전신은 상반신 초상화를 Qwen 지시형 편집으로
@@ -139,6 +140,31 @@ const BODIES = new Set([
   "rust-crows_shield-front",
 ]);
 
+/**
+ * 동작 프레임(공격·피격): WAN 2.2 영상(서 있는 그림 → 동작 → 서 있는 그림, 2초)에서 뽑은 16장.
+ * public/battle/anim/<key>/<attack|hit>/000.webp…, 목록·상자는 battleAnims.json(~/Projects/output/battle-anim/anim.py가 만듦).
+ * 상자(left·top·width·height)는 서 있는 그림의 자리를 1로 본 비율이라 프레임을 같은 자리·배율로 겹쳐 그린다.
+ */
+export type BodyAction = "attack" | "hit";
+export interface BodyAnim {
+  frames: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  url: (i: number) => string;
+}
+const ANIMS = animData as Record<string, Partial<Record<BodyAction, Omit<BodyAnim, "url">>>>;
+export function bodyAnim(
+  u: { side: "ally" | "enemy"; personId?: string; gang?: string; memberId?: string },
+  action: BodyAction,
+): BodyAnim | null {
+  const key = spriteKey(u);
+  const meta = key ? ANIMS[key]?.[action] : undefined;
+  if (!key || !meta || !BODIES.has(key)) return null;
+  return { ...meta, url: (i) => `/battle/anim/${key}/${action}/${String(i).padStart(3, "0")}.webp` };
+}
+
 /** 밤 배경을 쓰는 시간대(새벽·밤). 석양은 노을빛 낮 그림이 더 어울린다 */
 export const isNightPhase = (phase: string) => phase === "밤" || phase === "새벽";
 
@@ -147,12 +173,10 @@ export function battleBackground(type: string | undefined, night: boolean): stri
   return `/battle/bg/${type}-${night ? "night" : "day"}.webp`;
 }
 
+const spriteKey = (u: { side: "ally" | "enemy"; personId?: string; gang?: string; memberId?: string }) =>
+  u.side === "ally" && u.personId ? `${u.personId}-back` : u.gang && u.memberId ? `${u.gang}_${u.memberId}-front` : null;
+
 export function bodySprite(u: { side: "ally" | "enemy"; personId?: string; gang?: string; memberId?: string }): string | null {
-  const key =
-    u.side === "ally" && u.personId
-      ? `${u.personId}-back`
-      : u.gang && u.memberId
-        ? `${u.gang}_${u.memberId}-front`
-        : null;
+  const key = spriteKey(u);
   return key && BODIES.has(key) ? `/battle/body/${key}.webp` : null;
 }

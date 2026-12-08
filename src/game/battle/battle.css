@@ -1082,3 +1082,24 @@
     max-width: none;
   }
 }
+/* 동작 프레임: 서 있는 그림의 자리(.bt-figure)를 기준으로 비율로 겹친다 */
+.bt-figure {
+  position: relative;
+  display: inline-block;
+  height: 100%;
+}
+.bt-figure .bt-face.body {
+  display: block;
+}
+.bt-anim {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 6px rgba(10, 12, 34, 0.55));
+}
+.bt-unit.standing.hit .bt-anim {
+  filter: brightness(1.8) saturate(0.6);
+}
+.bt-unit.standing.crit .bt-anim {
+  filter: brightness(2.4) saturate(0.2);
+}
