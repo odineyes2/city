@@ -34,7 +34,6 @@ import { FACILITIES, facilityName, stageLabel } from "../../data";
 import { MASTERY_NAMES, masteryLevel, type MasteryArea } from "../../residents";
 import {
   CHOICE_NAMES,
-  INCIDENT_NAMES,
   incidentAt,
   incidentChoices,
   incidentCost,
@@ -521,8 +520,7 @@ export default function BuildingView({
   }, [room, ready, b.layoutKey, heroKind]);
   const selectedRoom = b.rooms.find((r) => r.id === room),
     selectedPerson = b.residents.find((r) => r.id === person),
-    visible = b.residents.filter((r) => r.present),
-    troubles = game.incidents.filter((i) => i.building === b.id);
+    visible = b.residents.filter((r) => r.present);
   return (
     <div
       className={`building-view ${controls ? "with-panel" : ""} ${panel ? "panel-open" : ""}`}
@@ -688,32 +686,6 @@ export default function BuildingView({
           <small>눌러서 수리</small>
         </button>
       )}
-      <div className="interior-lists">
-        {troubles.length > 0 && (
-          <details className="incident-list" open>
-            <summary>
-              <AlertTriangle size={13} /> 사건 · {troubles.length}건
-            </summary>
-            {troubles.map((i) => {
-              const r = b.layout.floors.flatMap((f) => f.rooms).find((x) => x.slot === i.room);
-              return (
-                <button
-                  key={i.id}
-                  aria-pressed={r?.id === room}
-                  onClick={() => {
-                    if (!r) return;
-                    selectInterior(r.id, "");
-                    scene.current?.focusFloor(r.floor);
-                  }}
-                >
-                  {i.room + 1}번 칸 {INCIDENT_NAMES[i.kind]}
-                  <small>{incidentText(game, i).where.replace(/^.*?\d+번 칸 ?/, "") || " "}</small>
-                </button>
-              );
-            })}
-          </details>
-        )}
-      </div>
       {(selectedRoom || selectedPerson) && (
         <FloatingPanel
           className="interior-inspector"
