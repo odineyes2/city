@@ -1,0 +1,1646 @@
+{
+"r001": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r002": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r003": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r004": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r005": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r006": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r007": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r008": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r009": {
+"attack": {
+"frames": 16,
+"impact": 3
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r010": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r011": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r012": {
+"attack": {
+"frames": 16,
+"impact": 5
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r013": {
+"attack": {
+"frames": 16,
+"impact": 3
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r014": {
+"attack": {
+"frames": 16,
+"impact": 8
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r015": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r016": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r017": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r018": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r019": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r020": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r021": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r022": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r023": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r024": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r025": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r026": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r027": {
+"attack": {
+"frames": 16,
+"impact": 5
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r028": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r029": {
+"attack": {
+"frames": 16,
+"impact": 9
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r030": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r031": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r032": {
+"attack": {
+"frames": 16,
+"impact": 8
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r033": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r034": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r035": {
+"attack": {
+"frames": 16,
+"impact": 5
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r036": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r037": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r038": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r039": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r040": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r041": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r042": {
+"attack": {
+"frames": 16,
+"impact": 3
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r043": {
+"attack": {
+"frames": 16,
+"impact": 3
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r044": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r045": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r046": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r047": {
+"attack": {
+"frames": 16,
+"impact": 9
+},
+"heal": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r048": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r049": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r050": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r051": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r052": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r053": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r054": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r055": {
+"attack": {
+"frames": 16,
+"impact": 8
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r056": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r057": {
+"attack": {
+"frames": 16,
+"impact": 5
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r058": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r059": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r060": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r061": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r062": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r063": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r064": {
+"attack": {
+"frames": 16,
+"impact": 3
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r065": {
+"attack": {
+"frames": 16,
+"impact": 3
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r066": {
+"attack": {
+"frames": 16,
+"impact": 10
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r067": {
+"attack": {
+"frames": 16,
+"impact": 5
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r068": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r069": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r070": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r071": {
+"attack": {
+"frames": 16,
+"impact": 8
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r072": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r073": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r074": {
+"attack": {
+"frames": 16,
+"impact": 3
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r075": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r076": {
+"attack": {
+"frames": 16,
+"impact": 8
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r077": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r078": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r079": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r080": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r081": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r082": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r083": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r084": {
+"attack": {
+"frames": 16,
+"impact": 8
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r085": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r086": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r087": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r088": {
+"attack": {
+"frames": 16,
+"impact": 5
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r089": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r090": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r091": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r092": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r093": {
+"attack": {
+"frames": 16,
+"impact": 8
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r094": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r095": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r096": {
+"attack": {
+"frames": 16,
+"impact": 5
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r097": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r098": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r099": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r100": {
+"attack": {
+"frames": 16,
+"impact": 10
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r101": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"r102": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"heal": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"rust-crows_boss": {
+"attack": {
+"frames": 16,
+"impact": 5
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"rust-crows_cheol": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"rust-crows_knife": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"rust-crows_lookout": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"rust-crows_molotov": {
+"attack": {
+"frames": 16,
+"impact": 3
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"rust-crows_nadia": {
+"attack": {
+"frames": 16,
+"impact": 4
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"rust-crows_rifle": {
+"attack": {
+"frames": 16,
+"impact": 6
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+},
+"rust-crows_shield": {
+"attack": {
+"frames": 16,
+"impact": 7
+},
+"hit": {
+"frames": 16,
+"impact": 5
+},
+"idle": {
+"frames": 16,
+"impact": 5
+}
+}
+}

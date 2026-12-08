@@ -27,14 +27,14 @@ describe("정복 전투 창", () => {
       expect(document.body.textContent).toContain("예상 승률");
       fireEvent.click(screen.getByRole("button", { name: "싸우기" }));
       // 턴제 전투 화면: 상대가 위, 우리 출전자가 아래. 건너뛰면 자동으로 끝까지 싸운다
-      expect(document.querySelector(".bt-root .bt-field.enemies .bt-unit.enemy")).toBeTruthy();
-      expect(document.querySelectorAll(".bt-field.allies .bt-unit.ally").length).toBeGreaterThan(0);
+      expect(document.querySelector(".rk-root .rk-unit.enemy")).toBeTruthy();
+      expect(document.querySelectorAll(".rk-root .rk-unit.ally").length).toBeGreaterThan(0);
       fireEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
-      for (let i = 0; i < 20 && !document.querySelector(".bt-end"); i++) await flush(async () => { await vi.advanceTimersByTimeAsync(1000); });
-      expect(document.querySelector(".bt-end")!.textContent).toContain("승리");
+      for (let i = 0; i < 20 && !document.querySelector(".rk-end"); i++) await flush(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      expect(document.querySelector(".rk-end")!.textContent).toContain("승리");
       expect(document.querySelector(".claim-fanfare")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "계속" }));
-      expect(document.querySelector(".bt-root")).toBeNull();
+      expect(document.querySelector(".rk-root")).toBeNull();
       expect(screen.getByRole("heading", { name: "정복 전투 성공" })).toBeTruthy();
       expect(document.body.textContent).toContain("라운드 전투");
       expect(document.querySelector(".claim-fanfare")!.parentElement).toBe(document.body);
@@ -54,7 +54,7 @@ describe("휴대폰 정복 전투", () => {
       fireEvent.click(screen.getByRole("button", { name: /정복 전투/ }));
       expect(document.body.textContent).not.toContain("예상 승률");
       fireEvent.click(screen.getByRole("button", { name: "싸우기" }));
-      expect(document.querySelector(".bt-root")).toBeNull();
+      expect(document.querySelector(".rk-root")).toBeNull();
       flush(() => { vi.advanceTimersByTime(1300); });
       expect(screen.getByRole("heading", { name: /정복 전투 (성공|실패)/ })).toBeTruthy();
     } finally {

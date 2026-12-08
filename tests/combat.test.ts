@@ -171,3 +171,38 @@ describe("전직 갱단원", () => {
     expect(after.mod).toBeGreaterThanOrEqual(before.mod + 1);
   });
 });
+
+import { inPosition, lineOf, MOVE_FRONT, moves, rankOf, skillRanks } from "../src/combat/battle";
+describe("대열(자리 1~4) 규칙", () => {
+  const team = (jobs: string[]): AllyInput[] => jobs.map((job, i) => ({ ...sides.allies[0], person: { ...sides.allies[0].person, id: `t${i}`, job }, power: 10 }));
+  it("처음 대열은 탱커·근접이 앞, 원거리·힐러가 뒤", () => {
+    const s = createBattle(team(["sniper", "hydro", "bodyguard", "guide"]), grunts(3, 8), 1);
+    expect(lineOf(s, "ally").map((u) => u.range)).toEqual(["melee", "melee", "mid", "ranged"]);
+    expect(lineOf(s, "ally")[0].position).toBe("tank");
+  });
+  it("근접 기술은 앞 두 자리에서만, 앞 두 자리 상대에게만(기본기는 셋째 자리까지)", () => {
+    const s = createBattle(team(["bodyguard", "guide", "scrap", "sniper"]), grunts(4, 8), 2);
+    const third = lineOf(s, "ally")[2];
+    expect(rankOf(s, third)).toBe(3);
+    expect(third.range).toBe("melee");
+    expect(inPosition(s, third, third.skills[0])).toBe(true);
+    const special = third.skills.find((k, i) => i > 0 && !k.ultimate && (k.target === "enemy" || k.target === "enemies"))!;
+    expect(inPosition(s, third, special)).toBe(false);
+    const front = lineOf(s, "ally")[0];
+    const reach = targetsFor(s, front, front.skills[0]).map((t) => rankOf(s, t));
+    expect(reach.every((r) => r <= 2)).toBe(true);
+    expect(skillRanks(front, front.skills.find((k) => k.ultimate)!).use).toEqual([1, 2, 3, 4]);
+  });
+  it("자리 바꾸기는 앞사람과 자리를 맞바꾸고, 쓰러지면 뒷사람이 앞으로 당겨진다", () => {
+    const s = createBattle(team(["bodyguard", "guide", "hydro", "sniper"]), grunts(3, 8), 3);
+    const second = lineOf(s, "ally")[1];
+    s.waiting = second.key;
+    expect(moves(s, second)).toEqual([-1, 1]);
+    const ev = step(s, { choice: { skill: MOVE_FRONT, target: null } });
+    expect(ev.some((e) => e.t === "move")).toBe(true);
+    expect(rankOf(s, second)).toBe(1);
+    const back = lineOf(s, "ally")[3];
+    lineOf(s, "ally")[2].hp = 0;
+    expect(rankOf(s, back)).toBe(3);
+  });
+});

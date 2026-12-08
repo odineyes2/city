@@ -18,3 +18,4 @@ tests/shots/
 
 # 계정 세션·계정별 저장(서버 데이터)
 /data/
+.preview/

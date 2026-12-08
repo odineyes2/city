@@ -73,7 +73,42 @@ export interface Skill {
   cooldown: number;
   /** 필살기: 기세 100을 쓴다 */
   ultimate?: boolean;
+  /** 거리(없으면 쓰는 사람의 기본 거리) — 대열 규칙 */
+  range?: Range;
 }
+
+/**
+ * 대열(자리 1~4, 1이 맨 앞) 규칙: 상대를 겨누는 기술은 거리마다 쓸 수 있는 자리와 닿는 상대 자리가 정해진다.
+ * 근접은 앞 두 자리에서 앞 두 자리를, 중거리는 앞 세 자리에서 앞 세 자리를, 원거리는 뒤 세 자리에서 모두를.
+ * 아군·자신에게 쓰는 기술과 필살기는 어느 자리에서나 쓴다(필살기 광역은 모두에게 닿는다). 2026-12-08 다키스트 던전식 대열.
+ */
+export type Range = "melee" | "mid" | "ranged";
+export const RANGE_RANKS: Record<Range, { use: number[]; reach: number[]; name: string }> = {
+  melee: { use: [1, 2], reach: [1, 2], name: "근접" },
+  mid: { use: [1, 2, 3], reach: [1, 2, 3], name: "중거리" },
+  ranged: { use: [2, 3, 4], reach: [1, 2, 3, 4], name: "원거리" },
+};
+/** 직업별 기본 거리 */
+export const JOB_RANGE: Record<string, Range> = {
+  bodyguard: "melee",
+  scrap: "melee",
+  bouncer: "melee",
+  guide: "melee",
+  drone: "mid",
+  neon: "mid",
+  limb: "mid",
+  cook: "mid",
+  hydro: "mid",
+  solder: "mid",
+  grid: "mid",
+  sniper: "ranged",
+  signal: "ranged",
+  data: "ranged",
+  pilot: "ranged",
+  fungus: "ranged",
+};
+/** 상대 싸우는 방식별 거리 */
+export const STYLE_RANGE: Record<string, Range> = { 근접: "melee", 방어: "melee", 원거리: "ranged", 투척: "ranged", 정찰: "mid", 지휘: "mid" };
 export interface Item {
   name: string;
   desc: string;
@@ -89,6 +124,8 @@ export interface Kit {
   job: string;
   cls: CombatClass;
   position: Position;
+  /** 기본 거리(대열 규칙) */
+  range: Range;
   item: Item;
   skills: Skill[];
 }
@@ -291,7 +328,7 @@ const ROLE_JOB: Record<Role, string> = { farmer: "hydro", engineer: "solder", sc
 export function kitOf(p: Pick<Person, "job" | "role">): Kit {
   const job = p.job && JOB_KITS[p.job] ? p.job : ROLE_JOB[p.role];
   const def = JOB_KITS[job];
-  return { job, cls: def.cls, position: def.position, item: def.item, skills: [BASIC[def.cls] ?? BASIC.solo!, ...def.skills] };
+  return { job, cls: def.cls, position: def.position, range: JOB_RANGE[job] ?? "mid", item: def.item, skills: [BASIC[def.cls] ?? BASIC.solo!, ...def.skills] };
 }
 
 // ---------- 상대(갱단원·수비대) ----------
@@ -349,9 +386,9 @@ const SPECIALS: Record<string, Skill> = {
   투척: s("firestorm", "불바다", "모두를 태운다.", "enemies", [dmg(0.8), { kind: "dot", turns: 3, mult: 0.35, label: "화상" }], 0, true),
   정찰: s("trap", "덫 작동", "모두를 치고 40% 확률로 기절시킨다.", "enemies", [dmg(0.8), { kind: "stun", chance: 0.4 }], 0, true),
 };
-export function enemyKit(style: string, leader: boolean): { position: Position; skills: Skill[] } {
+export function enemyKit(style: string, leader: boolean): { position: Position; range: Range; skills: Skill[] } {
   const k = STYLE_KITS[style] ?? STYLE_KITS["근접"];
   const special = SPECIALS[style] ?? SPECIALS["근접"];
-  return { position: k.position, skills: leader ? [...k.skills, special] : k.skills };
+  return { position: k.position, range: STYLE_RANGE[style] ?? "melee", skills: leader ? [...k.skills, special] : k.skills };
 }
 export const ALL_JOB_KITS = JOB_KITS;

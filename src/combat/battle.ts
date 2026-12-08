@@ -4,7 +4,7 @@
 // 결과(우리 편 남은 체력·쓰러짐)는 engine의 secure 명령에 넘겨 부상·확보를 처리한다.
 import type { GangRank } from "../gangs";
 import type { BattleOutcome, Person } from "../model";
-import { CLASS_INFO, enemyKit, kitOf, type CombatClass, type Effect, type Item, type Position, type Skill } from "./kit";
+import { CLASS_INFO, enemyKit, kitOf, RANGE_RANKS, type CombatClass, type Effect, type Item, type Position, type Range, type Skill } from "./kit";
 
 /**
  * 수치 균형(전투력 → 체력·공격력). 양쪽 다 자동으로 싸웠을 때 승률이 예전 주사위 판정과 비슷하게 맞췄다
@@ -29,6 +29,8 @@ const POS: Record<Position, { hp: number; atk: number; def: number; speed: numbe
   dealer: { hp: 0.9, atk: 1.2, def: 0.05, speed: 12 },
 };
 const RANK_HP: Record<string, number> = { boss: 1.6, lieutenant: 1.3, grunt: 1, guard: 1 };
+/** 상대 근접 딜러의 공격력 배율: 대열 규칙으로 앞 두 자리만 닿아 약해진 만큼 세게(자동 승률을 예전 판정에 맞춤) */
+const ENEMY_MELEE_ATK = 1.25;
 
 export type Side = "ally" | "enemy";
 interface Timed {
@@ -59,6 +61,10 @@ export interface Unit {
   rank?: GangRank | "guard";
   cls?: CombatClass;
   position: Position;
+  /** 기본 거리(대열 규칙: 쓸 수 있는 자리·닿는 자리) */
+  range: Range;
+  /** 대열 순서(작을수록 앞). 지금 자리는 살아 있는 같은 편 사이의 순번(rankOf) — 쓰러지면 뒤가 앞으로 당겨진다 */
+  slot: number;
   item?: Item;
   skills: Skill[];
   maxHp: number;
@@ -90,6 +96,10 @@ export type BattleEvent =
   | { t: "round"; n: number }
   | { t: "turn"; unit: string }
   | { t: "skip"; unit: string }
+  /** 자리 바꾸기: unit이 with와 자리를 맞바꿨다(dir -1 앞으로, 1 뒤로) */
+  | { t: "move"; unit: string; with: string; dir: -1 | 1 }
+  /** 쓸 기술이 없어 차례를 넘김 */
+  | { t: "pass"; unit: string }
   | { t: "tick"; unit: string; amount: number; label: string; heal: boolean }
   | { t: "act"; unit: string; skill: string; name: string; ultimate: boolean; targets: string[] }
   | { t: "hit"; from: string; target: string; amount: number; crit: boolean; absorbed: number }
@@ -141,6 +151,8 @@ function makeAlly(a: AllyInput, i: number): Unit {
     personId: a.person.id,
     cls: kit.cls,
     position: kit.position,
+    range: kit.range,
+    slot: i,
     item,
     skills: kit.skills,
     maxHp,
@@ -171,11 +183,13 @@ function makeEnemy(e: EnemyInput, i: number): Unit {
     memberId: e.memberId,
     rank: e.rank,
     position: kit.position,
+    range: kit.range,
+    slot: i,
     skills: kit.skills,
     maxHp,
     hp: maxHp,
     shield: 0,
-    atk: raw * pos.atk,
+    atk: raw * pos.atk * (kit.range === "melee" && kit.position === "dealer" ? ENEMY_MELEE_ATK : 1),
     care: raw,
     def: pos.def,
     crit: BAL.critBase,
@@ -186,12 +200,20 @@ function makeEnemy(e: EnemyInput, i: number): Unit {
   };
 }
 
+/** 처음 대열: 탱커와 근접이 앞, 원거리·힐러가 뒤(같으면 들어온 순서) */
+const RANGE_ORDER: Record<Range, number> = { melee: 0, mid: 1, ranged: 2 };
+const lineUp = (u: Unit) => RANGE_ORDER[u.range] + (u.position === "tank" ? -0.5 : u.position === "healer" ? 0.6 : 0);
+function arrange(list: Unit[]) {
+  [...list].sort((a, b) => lineUp(a) - lineUp(b) || a.slot - b.slot).forEach((u, i) => (u.slot = i + 1));
+  return list;
+}
+
 export function createBattle(allies: AllyInput[], enemies: EnemyInput[], seed: number): BattleState {
   return {
     seed: seed >>> 0,
     round: 0,
     maxRounds: BAL.maxRounds,
-    units: [...allies.map(makeAlly), ...enemies.map(makeEnemy)],
+    units: [...arrange(allies.map(makeAlly)), ...arrange(enemies.map(makeEnemy))],
     order: [],
     gauge: { ally: 0, enemy: 0 },
     waiting: null,
@@ -204,20 +226,55 @@ export const alive = (s: BattleState, side: Side) => s.units.filter((u) => u.sid
 const other = (side: Side): Side => (side === "ally" ? "enemy" : "ally");
 const hasUltimate = (s: BattleState, side: Side) => alive(s, side).some((u) => u.skills.some((k) => k.ultimate));
 
-/** 지금 쓸 수 있는 기술(재사용 대기·기세) */
-export function usable(s: BattleState, u: Unit): Skill[] {
-  return u.skills.filter((k) => !(u.cd[k.id] > 0) && (!k.ultimate || s.gauge[u.side] >= 100));
+/** 살아 있는 같은 편을 대열 순서로 */
+export const lineOf = (s: BattleState, side: Side) => alive(s, side).sort((a, b) => a.slot - b.slot);
+/** 지금 자리(1이 맨 앞). 쓰러진 사람은 0 */
+export function rankOf(s: BattleState, u: Unit) {
+  return u.hp > 0 ? lineOf(s, u.side).indexOf(u) + 1 : 0;
 }
-/** 이 기술로 고를 수 있는 대상. 상대를 겨누는데 도발 중인 상대가 있으면 그 사람만 */
+const offensive = (k: Skill) => k.target === "enemy" || k.target === "enemies";
+/** 기술이 쓸 수 있는 자리·닿는 상대 자리(아군·자신 기술과 필살기는 어디서나, 필살기 광역은 모두에게) */
+export function skillRanks(u: Unit, k: Skill): { use: number[]; reach: number[] } {
+  if (!offensive(k)) return { use: [1, 2, 3, 4], reach: [] };
+  const r = RANGE_RANKS[k.range ?? u.range];
+  if (k.ultimate) return { use: [1, 2, 3, 4], reach: k.target === "enemies" ? [1, 2, 3, 4] : r.reach };
+  // 기본기는 한 칸 뒤에서도 쓴다(근접 1~3, 그 밖은 어디서나) — 뒷줄 근접도 손 놓고 있지 않게
+  if (u.skills[0] === k) return { use: (k.range ?? u.range) === "melee" ? [1, 2, 3] : [1, 2, 3, 4], reach: r.reach };
+  return r;
+}
+/** 지금 자리에서 이 기술을 쓸 수 있나(재사용 대기·기세는 따로) */
+export function inPosition(s: BattleState, u: Unit, k: Skill) {
+  return skillRanks(u, k).use.includes(rankOf(s, u));
+}
+/** 지금 쓸 수 있는 기술(재사용 대기·기세·자리·닿는 대상) */
+export function usable(s: BattleState, u: Unit): Skill[] {
+  return u.skills.filter((k) => !(u.cd[k.id] > 0) && (!k.ultimate || s.gauge[u.side] >= 100) && inPosition(s, u, k) && targetsFor(s, u, k).length > 0);
+}
+/** 이 기술로 고를 수 있는 대상. 상대는 닿는 자리에 있는 사람만, 그중 도발 중인 사람이 있으면 그 사람만 */
 export function targetsFor(s: BattleState, u: Unit, k: Skill): Unit[] {
   if (k.target === "self") return [u];
   if (k.target === "ally" || k.target === "allies") return alive(s, u.side);
-  const foes = alive(s, other(u.side));
+  const reach = skillRanks(u, k).reach;
+  const foes = lineOf(s, other(u.side)).filter((_, i) => reach.includes(i + 1));
   if (k.target === "enemy") {
     const taunting = foes.filter((f) => f.status.taunt > 0);
     if (taunting.length) return taunting;
   }
   return foes;
+}
+/** 자리 바꾸기로 갈 수 있는 쪽(-1 앞으로, 1 뒤로) */
+export function moves(s: BattleState, u: Unit): (-1 | 1)[] {
+  const r = rankOf(s, u),
+    n = lineOf(s, u.side).length;
+  return [...(r > 1 ? [-1 as const] : []), ...(r > 0 && r < n ? [1 as const] : [])];
+}
+function doMove(s: BattleState, u: Unit, dir: -1 | 1, ev: BattleEvent[]) {
+  const line = lineOf(s, u.side),
+    i = line.indexOf(u),
+    o = line[i + dir];
+  if (!o) return;
+  [u.slot, o.slot] = [o.slot, u.slot];
+  ev.push({ t: "move", unit: u.key, with: o.key, dir });
 }
 
 function gain(s: BattleState, side: Side, n: number, who?: Unit) {
@@ -380,8 +437,15 @@ function score(s: BattleState, u: Unit, k: Skill): number {
   return k.ultimate ? v + 3 : v;
 }
 /** 기술과 대상을 고른다(상대 쪽 생각, 우리 편 '자동'도 같다) */
-export function choose(s: BattleState, u: Unit): { skill: Skill; target: string | null } {
+export function choose(s: BattleState, u: Unit): { skill: Skill; target: string | null } | { move: -1 | 1 } | { pass: true } {
   const options = usable(s, u);
+  if (!options.length) {
+    // 닿는 기술이 없으면: 근접은 앞으로, 원거리는 맨 앞에서 뒤로, 아니면 넘긴다
+    const can = moves(s, u);
+    if (u.range !== "ranged" && can.includes(-1)) return { move: -1 };
+    if (u.range === "ranged" && can.includes(1)) return { move: 1 };
+    return can.length ? { move: can[0] } : { pass: true };
+  }
   let best = options[0],
     top = -1;
   for (const k of options) {
@@ -415,6 +479,18 @@ function beginRound(s: BattleState, ev: BattleEvent[]) {
     .map((x) => x.u.key);
 }
 
+type Choice = ReturnType<typeof choose>;
+function act(s: BattleState, u: Unit, c: Choice, ev: BattleEvent[]) {
+  if ("move" in c) doMove(s, u, c.move, ev);
+  else if ("pass" in c) ev.push({ t: "pass", unit: u.key });
+  else perform(s, u, c.skill, c.target, ev);
+}
+
+/** 우리 편이 고를 수 있는 특별한 선택: 자리 바꾸기(앞·뒤), 넘기기 */
+export const MOVE_FRONT = "move:front",
+  MOVE_BACK = "move:back",
+  PASS = "pass";
+
 /**
  * 한 사람의 차례를 처리한다. 우리 편이 기술을 고를 차례면 waiting을 두고 멈춘다(auto면 알아서 고른다).
  * waiting 중에 choice를 주면 그 기술을 쓴다.
@@ -424,11 +500,21 @@ export function step(s: BattleState, opts: { auto?: boolean; choice?: { skill: s
   if (s.over) return ev;
   if (s.waiting) {
     const u = unitOf(s, s.waiting);
-    const pick = opts.choice ? usable(s, u).find((k) => k.id === opts.choice!.skill) : undefined;
-    const c = pick ? { skill: pick, target: opts.choice!.target } : opts.auto ? choose(s, u) : null;
+    const id = opts.choice?.skill;
+    const pick = id ? usable(s, u).find((k) => k.id === id) : undefined;
+    const dir = id === MOVE_FRONT ? -1 : id === MOVE_BACK ? 1 : 0;
+    const c: Choice | null = pick
+      ? { skill: pick, target: opts.choice!.target }
+      : dir && moves(s, u).includes(dir as -1 | 1)
+        ? { move: dir as -1 | 1 }
+        : id === PASS
+          ? { pass: true }
+          : opts.auto
+            ? choose(s, u)
+            : null;
     if (!c) return ev;
     s.waiting = null;
-    perform(s, u, c.skill, c.target, ev);
+    act(s, u, c, ev);
     endTurn(u);
     finishCheck(s, ev);
     return ev;
@@ -476,8 +562,7 @@ export function step(s: BattleState, opts: { auto?: boolean; choice?: { skill: s
     s.waiting = key;
     return ev;
   }
-  const c = choose(s, u);
-  perform(s, u, c.skill, c.target, ev);
+  act(s, u, choose(s, u), ev);
   endTurn(u);
   finishCheck(s, ev);
   return ev;
