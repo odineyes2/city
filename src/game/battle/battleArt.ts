@@ -141,11 +141,12 @@ const BODIES = new Set([
 ]);
 
 /**
- * 동작 프레임(공격·피격): WAN 2.2 영상(서 있는 그림 → 동작 → 서 있는 그림, 2초)에서 뽑은 16장.
- * public/battle/anim/<key>/<attack|hit>/000.webp…, 목록·상자는 battleAnims.json(~/Projects/output/battle-anim/anim.py가 만듦).
+ * 동작 프레임(공격·피격·회복): WAN 2.2 영상(서 있는 그림 → 동작 → 서 있는 그림, 2초)에서 뽑은 16장.
+ * public/battle/anim/<key>/<attack|hit|heal>/000.webp…, 목록·상자는 battleAnims.json(~/Projects/output/battle-anim/anim.py가 만듦).
  * 상자(left·top·width·height)는 서 있는 그림의 자리를 1로 본 비율이라 프레임을 같은 자리·배율로 겹쳐 그린다.
  */
-export type BodyAction = "attack" | "hit";
+/** attack: 공격 · hit: 피격 · heal: 힐러가 아군에게 손을 뻗는 회복 동작 */
+export type BodyAction = "attack" | "hit" | "heal";
 export interface BodyAnim {
   frames: number;
   left: number;

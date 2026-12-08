@@ -88,7 +88,7 @@ function Figure({ u, src, motion, onError }: { u: Unit; src: string; motion?: { 
     const anim = bodyAnim(u, motion.action);
     if (!anim) return;
     if (REDUCED) return;
-    const fps = motion.action === "attack" ? 26 : 30;
+    const fps = motion.action === "hit" ? 30 : motion.action === "heal" ? 22 : 26;
     let i = 0;
     setFrame({ anim, i });
     const t = window.setInterval(() => {
@@ -103,7 +103,7 @@ function Figure({ u, src, motion, onError }: { u: Unit; src: string; motion?: { 
   }, [motion?.n]);
   // 미리 받아 두기(처음 휘두를 때 비지 않게)
   useEffect(() => {
-    for (const action of ["attack", "hit"] as const) {
+    for (const action of ["attack", "hit", "heal"] as const) {
       const anim = bodyAnim(u, action);
       if (anim) for (let i = 0; i < anim.frames; i++) new Image().src = anim.url(i);
     }
@@ -345,6 +345,9 @@ export default function BattleScreen({ allies, enemies, seed, foe, place, backdr
           const animated = move(e.unit, "attack");
           setFx((f) => ({ ...f, [`dash-${e.unit}`]: true }));
           await wait(animated ? 300 : 180);
+        } else if (k && (k.target === "ally" || k.target === "allies") && move(e.unit, "heal")) {
+          // 힐러가 아군에게 손을 뻗는 동안 회복 숫자가 뜨게
+          await wait(380);
         } else await wait(260);
       } else if (e.t === "hit") {
         const target = unitOf(s, e.target);
